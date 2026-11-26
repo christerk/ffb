@@ -226,34 +226,63 @@ Keep the existing display-sized layer buffers and compositor. Square geometry is
 
 Validation covers all four layouts at fractional scales, including adjacent fills, clearing, artwork alignment, input boundaries and setup dragging. The client was visually checked and the project passed `mvn clean install`.
 
-## Phase 15: Move GUI To Rule-Based Placement
+## Phase 15: Viewport-Based Windowed Layout
 
-Status: Future.
+Status: Planning.
 
-Move non-pitch GUI components toward rule-based placement:
+Use the available client content size as the baseline, allocate space to the GUI, and fit the pitch into the remaining area. Phase 13 describes the current implementation; its proportional composition scaling and overall scale control are not the target behavior for this phase.
 
-- sidebars pinned to left/right when wide enough
-- log/chat placed bottom or side depending on available shape
-- score/status/timer components pinned to top or bottom
-- pitch takes the remaining available area
+### Intended experience
 
-Plan how to use available space per layout without assuming every component can stretch. The current landscape and wide layouts place information below the central pitch area; portrait places it below the game area; square places it to the right. Consider both axes for each topology, including moving rails and expanding log/chat containers without scaling their contents. Decide which gaps are acceptable and account for different window aspect ratios, minimum sizes, and existing component constraints. Do not promise a gap-free GUI layout until these rules are validated.
+- Retain Landscape, Wide, Portrait and Square as windowed compositions while working out their individual placement rules.
+- Window resizing changes the available viewport; panels respond to that space instead of scaling the whole composition as a single image.
+- Keep the percentage GUI slider while testing viewport-based sizing. The readable range, values above 100%, and possible named presets remain open.
+- Remove overall scale as a separate composition zoom. A window-size shortcut is an open usability choice, not a prerequisite.
+- Persist the selected layout, GUI setting and window size along with other relevant settings. Define initial defaults and recovery when saved bounds do not fit the available screen.
+- Fit the pitch into its allocated area with its aspect ratio preserved, using the existing shared viewport for rendering and input. Any space inside that area is distinct from gaps between GUI regions.
 
-This is where the client can start moving away from fixed `ClientLayout` variants.
+### Layout and sidebar direction
+
+For Landscape, place the sidebars along the viewport edges and let the bottom information region fill the width between them. Sidebar width and the height of the lower region depend on viewport dimensions and GUI scale; the pitch area receives the remainder. Define sizing rules separately for each layout.
+
+The dynamic portion of the sidebar is the space between the status icons and the tab controls / buttons. The intended behavior is that the reserve or player-detail section scales proportionally with sidebar width, including its contents, and stays grouped with the tabs near the top. A narrower sidebar therefore produces a proportionally smaller player section rather than stretching it vertically. Additional rail height goes into the interval below the tabs and above the status icons. Validate the exact anchoring and section bounds in the client, including both reserve-box and player-detail states, and keep controls usable. Expanding a region does not by itself add reserve slots or change player interaction rules. The exact relationship between viewport width, GUI size and sidebar width remains to be defined.
+
+For each layout, define and validate where rails, score, log, chat and pitch go; what regions can grow; where their contents anchor; and how artwork and backgrounds cover the resulting bounds. Establish how GUI scale and viewport size affect panel dimensions and the size of fonts, icons and controls. Validate these rules with the actual components.
+
+### Sidebar design and validation
+
+The sidebar is shared across layouts. Its parent supplies its bounds and the effective GUI dimensions; the sidebar lays out its own contents without selecting a layout topology. LayoutAreas determines the rail regions: Landscape and Square extend rails through the content height, Portrait ends them at the bottom information area, and Wide currently follows Landscape's topology. Validate the intended Wide behavior and all four layouts rather than assuming identical available shapes.
+
+Within each rail:
+
+- Place the reserve/KO/casualty box or player details at the top, followed immediately by the box tabs. Preserve their aspect and scale their contents with the effective sidebar width; do not add slots merely because the rail is taller.
+- Keep turn/dice/status and resources in their existing order as the lower group. Allocate extra height to the flexible interval between the tabs and that group; evaluate bottom anchoring and exact grouping with real game states.
+- Paint the flexible interval using the configured color or temporary artwork. Existing illustrated sections do not form an automatically extendable banner. Record the eventual artwork requirements after the geometry is validated.
+- When the available height is insufficient for the scaled top and lower groups, do not overlap or clip them silently. Determine the minimum usable bounds and an appropriate fallback as part of viewport sizing; do not invent a final policy before testing.
+
+Current constraints: SideBarComponent uses BoxLayout and its children set fixed minimum, preferred and maximum scaled dimensions. Each section renders its own background and several use fixed-size image buffers. ReserveBoxViewport derives hit testing from the calculated reserve bounds and scaled box squares. Any changes to width, placement or scale must keep actual reserve-box bounds, drawing, clicking and setup drag/drop aligned. Wide also has an existing dugout scale factor; validate its icon and slot behavior explicitly rather than assuming every sidebar dimension shares one scale.
+
+Before implementation, map the rail bounds and minimum content requirements for all four layouts. Then prototype one shared sidebar behavior with placeholder backgrounds and exercise it in each layout, at default and smaller GUI settings and several viewport shapes. Check both sides, reserve and player-detail views, box tabs, turn/status controls, resources, tooltips, resize and setup drag/drop. Verify that controls remain grouped, readable and reachable and that the extra space appears only in the intended interval. Compare color and graphics modes; temporary art demonstrates geometry, not final appearance.
+### Work and validation
+
+1. Map region boundaries and component constraints for all four layouts. Design shared sidebar behavior, then prototype and validate it incrementally in each layout. Keep runtime results separate from persisted settings and preserve the shared pitch transform.
+2. Explore flexible sidebar and information regions with color backgrounds or temporary placeholders. Do not treat the earlier Portrait prototype's proportional spreading or tiled texture as a final design.
+3. Check default and smaller usable GUI sizes, multiple window sizes and aspect ratios, minimum dimensions, startup and restoration. Define behavior when the requested GUI and pitch do not fit; avoid clipping or unusable controls.
+4. Validate player details, reserve boxes, tabs, status and resource controls, setup drag/drop, log/chat and rendering/input alignment in relevant game states.
+5. Record the dimensions, anchors and stretchable or repeatable regions needed for final artwork. Artwork can follow once layout requirements are understood; do not stretch existing banner segments as an assumed solution.
+
+Exact panel sizing formulas, scale limits, text/icon scaling, GUI presets, and any window-size shortcut remain open until tested. The earlier Portrait experiment is evidence for discussion, not an accepted solution.
+
+Release notes: Do not add change list entries for ongoing layout work yet. When the target release is known and the behavior is finalized, add an appropriate user-facing entry to that release's change list.
 
 ## Phase 16: Fullscreen
 
 Status: Future.
 
-Once resizing works, fullscreen should mostly be:
+Fullscreen should use the same viewport-based layout principles and shared pitch transform. Switching display mode, determining available screen bounds and restoring the windowed state remain window-management work.
 
-- switch Java window/display mode
-- get available screen bounds
-- run the same layout pass
-- update the same pitch viewport
-- redraw
+A promising direction is to offer horizontal and vertical pitch choices and arrange the GUI around the selected orientation and screen space. The exact arrangements, whether GUI size is shared with windowed mode, and how panels adapt to different screen shapes remain open. Fullscreen may eventually accommodate additional components; do not assume existing panels must consume all spare space.
 
-No special pitch coordinate logic should be needed for fullscreen.
 
 ## Known Rough Edges
 
