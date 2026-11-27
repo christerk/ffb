@@ -62,6 +62,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final ClickStrategyRegistry clickStrategyRegistry;
 
 	private final UiDimensionProvider uiDimensionProvider;
+	private final UiDimensionProvider menuDimensionProvider;
 	private final PitchDimensionProvider pitchDimensionProvider;
 	@SuppressWarnings("FieldCanBeLocal")
 	private final DugoutDimensionProvider dugoutDimensionProvider;
@@ -76,6 +77,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final ClientLayoutCalculator layoutCalculator;
 	private final ClientLayoutPanel layoutPanel;
 	private final Timer resizeRelayoutTimer;
+	private final Timer menuResizeTimer;
 	private final WindowSizing windowSizing = new WindowSizing();
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
 	private ClientLayout appliedLayout;
@@ -90,6 +92,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		layoutSettings = new LayoutSettings(pClient.getParameters().getLayout(),
 			LayoutSettings.parseGuiScale(pClient.getProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR)));
 		uiDimensionProvider = new UiDimensionProvider(layoutSettings);
+		menuDimensionProvider = new UiDimensionProvider(layoutSettings);
 		pitchViewport = new PitchViewport(layoutSettings);
 		pitchDimensionProvider = new PitchDimensionProvider(layoutSettings, pitchViewport);
 		reserveBoxViewport = new ReserveBoxViewport(uiDimensionProvider);
@@ -106,21 +109,23 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fDialogManager = new DialogManager(getClient());
 		styleProvider = new StyleProvider();
 		clickStrategyRegistry = new ClickStrategyRegistry();
-		setGameMenuBar(new GameMenuBar(getClient(), uiDimensionProvider, styleProvider, fontCache, sketchManager, clickStrategyRegistry));
+		setGameMenuBar(new GameMenuBar(getClient(), menuDimensionProvider, styleProvider, fontCache, sketchManager, clickStrategyRegistry));
 		setGameTitle(new GameTitle());
 		fPlayerIconFactory = new PlayerIconFactory();
 		fStatusReport = new StatusReport(getClient());
 		fMouseEntropySource = new MouseEntropySource(this);
 		layoutCalculator = new ClientLayoutCalculator();
 		resizeRelayoutTimer = new Timer(100, e -> {
-			double previousGuiScale = uiDimensionProvider.effectiveScale();
 			resizeClient();
-			if (!isGuiScaleDialogOpen() && previousGuiScale != uiDimensionProvider.effectiveScale()) {
-				refreshScaledMenus();
-			}
 			persistWindowSize();
 		});
 		resizeRelayoutTimer.setRepeats(false);
+		menuResizeTimer = new Timer(100, e -> {
+			if (!isGuiScaleDialogOpen()) {
+				refreshScaledMenus();
+			}
+		});
+		menuResizeTimer.setRepeats(false);
 
 
 		setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
@@ -146,6 +151,12 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		boolean startup = fDesktop == null;
 		if (startup) {
 			fDesktop = new JDesktopPane();
+			getRootPane().addComponentListener(new ComponentAdapter() {
+				@Override
+				public void componentResized(ComponentEvent event) {
+					menuResizeTimer.restart();
+				}
+			});
 			fDesktop.addComponentListener(new ComponentAdapter() {
 				@Override
 				public void componentResized(ComponentEvent event) {
@@ -169,6 +180,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			}
 		}
 		appliedLayout = layoutSettings.getLayout();
+		menuResizeTimer.restart();
 		ClientLayoutResult layoutResult = layoutCalculator.calculate(layoutSettings, availableClientContentSize());
 		configureViewports(layoutResult);
 		UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
@@ -214,8 +226,12 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	private void resizeClient() {
+		double previousGuiScale = uiDimensionProvider.effectiveScale();
 		ClientLayoutResult layoutResult = layoutCalculator.calculate(layoutSettings, availableClientContentSize());
 		configureViewports(layoutResult);
+		if (previousGuiScale != uiDimensionProvider.effectiveScale()) {
+			UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
+		}
 		fLog.resizeIfNeeded();
 		fChat.resizeIfNeeded();
 		fSideBarHome.resizeIfNeeded();
@@ -245,7 +261,16 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	private void refreshScaledMenus() {
-		UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
+		// The root pane includes the menu bar, so changing menu height cannot affect its scale.
+		Dimension size = getRootPane().getSize();
+		if (size.width <= 0 || size.height <= 0) {
+			return;
+		}
+		double scale = layoutCalculator.guiScale(layoutSettings, size);
+		if (scale == menuDimensionProvider.effectiveScale()) {
+			return;
+		}
+		menuDimensionProvider.setRuntimeGuiScale(scale);
 		getGameMenuBar().init();
 		if (fClient.getClientState() != null) {
 			getGameMenuBar().changeState(fClient.getClientState().getId());

@@ -28,10 +28,7 @@ public class ClientLayoutCalculator {
 	}
 
 	public ClientLayoutResult calculate(LayoutSettings layoutSettings, Dimension availableSize) {
-		Dimension defaults = defaultContentSize(layoutSettings);
-		double viewportScale = Math.min((double) availableSize.width / defaults.width,
-			(double) availableSize.height / defaults.height);
-		double guiScale = layoutSettings.getGuiScale() * viewportScale;
+		double guiScale = guiScale(layoutSettings, availableSize);
 
 		Dimension sidebar = dimension(layoutSettings, Component.SIDEBAR, guiScale);
 		Dimension reserveBox = dimension(layoutSettings, Component.BOX, guiScale);
@@ -58,6 +55,13 @@ public class ClientLayoutCalculator {
 			pitchFit.scale,
 			guiScale,
 			guiScale);
+	}
+
+	public double guiScale(LayoutSettings settings, Dimension availableSize) {
+		Dimension defaults = defaultContentSize(settings);
+		double viewportScale = Math.min((double) availableSize.width / defaults.width,
+			(double) availableSize.height / defaults.height);
+		return settings.getGuiScale() * viewportScale;
 	}
 
 	private PitchFit fitPitch(Rectangle pitchArea, Dimension pitch) {
