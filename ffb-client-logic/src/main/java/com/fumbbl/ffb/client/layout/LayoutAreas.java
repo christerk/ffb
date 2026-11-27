@@ -6,65 +6,124 @@ import java.awt.Dimension;
 import java.awt.Rectangle;
 
 /**
- * Describes the major regions of a client layout.
- *
- * This class owns layout topology and HUD component placement.
+ * Arranges the final pitch, sidebar, and information bounds for each layout.
  */
-
-class LayoutAreas {
+final class LayoutAreas {
 
 	private static final int LOG_CHAT_GAP = 2;
 	private static final int PANEL_BORDER = 1;
 
-	enum InfoPosition {
-		BOTTOM, BELOW_RAILS, RIGHT
-	}
-
+	final Rectangle pitch;
+	final double pitchScale;
 	final Rectangle homeRail;
 	final Rectangle awayRail;
-	final Rectangle pitchArea;
-	final Rectangle infoArea;
-	final InfoPosition infoPosition;
+	final Rectangle score;
+	final Rectangle log;
+	final Rectangle chat;
 
-	static class HudBounds {
-
-		final Rectangle homeRail;
-		final Rectangle homeReserveBox;
-		final Rectangle awayRail;
-		final Rectangle score;
-		final Rectangle log;
-		final Rectangle chat;
-
-		HudBounds(Rectangle homeRail, Rectangle homeReserveBox, Rectangle awayRail, Rectangle score, Rectangle log,
-			Rectangle chat) {
-			this.homeRail = homeRail;
-			this.homeReserveBox = homeReserveBox;
-			this.awayRail = awayRail;
-			this.score = score;
-			this.log = log;
-			this.chat = chat;
-		}
-	}
-
-	private LayoutAreas(Rectangle homeRail, Rectangle awayRail, Rectangle pitchArea, Rectangle infoArea,
-		InfoPosition infoPosition) {
+	private LayoutAreas(PitchFit pitch, Rectangle homeRail, Rectangle awayRail, InformationBounds information) {
+		this.pitch = pitch.bounds;
+		this.pitchScale = pitch.scale;
 		this.homeRail = homeRail;
 		this.awayRail = awayRail;
-		this.pitchArea = pitchArea;
-		this.infoArea = infoArea;
-		this.infoPosition = infoPosition;
+		this.score = information.score;
+		this.log = information.log;
+		this.chat = information.chat;
 	}
 
-	static LayoutAreas arrange(ClientLayout layout, Rectangle content, int railWidth, Dimension score, Dimension log,
-		Dimension chat) {
+	static LayoutAreas arrange(ClientLayout layout, Dimension content, Dimension sidebar, Dimension pitch,
+		Dimension score, Dimension log, Dimension chat) {
 		switch (layout) {
 			case PORTRAIT:
-				return portrait(content, railWidth, bottomInfoSize(score, log, chat));
+				return portrait(content, sidebar, pitch, score, log, chat);
 			case SQUARE:
-				return square(content, railWidth, rightInfoSize(score, log, chat));
+				return square(content, sidebar.width, pitch, score, log, chat);
+			case LANDSCAPE:
+			case WIDE:
+				return landscape(content, sidebar.width, pitch, score, log, chat);
 			default:
-				return landscape(content, railWidth, bottomInfoSize(score, log, chat));
+				throw new IllegalArgumentException("Unsupported client layout: " + layout);
 		}
+	}
+
+	private static LayoutAreas landscape(Dimension content, int railWidth, Dimension pitchSize, Dimension score,
+		Dimension log, Dimension chat) {
+		Dimension informationSize = bottomInfoSize(score, log, chat);
+		int centerWidth = Math.max(1, content.width - 2 * railWidth);
+		int pitchHeight = Math.max(1, content.height - informationSize.height);
+		Rectangle centerColumn = new Rectangle(railWidth, 0, centerWidth, pitchHeight);
+		PitchFit pitch = fitPitch(centerColumn, pitchSize);
+
+		// The rails also have to clear the panels below the pitch.
+		int panelsLeft = centeredX(centerColumn, informationSize.width);
+		int leftEdge = Math.max(railWidth, Math.min(pitch.bounds.x, panelsLeft));
+		int rightEdge = Math.min(content.width - railWidth,
+			Math.max(pitch.bounds.x + pitch.bounds.width, panelsLeft + informationSize.width));
+		Rectangle home = new Rectangle(leftEdge - railWidth, 0, railWidth, content.height);
+		Rectangle away = new Rectangle(rightEdge, 0, railWidth, content.height);
+
+		Rectangle information = new Rectangle(centerColumn.x, pitch.bounds.height, centerWidth, informationSize.height);
+		return new LayoutAreas(pitch, home, away, bottomPanels(information, score, log, chat));
+	}
+
+	private static LayoutAreas portrait(Dimension content, Dimension sidebar, Dimension pitchSize, Dimension score,
+		Dimension log, Dimension chat) {
+		int informationHeight = bottomInfoSize(score, log, chat).height;
+		int pitchHeight = Math.max(1, content.height - informationHeight);
+		Rectangle pitchArea = new Rectangle(sidebar.width, 0, Math.max(1, content.width - 2 * sidebar.width), pitchHeight);
+		PitchFit pitch = fitPitch(pitchArea, pitchSize);
+
+		int rowHeight = Math.max(pitch.bounds.height, sidebar.height);
+		Rectangle home = new Rectangle(pitch.bounds.x - sidebar.width, 0, sidebar.width, rowHeight);
+		Rectangle away = new Rectangle(pitch.bounds.x + pitch.bounds.width, 0, sidebar.width, rowHeight);
+
+		Rectangle information = new Rectangle(0, rowHeight, content.width, informationHeight);
+		return new LayoutAreas(pitch, home, away, bottomPanels(information, score, log, chat));
+	}
+
+	private static LayoutAreas square(Dimension content, int railWidth, Dimension pitchSize, Dimension score,
+		Dimension log, Dimension chat) {
+		int informationWidth = rightInfoSize(score, log, chat).width;
+		int informationX = content.width - informationWidth;
+		int gameWidth = Math.max(1, informationX);
+		Rectangle pitchArea = new Rectangle(railWidth, 0, Math.max(1, gameWidth - 2 * railWidth), content.height);
+		PitchFit pitch = fitPitch(pitchArea, pitchSize);
+
+		Rectangle home = new Rectangle(pitch.bounds.x - railWidth, 0, railWidth, content.height);
+		Rectangle away = new Rectangle(pitch.bounds.x + pitch.bounds.width, 0, railWidth, content.height);
+
+		Rectangle information = new Rectangle(informationX, 0, informationWidth, content.height);
+		return new LayoutAreas(pitch, home, away, rightPanels(information, score, log, chat));
+	}
+
+	private static PitchFit fitPitch(Rectangle available, Dimension pitch) {
+		double scale = Math.min((double) available.width / pitch.width, (double) available.height / pitch.height);
+		int width = Math.max(1, (int) (pitch.width * scale));
+		int height = Math.max(1, (int) (pitch.height * scale));
+		return new PitchFit(new Rectangle(centeredX(available, width), available.y, width, height), scale);
+	}
+
+	private static InformationBounds bottomPanels(Rectangle area, Dimension score, Dimension log, Dimension chat) {
+		Rectangle scoreBounds = new Rectangle(centeredX(area, score.width), area.y, score.width, score.height);
+		int logX = centeredX(area, logChatSize(log, chat).width) + PANEL_BORDER;
+		int textY = area.y + score.height + PANEL_BORDER;
+		Rectangle logBounds = new Rectangle(logX, textY, log.width, log.height);
+		Rectangle chatBounds = new Rectangle(logX + log.width + LOG_CHAT_GAP, textY, chat.width, chat.height);
+		return new InformationBounds(scoreBounds, logBounds, chatBounds);
+	}
+
+	private static InformationBounds rightPanels(Rectangle area, Dimension score, Dimension log, Dimension chat) {
+		int x = area.x + PANEL_BORDER;
+		int logY = area.y + PANEL_BORDER;
+		int scoreY = logY + log.height;
+		Rectangle logBounds = new Rectangle(x, logY, log.width, log.height);
+		Rectangle scoreBounds = new Rectangle(x, scoreY, score.width, score.height);
+		Rectangle chatBounds = new Rectangle(x, scoreY + score.height, chat.width, chat.height);
+		return new InformationBounds(scoreBounds, logBounds, chatBounds);
+	}
+
+	private static int centeredX(Rectangle area, int width) {
+		return area.x + (area.width - width) / 2;
 	}
 
 	static Dimension naturalSize(ClientLayout layout, Dimension rail, Dimension pitch, Dimension score, Dimension log,
@@ -74,57 +133,12 @@ class LayoutAreas {
 				return portraitNaturalSize(rail, pitch, bottomInfoSize(score, log, chat));
 			case SQUARE:
 				return squareNaturalSize(rail, pitch, rightInfoSize(score, log, chat));
-			default:
+			case LANDSCAPE:
+			case WIDE:
 				return landscapeNaturalSize(rail, pitch, bottomInfoSize(score, log, chat));
+			default:
+				throw new IllegalArgumentException("Unsupported client layout: " + layout);
 		}
-	}
-
-	private static LayoutAreas landscape(Rectangle content, int railWidth, Dimension infoSize) {
-		Rectangle homeRail = leftStrip(content, railWidth);
-		Rectangle awayRail = rightStrip(content, railWidth);
-		Rectangle centerColumn = betweenHorizontal(homeRail, awayRail, content);
-		Rectangle infoArea = bottomStrip(centerColumn, infoSize.height);
-		Rectangle pitchArea = above(centerColumn, infoArea);
-
-		return new LayoutAreas(
-			homeRail,
-			awayRail,
-			pitchArea,
-			infoArea,
-			InfoPosition.BOTTOM
-		);
-	}
-
-	private static LayoutAreas portrait(Rectangle content, int railWidth, Dimension infoSize) {
-		Rectangle infoArea = bottomStrip(content, infoSize.height);
-		Rectangle gameArea = above(content, infoArea);
-		Rectangle homeRail = leftStrip(gameArea, railWidth);
-		Rectangle awayRail = rightStrip(gameArea, railWidth);
-		Rectangle pitchArea = betweenHorizontal(homeRail, awayRail, gameArea);
-
-		return new LayoutAreas(
-			homeRail,
-			awayRail,
-			pitchArea,
-			infoArea,
-			InfoPosition.BELOW_RAILS
-		);
-	}
-
-	private static LayoutAreas square(Rectangle content, int railWidth, Dimension infoSize) {
-		Rectangle infoArea = rightStrip(content, infoSize.width);
-		Rectangle gameArea = leftOf(content, infoArea);
-		Rectangle homeRail = leftStrip(gameArea, railWidth);
-		Rectangle awayRail = rightStrip(gameArea, railWidth);
-		Rectangle pitchArea = betweenHorizontal(homeRail, awayRail, gameArea);
-
-		return new LayoutAreas(
-			homeRail,
-			awayRail,
-			pitchArea,
-			infoArea,
-			InfoPosition.RIGHT
-		);
 	}
 
 	private static Dimension landscapeNaturalSize(Dimension rail, Dimension pitch, Dimension infoSize) {
@@ -160,90 +174,25 @@ class LayoutAreas {
 			Math.max(log.height, chat.height) + (2 * PANEL_BORDER));
 	}
 
-	HudBounds placeHud(Rectangle pitchBounds, int sidebarHeight, Dimension reserveBox, Dimension score, Dimension log,
-		Dimension chat) {
-		Rectangle home = new Rectangle(homeRail);
-		Rectangle away = new Rectangle(awayRail);
-		int leftEdge = pitchBounds.x;
-		int rightEdge = pitchBounds.x + pitchBounds.width;
-		if (infoPosition == InfoPosition.BOTTOM) {
-			// The full-height rails also have to clear the centered panels below the pitch.
-			Rectangle panels = topCenter(infoArea, bottomInfoSize(score, log, chat));
-			leftEdge = Math.max(homeRail.x + homeRail.width, Math.min(leftEdge, panels.x));
-			rightEdge = Math.min(awayRail.x, Math.max(rightEdge, panels.x + panels.width));
+	private static final class PitchFit {
+		private final Rectangle bounds;
+		private final double scale;
+
+		private PitchFit(Rectangle bounds, double scale) {
+			this.bounds = bounds;
+			this.scale = scale;
 		}
-		home.x = leftEdge - home.width;
-		away.x = rightEdge;
-		Rectangle homeReserveBox = new Rectangle(home.x, home.y, reserveBox.width, reserveBox.height);
-		if (infoPosition == InfoPosition.RIGHT) {
-			return placeRightHud(infoArea, home, homeReserveBox, away, score, log, chat);
+	}
+
+	private static final class InformationBounds {
+		private final Rectangle score;
+		private final Rectangle log;
+		private final Rectangle chat;
+
+		private InformationBounds(Rectangle score, Rectangle log, Rectangle chat) {
+			this.score = score;
+			this.log = log;
+			this.chat = chat;
 		}
-		int hudY = pitchBounds.y + pitchBounds.height;
-		if (infoPosition == InfoPosition.BELOW_RAILS) {
-			hudY = Math.max(hudY, homeRail.y + sidebarHeight);
-			home.height = away.height = hudY - homeRail.y;
-		}
-		Rectangle bottom = new Rectangle(infoArea.x, hudY, infoArea.width, infoArea.height);
-		return placeBottomHud(bottom, home, homeReserveBox, away, score, log, chat);
 	}
-
-	private HudBounds placeRightHud(Rectangle infoArea, Rectangle home, Rectangle homeReserveBox, Rectangle away,
-		Dimension score, Dimension log, Dimension chat) {
-		Rectangle logBounds = topLeft(infoArea, log, PANEL_BORDER, PANEL_BORDER);
-		Rectangle scoreBounds = below(logBounds, score);
-		Rectangle chatBounds = below(scoreBounds, chat);
-		return new HudBounds(home, homeReserveBox, away, scoreBounds, logBounds, chatBounds);
-	}
-
-	private HudBounds placeBottomHud(Rectangle infoArea, Rectangle home, Rectangle homeReserveBox, Rectangle away,
-		Dimension score, Dimension log, Dimension chat) {
-		Rectangle scoreBounds = topCenter(infoArea, score);
-		Rectangle logChatArea = topCenter(infoArea, logChatSize(log, chat));
-		logChatArea.y += score.height + PANEL_BORDER;
-		Rectangle logBounds = topLeft(logChatArea, log, PANEL_BORDER, 0);
-		Rectangle chatBounds = rightOf(logBounds, chat, LOG_CHAT_GAP);
-		return new HudBounds(home, homeReserveBox, away, scoreBounds, logBounds, chatBounds);
-	}
-
-	private static Rectangle leftStrip(Rectangle rectangle, int width) {
-		return new Rectangle(rectangle.x, rectangle.y, width, rectangle.height);
-	}
-
-	private static Rectangle rightStrip(Rectangle rectangle, int width) {
-		return new Rectangle(rectangle.x + rectangle.width - width, rectangle.y, width, rectangle.height);
-	}
-
-	private static Rectangle bottomStrip(Rectangle rectangle, int height) {
-		int availableHeight = Math.max(1, rectangle.height - height);
-		return new Rectangle(rectangle.x, rectangle.y + availableHeight, rectangle.width, height);
-	}
-
-	private static Rectangle leftOf(Rectangle rectangle, Rectangle rightStrip) {
-		return new Rectangle(rectangle.x, rectangle.y, Math.max(1, rightStrip.x - rectangle.x), rectangle.height);
-	}
-
-	private static Rectangle rightOf(Rectangle rectangle, Dimension size, int gap) {
-		return new Rectangle(rectangle.x + rectangle.width + gap, rectangle.y, size.width, size.height);
-	}
-
-	private static Rectangle above(Rectangle rectangle, Rectangle bottomStrip) {
-		return new Rectangle(rectangle.x, rectangle.y, rectangle.width, Math.max(1, bottomStrip.y - rectangle.y));
-	}
-
-	private static Rectangle betweenHorizontal(Rectangle left, Rectangle right, Rectangle bounds) {
-		return new Rectangle(left.x + left.width, bounds.y, Math.max(1, right.x - (left.x + left.width)), bounds.height);
-	}
-
-	private static Rectangle topLeft(Rectangle area, Dimension size, int insetX, int insetY) {
-		return new Rectangle(area.x + insetX, area.y + insetY, size.width, size.height);
-	}
-
-	private static Rectangle topCenter(Rectangle area, Dimension size) {
-		return new Rectangle(area.x + ((area.width - size.width) / 2), area.y, size.width, size.height);
-	}
-
-	private static Rectangle below(Rectangle rectangle, Dimension size) {
-		return new Rectangle(rectangle.x, rectangle.y + rectangle.height, size.width, size.height);
-	}
-
 }

@@ -16,16 +16,6 @@ import java.awt.Rectangle;
 
 public class ClientLayoutCalculator {
 	private static final double MINIMUM_VIEWPORT_FRACTION = 0.5;
-	private static class PitchFit {
-
-		private final Rectangle bounds;
-		private final double scale;
-
-		private PitchFit(Rectangle bounds, double scale) {
-			this.bounds = bounds;
-			this.scale = scale;
-		}
-	}
 
 	public ClientLayoutResult calculate(LayoutSettings layoutSettings, Dimension availableSize) {
 		double guiScale = guiScale(layoutSettings, availableSize);
@@ -37,22 +27,19 @@ public class ClientLayoutCalculator {
 		Dimension chat = dimension(layoutSettings, Component.CHAT, guiScale);
 		Dimension pitch = unscaledDimension(layoutSettings, Component.FIELD);
 
-		Rectangle content = new Rectangle(availableSize);
-
-		LayoutAreas areas = LayoutAreas.arrange(layoutSettings.getLayout(), content, sidebar.width, score, log, chat);
-		PitchFit pitchFit = fitPitch(areas.pitchArea, pitch);
-		LayoutAreas.HudBounds hudBounds = areas.placeHud(pitchFit.bounds, sidebar.height, reserveBox, score, log, chat);
+		LayoutAreas areas = LayoutAreas.arrange(layoutSettings.getLayout(), availableSize, sidebar, pitch, score, log, chat);
+		Rectangle homeReserveBox = new Rectangle(areas.homeRail.getLocation(), reserveBox);
 
 		return new ClientLayoutResult(
 			new Dimension(availableSize),
-			pitchFit.bounds,
-			hudBounds.homeRail,
-			hudBounds.homeReserveBox,
-			hudBounds.awayRail,
-			hudBounds.score,
-			hudBounds.log,
-			hudBounds.chat,
-			pitchFit.scale,
+			areas.pitch,
+			areas.homeRail,
+			homeReserveBox,
+			areas.awayRail,
+			areas.score,
+			areas.log,
+			areas.chat,
+			areas.pitchScale,
 			guiScale,
 			guiScale);
 	}
@@ -62,15 +49,6 @@ public class ClientLayoutCalculator {
 		double viewportScale = Math.min((double) availableSize.width / defaults.width,
 			(double) availableSize.height / defaults.height);
 		return settings.getGuiScale() * viewportScale;
-	}
-
-	private PitchFit fitPitch(Rectangle pitchArea, Dimension pitch) {
-		double scale = Math.min((double) pitchArea.width / pitch.width, (double) pitchArea.height / pitch.height);
-		int pitchWidth = Math.max(1, scaled(pitch.width, scale));
-		int pitchHeight = Math.max(1, scaled(pitch.height, scale));
-		int pitchX = pitchArea.x + ((pitchArea.width - pitchWidth) / 2);
-		int pitchY = pitchArea.y;
-		return new PitchFit(new Rectangle(pitchX, pitchY, pitchWidth, pitchHeight), scale);
 	}
 
 	private int scaled(int size, double scale) {
