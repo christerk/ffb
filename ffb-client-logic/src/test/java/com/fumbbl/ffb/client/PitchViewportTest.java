@@ -15,8 +15,7 @@ class PitchViewportTest {
 
 	private PitchViewport viewport(ClientLayout layout) {
 		LayoutSettings layoutSettings = new LayoutSettings(layout, 1.0);
-		UiDimensionProvider uiDimensionProvider = new UiDimensionProvider(layoutSettings);
-		return new PitchViewport(uiDimensionProvider, layoutSettings);
+		return new PitchViewport(layoutSettings);
 	}
 
 	@Test
@@ -273,12 +272,11 @@ class PitchViewportTest {
 	@Test
 	void pitchScaleCanChangeWithoutMutatingLayoutSettings() {
 		LayoutSettings layoutSettings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
-		UiDimensionProvider uiDimensionProvider = new UiDimensionProvider(layoutSettings);
-		PitchViewport viewport = new PitchViewport(uiDimensionProvider, layoutSettings);
+		PitchViewport viewport = new PitchViewport(layoutSettings);
 
 		viewport.setRuntimePitchScale(1.5);
 
-		assertEquals(1.0, layoutSettings.getPitchScale(), 0.0001);
+		assertEquals(1.0, layoutSettings.getGuiScale(), 0.0001);
 		assertEquals(1.5, viewport.runtimePitchScale(), 0.0001);
 		assertEquals(1.5, viewport.effectiveScale(), 0.0001);
 	}

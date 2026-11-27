@@ -4,7 +4,6 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchViewport;
-import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.layout.ClientLayoutCalculator;
 import com.fumbbl.ffb.client.layout.ClientLayoutResult;
 import org.junit.jupiter.api.Test;
@@ -100,11 +99,12 @@ class PitchWorldRenderingTest {
 	}
 
 	private PitchViewport viewport(ClientLayout layout, double scale) {
-		LayoutSettings settings = new LayoutSettings(layout, scale);
+		LayoutSettings settings = new LayoutSettings(layout, 0.5);
 		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
-		Dimension size = calculator.referenceContentSize(settings);
+		Dimension defaults = calculator.defaultContentSize(settings);
+		Dimension size = new Dimension((int) (defaults.width * scale), (int) (defaults.height * scale));
 		ClientLayoutResult result = calculator.calculate(settings, size);
-		PitchViewport viewport = new PitchViewport(new UiDimensionProvider(settings), settings);
+		PitchViewport viewport = new PitchViewport(settings);
 		viewport.setRuntimePitchScale(result.pitchScale());
 		viewport.setViewportBounds(result.fieldBounds());
 		return viewport;

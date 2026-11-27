@@ -20,10 +20,9 @@ import static org.mockito.Mockito.verify;
 class SideBarComponentTest {
 	@Test
 	void initialLayoutUsesCalculatedScaleWithoutRefreshingBeforeClientInterfaceExists() {
-		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 0.95);
-		settings.setGuiRatio(0.7);
+		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 0.665);
 		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
-		ClientLayoutResult result = calculator.calculate(settings, calculator.referenceContentSize(settings));
+		ClientLayoutResult result = calculator.calculate(settings, calculator.defaultContentSize(settings));
 		UiDimensionProvider uiDimensions = new UiDimensionProvider(settings);
 		uiDimensions.setRuntimeGuiScale(result.runtimeGuiScale());
 		DugoutDimensionProvider dugoutDimensions = new DugoutDimensionProvider(settings);

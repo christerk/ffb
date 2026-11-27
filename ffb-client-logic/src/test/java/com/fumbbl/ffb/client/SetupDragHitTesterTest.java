@@ -98,7 +98,7 @@ class SetupDragHitTesterTest {
 	private SetupDragHitTester hitTester(ClientLayout layout) {
 		LayoutSettings layoutSettings = new LayoutSettings(layout, 1.0);
 		UiDimensionProvider uiDimensionProvider = new UiDimensionProvider(layoutSettings);
-		PitchViewport pitchViewport = new PitchViewport(uiDimensionProvider, layoutSettings);
+		PitchViewport pitchViewport = new PitchViewport(layoutSettings);
 
 		ClientLayoutResult layoutResult = new ClientLayoutCalculator().calculate(layoutSettings, defaultLayoutSize(layout));
 

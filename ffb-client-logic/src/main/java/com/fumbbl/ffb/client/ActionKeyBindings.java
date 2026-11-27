@@ -3,10 +3,12 @@ package com.fumbbl.ffb.client;
 import com.fumbbl.ffb.IClientProperty;
 import com.fumbbl.ffb.util.StringTool;
 
+import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.InputMap;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
+import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -115,20 +117,34 @@ public class ActionKeyBindings {
 		addActionBinding(IClientProperty.KEY_TOOLBAR_TURN_END, turnActions, ActionKey.TOOLBAR_TURN_END);
 		addActionBinding(IClientProperty.KEY_TOOLBAR_ILLEGAL_PROCEDURE, turnActions, ActionKey.TOOLBAR_ILLEGAL_PROCEDURE);
 		fActionsByGroup.put(ActionKeyGroup.TURN_ACTIONS, turnActions);
+	}
 
-		List<ActionKeyAction> resizeActions = new ArrayList<>();
-		addActionBinding(IClientProperty.KEY_RESIZE_LARGER, resizeActions, ActionKey.RESIZE_LARGER, JComponent.WHEN_IN_FOCUSED_WINDOW);
-		addActionBinding(IClientProperty.KEY_RESIZE_SMALLER, resizeActions, ActionKey.RESIZE_SMALLER, JComponent.WHEN_IN_FOCUSED_WINDOW);
-		addActionBinding(IClientProperty.KEY_RESIZE_RESET, resizeActions, ActionKey.RESIZE_RESET, JComponent.WHEN_IN_FOCUSED_WINDOW);
-		addActionBinding(IClientProperty.KEY_RESIZE_SMALLER2, resizeActions, ActionKey.RESIZE_SMALLER2, JComponent.WHEN_IN_FOCUSED_WINDOW);
-		addActionBinding(IClientProperty.KEY_RESIZE_LARGER2, resizeActions, ActionKey.RESIZE_LARGER2, JComponent.WHEN_IN_FOCUSED_WINDOW);
-		addActionBinding(IClientProperty.KEY_RESIZE_RESET2, resizeActions, ActionKey.RESIZE_RESET2, JComponent.WHEN_IN_FOCUSED_WINDOW);
-		addActionBinding(IClientProperty.KEY_RESIZE_SMALLER3, resizeActions, ActionKey.RESIZE_SMALLER3, JComponent.WHEN_IN_FOCUSED_WINDOW);
-		addActionBinding(IClientProperty.KEY_RESIZE_LARGER3, resizeActions, ActionKey.RESIZE_LARGER3, JComponent.WHEN_IN_FOCUSED_WINDOW);
-		addActionBinding(IClientProperty.KEY_RESIZE_RESET3, resizeActions, ActionKey.RESIZE_RESET3, JComponent.WHEN_IN_FOCUSED_WINDOW);
-		addActionBinding(IClientProperty.KEY_RESIZE_SMALLER4, resizeActions, ActionKey.RESIZE_SMALLER4, JComponent.WHEN_IN_FOCUSED_WINDOW);
-		fActionsByGroup.put(ActionKeyGroup.RESIZE, resizeActions);
+	void addWindowBindings(JComponent component, UserInterface window) {
+		removeDefaultCtrlInsertBinding(component);
+		bindWindowAction(component, window::growWindow,
+			ActionKey.RESIZE_LARGER, ActionKey.RESIZE_LARGER2, ActionKey.RESIZE_LARGER3);
+		bindWindowAction(component, window::shrinkWindow,
+			ActionKey.RESIZE_SMALLER, ActionKey.RESIZE_SMALLER2, ActionKey.RESIZE_SMALLER3, ActionKey.RESIZE_SMALLER4);
+		bindWindowAction(component, window::resetWindowSize,
+			ActionKey.RESIZE_RESET, ActionKey.RESIZE_RESET2, ActionKey.RESIZE_RESET3);
+	}
 
+	private void bindWindowAction(JComponent component, Runnable operation, ActionKey... keys) {
+		InputMap inputMap = component.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+		Action action = new AbstractAction() {
+			@Override
+			public void actionPerformed(ActionEvent event) {
+				operation.run();
+			}
+		};
+		for (ActionKey key : keys) {
+			String binding = getClient().getProperty(key.getProperty());
+			KeyStroke shortcut = StringTool.isProvided(binding) ? KeyStroke.getKeyStroke(binding) : null;
+			if (shortcut != null && !(inputMap.get(shortcut) instanceof ActionKey)) {
+				inputMap.put(shortcut, key);
+				component.getActionMap().put(key, action);
+			}
+		}
 	}
 
 	private void addActionBinding(String keyProperty, List<ActionKeyAction> playerActions, ActionKey actionKey) {
@@ -144,10 +160,7 @@ public class ActionKeyBindings {
 	}
 
 	public void addKeyBindings(JComponent pComponent, ActionKeyGroup pActionKeyGroup) {
-		// Remove default Ctrl+Insert binding to avoid conflicts with our own binding
-		KeyStroke ctrlInsert = KeyStroke.getKeyStroke(KeyEvent.VK_INSERT, KeyEvent.CTRL_DOWN_MASK);
-		pComponent.getInputMap(JComponent.WHEN_FOCUSED).put(ctrlInsert, "none");
-		pComponent.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(ctrlInsert, "none");
+		removeDefaultCtrlInsertBinding(pComponent);
 
 		if (pActionKeyGroup == ActionKeyGroup.ALL) {
 			addKeyBindings(pComponent, ActionKeyGroup.PLAYER_MOVES);
@@ -182,6 +195,12 @@ public class ActionKeyBindings {
 				}
 			}
 		}
+	}
+
+	private void removeDefaultCtrlInsertBinding(JComponent component) {
+		KeyStroke ctrlInsert = KeyStroke.getKeyStroke(KeyEvent.VK_INSERT, KeyEvent.CTRL_DOWN_MASK);
+		component.getInputMap(JComponent.WHEN_FOCUSED).put(ctrlInsert, "none");
+		component.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(ctrlInsert, "none");
 	}
 
 	public FantasyFootballClient getClient() {

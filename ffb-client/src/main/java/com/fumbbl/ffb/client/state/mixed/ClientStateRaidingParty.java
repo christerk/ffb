@@ -89,7 +89,7 @@ public class ClientStateRaidingParty extends ClientStateAwt<RaidingPartyLogicMod
 			menuItemSelected(player, IPlayerPopupMenuKeys.KEY_RAIDING_PARTY);
 			return true;
 		}
-		return handleResize(pActionKey);
+		return handleMoreActionsKey(pActionKey);
 	}
 
 }

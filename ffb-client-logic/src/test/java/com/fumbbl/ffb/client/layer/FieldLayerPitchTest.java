@@ -4,7 +4,6 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchViewport;
-import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.layout.ClientLayoutCalculator;
 import com.fumbbl.ffb.client.layout.ClientLayoutResult;
 import org.junit.jupiter.api.Test;
@@ -22,10 +21,12 @@ class FieldLayerPitchTest {
 	void artworkAndInputUseTheSameGridInEveryLayoutAndAtDifferentSourceResolutions() {
 		for (ClientLayout layout : ClientLayout.values()) {
 			for (double scale : new double[]{0.73, 1.0, 1.25}) {
-				LayoutSettings settings = new LayoutSettings(layout, scale);
+				LayoutSettings settings = new LayoutSettings(layout, 0.5);
 				ClientLayoutCalculator calculator = new ClientLayoutCalculator();
-				ClientLayoutResult result = calculator.calculate(settings, calculator.referenceContentSize(settings));
-				PitchViewport viewport = new PitchViewport(new UiDimensionProvider(settings), settings);
+				Dimension defaults = calculator.defaultContentSize(settings);
+				Dimension size = new Dimension((int) (defaults.width * scale), (int) (defaults.height * scale));
+				ClientLayoutResult result = calculator.calculate(settings, size);
+				PitchViewport viewport = new PitchViewport(settings);
 				viewport.setRuntimePitchScale(result.pitchScale());
 				viewport.setViewportBounds(result.fieldBounds());
 				for (int resolution : new int[]{1, 2}) {

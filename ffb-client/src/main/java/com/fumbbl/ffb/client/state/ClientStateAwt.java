@@ -11,7 +11,6 @@ import com.fumbbl.ffb.client.state.logic.Influences;
 import com.fumbbl.ffb.client.state.logic.LogicModule;
 import com.fumbbl.ffb.client.state.logic.interaction.ActionContext;
 import com.fumbbl.ffb.client.state.logic.interaction.InteractionResult;
-import com.fumbbl.ffb.client.ui.menu.GameMenuBar;
 import com.fumbbl.ffb.client.ui.swing.JMenuItem;
 import com.fumbbl.ffb.client.util.UtilClientCursor;
 import com.fumbbl.ffb.model.ActingPlayer;
@@ -367,36 +366,15 @@ public abstract class ClientStateAwt<T extends LogicModule> extends ClientState<
 	}
 
 	protected boolean actionKeyPressed(ActionKey pActionKey, int menuIndex) {
-		return handleResize(pActionKey);
+		return handleMoreActionsKey(pActionKey);
 	}
 
-	public boolean handleResize(ActionKey pActionKey) {
-		GameMenuBar gameMenuBar = getClient().getUserInterface().getGameMenuBar();
-		switch (pActionKey) {
-			case RESIZE_LARGER:
-			case RESIZE_LARGER2:
-			case RESIZE_LARGER3:
-				gameMenuBar.increaseScaling();
-				return true;
-			case RESIZE_RESET:
-			case RESIZE_RESET2:
-			case RESIZE_RESET3:
-				gameMenuBar.resetScaling();
-				return true;
-			case RESIZE_SMALLER:
-			case RESIZE_SMALLER2:
-			case RESIZE_SMALLER3:
-			case RESIZE_SMALLER4:
-				gameMenuBar.decreaseScaling();
-				return true;
-			case PLAYER_ACTION_MORE_ACTIONS:
-				Player<?> selectedPlayer = getClient().getClientData().getSelectedPlayer();
-				switchPopup(selectedPlayer);
-				return true;
-			default:
-				break;
+	public boolean handleMoreActionsKey(ActionKey actionKey) {
+		if (actionKey != ActionKey.PLAYER_ACTION_MORE_ACTIONS) {
+			return false;
 		}
-		return false;
+		switchPopup(getClient().getClientData().getSelectedPlayer());
+		return true;
 	}
 
 	public boolean isInitDragAllowed(@SuppressWarnings("unused") FieldCoordinate pCoordinate) {

@@ -142,7 +142,7 @@ public class ClientStateReplay extends ClientStateAwt<ReplayLogicModule> impleme
 			getClient().updateClientState();
 			getClient().getUserInterface().getGameMenuBar().refresh();
 		} else {
-			actionHandled = handleResize(pActionKey);
+			actionHandled = handleMoreActionsKey(pActionKey);
 		}
 		return actionHandled;
 	}

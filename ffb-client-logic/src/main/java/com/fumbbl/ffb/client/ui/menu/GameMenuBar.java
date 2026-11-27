@@ -149,24 +149,6 @@ public class GameMenuBar extends JMenuBar implements ActionListener, IDialogClos
 		fClient.getUserInterface().dialogClosed(pDialog);
 	}
 
-	private void updateScaleProperty(double scalingFactor) {
-		getClient().setProperty(CommonProperty.SETTING_SCALE_FACTOR, Double.toString(scalingFactor));
-		getClient().saveUserSettings(true);
-	}
-
-	public void increaseScaling() {
-		updateScaleProperty(layoutSettings.largerScale());
-	}
-
-	public void decreaseScaling() {
-		updateScaleProperty(layoutSettings.smallerScale());
-	}
-
-	public void resetScaling() {
-		updateScaleProperty(LayoutSettings.BASE_SCALE_FACTOR);
-	}
-
-
 	public void showDialog(IDialog pDialog) {
 		fClient.getUserInterface().showDialog(pDialog, this);
 	}

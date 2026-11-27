@@ -17,7 +17,7 @@ class LayoutAreas {
 	private static final int PANEL_BORDER = 1;
 
 	enum InfoPosition {
-		BOTTOM, RIGHT
+		BOTTOM, BELOW_RAILS, RIGHT
 	}
 
 	final Rectangle homeRail;
@@ -107,7 +107,7 @@ class LayoutAreas {
 			awayRail,
 			pitchArea,
 			infoArea,
-			InfoPosition.BOTTOM
+			InfoPosition.BELOW_RAILS
 		);
 	}
 
@@ -160,37 +160,49 @@ class LayoutAreas {
 			Math.max(log.height, chat.height) + (2 * PANEL_BORDER));
 	}
 
-	Rectangle finalInfoArea(Rectangle pitchBounds) {
-		if (infoPosition == InfoPosition.BOTTOM) {
-			return new Rectangle(infoArea.x, pitchBounds.y + pitchBounds.height, infoArea.width, infoArea.height);
-		}
-		return new Rectangle(infoArea);
-	}
-
-	HudBounds placeHud(Rectangle pitchBounds, Dimension reserveBox, Dimension score, Dimension log, Dimension chat) {
-		Rectangle infoArea = finalInfoArea(pitchBounds);
-		Rectangle homeReserveBox = new Rectangle(homeRail.x, homeRail.y, reserveBox.width, reserveBox.height);
-		if (infoPosition == InfoPosition.RIGHT) {
-			return placeRightHud(infoArea, homeReserveBox, score, log, chat);
-		}
-		return placeBottomHud(infoArea, homeReserveBox, score, log, chat);
-	}
-
-	private HudBounds placeRightHud(Rectangle infoArea, Rectangle homeReserveBox, Dimension score, Dimension log,
+	HudBounds placeHud(Rectangle pitchBounds, int sidebarHeight, Dimension reserveBox, Dimension score, Dimension log,
 		Dimension chat) {
+		Rectangle home = new Rectangle(homeRail);
+		Rectangle away = new Rectangle(awayRail);
+		int leftEdge = pitchBounds.x;
+		int rightEdge = pitchBounds.x + pitchBounds.width;
+		if (infoPosition == InfoPosition.BOTTOM) {
+			// The full-height rails also have to clear the centered panels below the pitch.
+			Rectangle panels = topCenter(infoArea, bottomInfoSize(score, log, chat));
+			leftEdge = Math.max(homeRail.x + homeRail.width, Math.min(leftEdge, panels.x));
+			rightEdge = Math.min(awayRail.x, Math.max(rightEdge, panels.x + panels.width));
+		}
+		home.x = leftEdge - home.width;
+		away.x = rightEdge;
+		Rectangle homeReserveBox = new Rectangle(home.x, home.y, reserveBox.width, reserveBox.height);
+		if (infoPosition == InfoPosition.RIGHT) {
+			return placeRightHud(infoArea, home, homeReserveBox, away, score, log, chat);
+		}
+		int hudY = pitchBounds.y + pitchBounds.height;
+		if (infoPosition == InfoPosition.BELOW_RAILS) {
+			hudY = Math.max(hudY, homeRail.y + sidebarHeight);
+			home.height = away.height = hudY - homeRail.y;
+		}
+		Rectangle bottom = new Rectangle(infoArea.x, hudY, infoArea.width, infoArea.height);
+		return placeBottomHud(bottom, home, homeReserveBox, away, score, log, chat);
+	}
+
+	private HudBounds placeRightHud(Rectangle infoArea, Rectangle home, Rectangle homeReserveBox, Rectangle away,
+		Dimension score, Dimension log, Dimension chat) {
 		Rectangle logBounds = topLeft(infoArea, log, PANEL_BORDER, PANEL_BORDER);
 		Rectangle scoreBounds = below(logBounds, score);
 		Rectangle chatBounds = below(scoreBounds, chat);
-		return new HudBounds(homeRail, homeReserveBox, awayRail, scoreBounds, logBounds, chatBounds);
+		return new HudBounds(home, homeReserveBox, away, scoreBounds, logBounds, chatBounds);
 	}
 
-	private HudBounds placeBottomHud(Rectangle infoArea, Rectangle homeReserveBox, Dimension score, Dimension log,
-		Dimension chat) {
+	private HudBounds placeBottomHud(Rectangle infoArea, Rectangle home, Rectangle homeReserveBox, Rectangle away,
+		Dimension score, Dimension log, Dimension chat) {
 		Rectangle scoreBounds = topCenter(infoArea, score);
-		Rectangle logChatArea = below(scoreBounds, logChatSize(log, chat), PANEL_BORDER);
+		Rectangle logChatArea = topCenter(infoArea, logChatSize(log, chat));
+		logChatArea.y += score.height + PANEL_BORDER;
 		Rectangle logBounds = topLeft(logChatArea, log, PANEL_BORDER, 0);
 		Rectangle chatBounds = rightOf(logBounds, chat, LOG_CHAT_GAP);
-		return new HudBounds(homeRail, homeReserveBox, awayRail, scoreBounds, logBounds, chatBounds);
+		return new HudBounds(home, homeReserveBox, away, scoreBounds, logBounds, chatBounds);
 	}
 
 	private static Rectangle leftStrip(Rectangle rectangle, int width) {
@@ -232,10 +244,6 @@ class LayoutAreas {
 
 	private static Rectangle below(Rectangle rectangle, Dimension size) {
 		return new Rectangle(rectangle.x, rectangle.y + rectangle.height, size.width, size.height);
-	}
-
-	private static Rectangle below(Rectangle rectangle, Dimension size, int gap) {
-		return new Rectangle(rectangle.x, rectangle.y + rectangle.height + gap, size.width, size.height);
 	}
 
 }

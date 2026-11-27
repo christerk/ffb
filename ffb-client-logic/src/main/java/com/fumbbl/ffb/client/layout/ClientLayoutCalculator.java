@@ -15,6 +15,7 @@ import java.awt.Rectangle;
  */
 
 public class ClientLayoutCalculator {
+	private static final double MINIMUM_VIEWPORT_FRACTION = 0.5;
 	private static class PitchFit {
 
 		private final Rectangle bounds;
@@ -27,11 +28,10 @@ public class ClientLayoutCalculator {
 	}
 
 	public ClientLayoutResult calculate(LayoutSettings layoutSettings, Dimension availableSize) {
-		Dimension naturalSize = referenceContentSize(layoutSettings);
-		double resizeScale = resizeScale(naturalSize, availableSize);
-		double effectiveRatio = Math.max(LayoutSettings.MIN_GUI_RATIO,
-			Math.min(layoutSettings.getGuiRatio(), LayoutSettings.MAX_GUI_RATIO));
-		double guiScale = layoutSettings.getScale() * effectiveRatio * resizeScale;
+		Dimension defaults = defaultContentSize(layoutSettings);
+		double viewportScale = Math.min((double) availableSize.width / defaults.width,
+			(double) availableSize.height / defaults.height);
+		double guiScale = layoutSettings.getGuiScale() * viewportScale;
 
 		Dimension sidebar = dimension(layoutSettings, Component.SIDEBAR, guiScale);
 		Dimension reserveBox = dimension(layoutSettings, Component.BOX, guiScale);
@@ -40,13 +40,11 @@ public class ClientLayoutCalculator {
 		Dimension chat = dimension(layoutSettings, Component.CHAT, guiScale);
 		Dimension pitch = unscaledDimension(layoutSettings, Component.FIELD);
 
-		Dimension layoutSize = scale(naturalSize, resizeScale);
-		Rectangle content = new Rectangle((availableSize.width - layoutSize.width) / 2,
-			(availableSize.height - layoutSize.height) / 2, layoutSize.width, layoutSize.height);
+		Rectangle content = new Rectangle(availableSize);
 
 		LayoutAreas areas = LayoutAreas.arrange(layoutSettings.getLayout(), content, sidebar.width, score, log, chat);
 		PitchFit pitchFit = fitPitch(areas.pitchArea, pitch);
-		LayoutAreas.HudBounds hudBounds = areas.placeHud(pitchFit.bounds, reserveBox, score, log, chat);
+		LayoutAreas.HudBounds hudBounds = areas.placeHud(pitchFit.bounds, sidebar.height, reserveBox, score, log, chat);
 
 		return new ClientLayoutResult(
 			new Dimension(availableSize),
@@ -62,19 +60,10 @@ public class ClientLayoutCalculator {
 			guiScale);
 	}
 
-	public double overallScale(LayoutSettings settings, Dimension availableSize) {
-		return settings.getScale() * resizeScale(referenceContentSize(settings), availableSize);
-	}
-
-	private double resizeScale(Dimension reference, Dimension availableSize) {
-		return Math.min((double) availableSize.width / reference.width,
-			(double) availableSize.height / reference.height);
-	}
-
 	private PitchFit fitPitch(Rectangle pitchArea, Dimension pitch) {
 		double scale = Math.min((double) pitchArea.width / pitch.width, (double) pitchArea.height / pitch.height);
-		int pitchWidth = scaled(pitch.width, scale);
-		int pitchHeight = scaled(pitch.height, scale);
+		int pitchWidth = Math.max(1, scaled(pitch.width, scale));
+		int pitchHeight = Math.max(1, scaled(pitch.height, scale));
 		int pitchX = pitchArea.x + ((pitchArea.width - pitchWidth) / 2);
 		int pitchY = pitchArea.y;
 		return new PitchFit(new Rectangle(pitchX, pitchY, pitchWidth, pitchHeight), scale);
@@ -84,31 +73,14 @@ public class ClientLayoutCalculator {
 		return (int) (size * scale);
 	}
 
-	public Dimension naturalContentSize(LayoutSettings layoutSettings) {
-		Dimension sidebar = dimension(layoutSettings, Component.SIDEBAR);
-		Dimension score = dimension(layoutSettings, Component.SCORE_BOARD);
-		Dimension log = dimension(layoutSettings, Component.LOG);
-		Dimension chat = dimension(layoutSettings, Component.CHAT);
-		Dimension pitch = scale(unscaledDimension(layoutSettings, Component.FIELD), layoutSettings.getPitchScale());
-		return LayoutAreas.naturalSize(layoutSettings.getLayout(), sidebar, pitch, score, log, chat);
-	}
-
 	public Dimension minimumContentSize(LayoutSettings layoutSettings) {
-		LayoutSettings minimum = new LayoutSettings(layoutSettings.getLayout(), LayoutSettings.MIN_SCALE_FACTOR);
-		minimum.setGuiRatio(Math.max(LayoutSettings.MIN_GUI_RATIO,
-			Math.min(layoutSettings.getGuiRatio(), LayoutSettings.MAX_GUI_RATIO)));
-		return naturalContentSize(minimum);
+		return scale(defaultContentSize(layoutSettings), MINIMUM_VIEWPORT_FRACTION);
 	}
 
-	public Dimension referenceContentSize(LayoutSettings settings) {
-		LayoutSettings reference = new LayoutSettings(settings.getLayout(), settings.getScale());
-		reference.setGuiRatio(Math.max(LayoutSettings.MIN_GUI_RATIO,
-			Math.min(settings.getGuiRatio(), LayoutSettings.MAX_GUI_RATIO)));
-		return naturalContentSize(reference);
-	}
-
-	private Dimension dimension(LayoutSettings layoutSettings, Component component) {
-		return scale(unscaledDimension(layoutSettings, component), layoutSettings.getGuiScale());
+	public Dimension defaultContentSize(LayoutSettings settings) {
+		return LayoutAreas.naturalSize(settings.getLayout(), unscaledDimension(settings, Component.SIDEBAR),
+			unscaledDimension(settings, Component.FIELD), unscaledDimension(settings, Component.SCORE_BOARD),
+			unscaledDimension(settings, Component.LOG), unscaledDimension(settings, Component.CHAT));
 	}
 
 	private Dimension dimension(LayoutSettings layoutSettings, Component component, double scale) {

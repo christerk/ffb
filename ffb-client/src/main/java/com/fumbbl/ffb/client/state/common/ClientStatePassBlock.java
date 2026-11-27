@@ -139,7 +139,7 @@ public class ClientStatePassBlock extends AbstractClientStateMove<PassBlockLogic
 				menuItemSelected(actingPlayer.getPlayer(), IPlayerPopupMenuKeys.KEY_BOUNDING_LEAP);
 				return true;
 			default:
-				actionHandled = handleResize(pActionKey);
+				actionHandled = handleMoreActionsKey(pActionKey);
 				break;
 		}
 		return actionHandled;

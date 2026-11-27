@@ -65,7 +65,7 @@ public class ClientStateBlockExtension {
         clientState.menuItemSelected(player, IPlayerPopupMenuKeys.KEY_CHOMP);
         return true;
       default:
-        if (clientState.handleResize(pActionKey)) {
+        if (clientState.handleMoreActionsKey(pActionKey)) {
           return true;
         }
         FieldCoordinate playerPosition = game.getFieldModel().getPlayerCoordinate(player);
