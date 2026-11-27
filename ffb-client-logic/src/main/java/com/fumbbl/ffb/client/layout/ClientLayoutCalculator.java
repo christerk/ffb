@@ -60,7 +60,7 @@ public class ClientLayoutCalculator {
 	}
 
 	public Dimension defaultContentSize(LayoutSettings settings) {
-		return LayoutAreas.naturalSize(settings.getLayout(), unscaledDimension(settings, Component.SIDEBAR),
+		return LayoutAreas.referenceContentSize(settings.getLayout(), unscaledDimension(settings, Component.SIDEBAR),
 			unscaledDimension(settings, Component.FIELD), unscaledDimension(settings, Component.SCORE_BOARD),
 			unscaledDimension(settings, Component.LOG), unscaledDimension(settings, Component.CHAT));
 	}

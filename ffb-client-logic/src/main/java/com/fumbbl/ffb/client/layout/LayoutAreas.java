@@ -126,34 +126,34 @@ final class LayoutAreas {
 		return area.x + (area.width - width) / 2;
 	}
 
-	static Dimension naturalSize(ClientLayout layout, Dimension rail, Dimension pitch, Dimension score, Dimension log,
+	static Dimension referenceContentSize(ClientLayout layout, Dimension rail, Dimension pitch, Dimension score, Dimension log,
 		Dimension chat) {
 		switch (layout) {
 			case PORTRAIT:
-				return portraitNaturalSize(rail, pitch, bottomInfoSize(score, log, chat));
+				return portraitReferenceSize(rail, pitch, bottomInfoSize(score, log, chat));
 			case SQUARE:
-				return squareNaturalSize(rail, pitch, rightInfoSize(score, log, chat));
+				return squareReferenceSize(rail, pitch, rightInfoSize(score, log, chat));
 			case LANDSCAPE:
 			case WIDE:
-				return landscapeNaturalSize(rail, pitch, bottomInfoSize(score, log, chat));
+				return landscapeReferenceSize(rail, pitch, bottomInfoSize(score, log, chat));
 			default:
 				throw new IllegalArgumentException("Unsupported client layout: " + layout);
 		}
 	}
 
-	private static Dimension landscapeNaturalSize(Dimension rail, Dimension pitch, Dimension infoSize) {
+	private static Dimension landscapeReferenceSize(Dimension rail, Dimension pitch, Dimension infoSize) {
 		int centerWidth = Math.max(pitch.width, infoSize.width);
 		int centerHeight = pitch.height + infoSize.height;
 		return new Dimension(rail.width + centerWidth + rail.width, Math.max(rail.height, centerHeight));
 	}
 
-	private static Dimension portraitNaturalSize(Dimension rail, Dimension pitch, Dimension infoSize) {
+	private static Dimension portraitReferenceSize(Dimension rail, Dimension pitch, Dimension infoSize) {
 		int gameWidth = rail.width + pitch.width + rail.width;
 		int gameHeight = Math.max(rail.height, pitch.height);
 		return new Dimension(Math.max(gameWidth, infoSize.width), gameHeight + infoSize.height);
 	}
 
-	private static Dimension squareNaturalSize(Dimension rail, Dimension pitch, Dimension infoSize) {
+	private static Dimension squareReferenceSize(Dimension rail, Dimension pitch, Dimension infoSize) {
 		int gameWidth = rail.width + pitch.width + rail.width;
 		int gameHeight = Math.max(rail.height, pitch.height);
 		return new Dimension(gameWidth + infoSize.width, Math.max(gameHeight, infoSize.height));
