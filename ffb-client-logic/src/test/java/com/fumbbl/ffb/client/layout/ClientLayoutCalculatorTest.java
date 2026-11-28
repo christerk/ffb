@@ -155,6 +155,22 @@ class ClientLayoutCalculatorTest {
 	}
 
 	@Test
+	void landscapeFitsThePitchUsingTheScaledGuiReservationBeforePixelRounding() {
+		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
+		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
+
+		Dimension heightLimited = new Dimension(2046, 1277);
+		ClientLayoutResult wide = calculator.calculate(settings, heightLimited);
+		assertEquals(new Dimension(1402, 810), wide.fieldBounds().getSize());
+		assertValidLayout(ClientLayout.LANDSCAPE, heightLimited, wide);
+
+		Dimension widthLimited = new Dimension(1367, 1190);
+		ClientLayoutResult tall = calculator.calculate(settings, widthLimited);
+		assertEquals(new Dimension(997, 576), tall.fieldBounds().getSize());
+		assertValidLayout(ClientLayout.LANDSCAPE, widthLimited, tall);
+	}
+
+	@Test
 	void guiScaleChangesUsingTheSameViewport() {
 		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		for (ClientLayout layout : ClientLayout.values()) {
