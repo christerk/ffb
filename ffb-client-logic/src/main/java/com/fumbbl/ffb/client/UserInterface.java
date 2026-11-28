@@ -190,9 +190,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fChat.initLayout();
 		fSideBarHome.initLayout();
 		fSideBarAway.initLayout();
-		fScoreBar.initLayout();
-
 		layoutPanel.apply(layoutResult);
+		fScoreBar.initLayout();
 
 		if (callInit) {
 			init(null);
@@ -236,8 +235,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fChat.resizeIfNeeded();
 		fSideBarHome.resizeIfNeeded();
 		fSideBarAway.resizeIfNeeded();
-		fScoreBar.resizeIfNeeded();
 		layoutPanel.apply(layoutResult);
+		fScoreBar.resizeIfNeeded();
 		fFieldComponent.resizeFieldIfNeeded();
 		fFieldComponent.refreshField();
 		fDesktop.revalidate();

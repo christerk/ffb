@@ -48,22 +48,24 @@ final class LayoutAreas {
 
 	private static LayoutAreas landscape(Dimension content, int railWidth, Dimension pitchSize, Dimension score,
 		Dimension log, Dimension chat) {
-		Dimension informationSize = bottomInfoSize(score, log, chat);
+		int informationHeight = bottomInfoSize(score, log, chat).height;
 		int centerWidth = Math.max(1, content.width - 2 * railWidth);
-		int pitchHeight = Math.max(1, content.height - informationSize.height);
-		Rectangle centerColumn = new Rectangle(railWidth, 0, centerWidth, pitchHeight);
-		PitchFit pitch = fitPitch(centerColumn, pitchSize);
+		int pitchHeight = Math.max(1, content.height - informationHeight);
+		Rectangle pitchArea = new Rectangle(railWidth, 0, centerWidth, pitchHeight);
+		PitchFit pitch = fitPitch(pitchArea, pitchSize);
 
-		// The rails also have to clear the panels below the pitch.
-		int panelsLeft = centeredX(centerColumn, informationSize.width);
-		int leftEdge = Math.max(railWidth, Math.min(pitch.bounds.x, panelsLeft));
-		int rightEdge = Math.min(content.width - railWidth,
-			Math.max(pitch.bounds.x + pitch.bounds.width, panelsLeft + informationSize.width));
-		Rectangle home = new Rectangle(leftEdge - railWidth, 0, railWidth, content.height);
-		Rectangle away = new Rectangle(rightEdge, 0, railWidth, content.height);
+		int left = pitch.bounds.x;
+		int right = left + pitch.bounds.width;
+		Rectangle home = new Rectangle(left - railWidth, 0, railWidth, content.height);
+		Rectangle away = new Rectangle(right, 0, railWidth, content.height);
 
-		Rectangle information = new Rectangle(centerColumn.x, pitch.bounds.height, centerWidth, informationSize.height);
-		return new LayoutAreas(pitch, home, away, bottomPanels(information, score, log, chat));
+		Rectangle information = new Rectangle(left, pitch.bounds.y + pitch.bounds.height, right - left,
+			informationHeight);
+		int textWidth = Math.max(0, information.width - 2 * PANEL_BORDER - LOG_CHAT_GAP);
+		int logWidth = textWidth / 2;
+		InformationBounds panels = bottomPanels(information, new Dimension(information.width, score.height),
+			new Dimension(logWidth, log.height), new Dimension(textWidth - logWidth, chat.height));
+		return new LayoutAreas(pitch, home, away, panels);
 	}
 
 	private static LayoutAreas portrait(Dimension content, Dimension sidebar, Dimension pitchSize, Dimension score,
