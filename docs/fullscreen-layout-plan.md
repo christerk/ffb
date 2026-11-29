@@ -6,33 +6,31 @@ Move the client toward a game-style layout model where the pitch is treated as t
 
 The requested direction is:
 
-- GUI components keep their configured scale unless a resize policy explicitly says otherwise.
+- One GUI percentage and the current viewport determine the effective GUI scale. Changing the percentage keeps the window size.
 - The pitch/world is fitted into the available pitch area while preserving aspect ratio.
 - Rendering, input, animation, sketches, and setup drag/drop use the same viewport-derived coordinate model.
 - Fullscreen should eventually run the same layout pass as normal resizing.
 
 ## Current Status
 
-Phases 1-13 are implemented or partially implemented. Phases 13 and 14 are complete. Phase 14 uses shared world-coordinate rendering in place of the integer-tile implementation preserved on `gui-placement`. GUI placement and fullscreen policy remain separate decisions.
+The viewport-based windowed layout is implemented on `viewport-layout`. All four windowed layouts use the shared pitch transform introduced in Phase 14. Work continues on how components use extra space inside their assigned bounds. Fullscreen remains future work.
 
 Phase 12 completed in this branch:
 
 - remove fixed/dynamic layout recipe duplication
 - stop using a temporary layout result as a measurement source
 - make startup and resize use the same layout path
-- keep pitch fitting as one coherent operation that returns bounds and exact scale together
+- use one proportional pitch fit that returns the fitted dimensions and exact scale
 - keep GUI/world separation clear enough for future resize policy work
 
 ## Scale Concepts
 
 The layout must distinguish configured scale from runtime resize behavior.
 
-- GUI scale controls non-pitch UI sizes such as sidebars, chat, log, buttons, icons, fonts, timers, and menus.
-- Configured pitch scale is the user/configured pitch scale before runtime fitting.
-- Runtime pitch fit scale is derived from the available pitch area.
-- Effective pitch scale is the configured pitch scale plus any runtime fit scale required by the active resize policy.
-
-The original single `LayoutSettings.scale` concept has started to split into `guiScale`, `pitchScale`, and `dugoutScale`. This is useful, but the naming and ownership still need care because scale policy will become configurable.
+- The GUI setting ranges from 25% to 100%. The effective GUI scale is that percentage times the smaller of the viewport width and height ratios to the selected layout's reference content size. A large viewport can therefore produce an effective scale above 100%.
+- Pitch scale comes from the proportional fit within the available pitch area and includes the selected layout's reference pitch multiplier through `PitchViewport`. There is one user-facing GUI control.
+- Dugout icons use the runtime GUI scale with the layout's dugout multiplier. Wide retains its existing multiplier.
+- Menu scaling uses the root pane, which includes the menu bar. Game layout uses the desktop area remaining after the menu is laid out, so a menu height change only triggers a game relayout.
 
 ## Current Architecture
 
@@ -43,10 +41,10 @@ LayoutSettings / Component
   -> configured component dimensions
 
 ClientLayoutCalculator
-  -> calculates runtime layout from current content size
+  -> resolves reference dimensions and effective GUI scale, then assembles the result
 
 LayoutAreas
-  -> describes major topology regions: rails, pitch area, panel area
+  -> reserves GUI space, fits the pitch, and places the component rectangles
 
 PitchViewport
   -> owns pitch bounds and pitch/world coordinate conversion
@@ -61,7 +59,7 @@ UserInterface
   -> orchestrates resize, layout calculation, viewport updates, and repaint
 ```
 
-The current viewport uses explicit conversion methods such as `worldToScreen(...)`, `screenToWorld(...)`, `toLocal(...)`, and `toFieldCoordinate(...)`. It does not currently expose `AffineTransform` instances directly. That remains a possible later cleanup if it simplifies rendering/input consistency.
+The viewport exposes `worldToLocalTransform()` for drawing, along with coordinate conversions such as `worldToScreen(...)`, `screenToWorld(...)`, `toLocal(...)`, and `toFieldCoordinate(...)`.
 
 ## Current Runtime Flow
 
@@ -116,7 +114,7 @@ Status: Done.
 
 `ClientLayoutResult` now represents the output of one runtime layout pass. It carries content size, pitch bounds, GUI component bounds, and pitch scale.
 
-Note: `runtimeGuiScale()` is carried for the upcoming resize-policy step, where GUI scale may become runtime policy output.
+`runtimeGuiScale()` and `runtimeDugoutScale()` carry the effective scales for the current layout pass.
 
 ## Phase 6: Make UserInterface Use The Layout Panel
 
@@ -140,7 +138,7 @@ Status: Done / partial.
 
 Status: Done / partial.
 
-`LayoutSettings` now has separate GUI, pitch, and dugout scales. This is an important step, but it is not the final resize-policy design.
+`LayoutSettings` holds the selected layout and GUI percentage. The layout result carries the runtime pitch fit and GUI scale, and the dimension providers apply the pitch and dugout multipliers for the selected layout.
 
 ## Phase 10: Make The Window Resizable
 
@@ -157,12 +155,7 @@ Dynamic pitch fitting exists. The pitch fit produces both:
 - integer pitch bounds
 - exact runtime pitch scale
 
-Current visual behavior:
-
-- bottom-panel layouts top-align the fitted pitch inside the pitch area and place score/log/chat after the fitted pitch
-- right-panel layouts keep the panels in the right-side panel area
-
-This replaces the older wording that simply said to center the pitch inside the available area. Centering is not the rule for every topology.
+The current placement of the fitted pitch and surrounding panels is documented in Phase 15.
 
 ## Phase 12: Normalize Layout Data Flow
 
@@ -176,7 +169,7 @@ Important design point:
 There should not be separate fixed and dynamic rectangle recipes.
 ```
 
-The old fixed layout is just the result of running the same runtime layout flow with the configured/natural content size.
+The default window uses the layout's reference content size as the starting viewport for the same calculation.
 
 Implemented flow:
 
@@ -189,30 +182,13 @@ LayoutSettings + available content size
   -> ClientLayoutResult
 ```
 
-`LayoutAreas` should own major topology only:
-
-- home rail
-- away rail
-- pitch area
-- panel area
-- the rule that bottom panels follow the fitted pitch
-
-`ClientLayoutCalculator` should own:
-
-- dimension resolution
-- pitch fitting
-- final result assembly
-- local score/log/chat panel placement
-
-Remaining note: score/log/chat placement still contains local rectangle arithmetic. That is acceptable for now because it is contained and named by intent.
+`ClientLayoutCalculator` reads the reference dimensions, computes the effective scale, and assembles the final result. `LayoutAreas` owns each arrangement, including the pitch fit and score, log, and chat placement. The shared pitch fitter returns dimensions and exact scale. Each arrangement decides where to place the result.
 
 ## Phase 13: Add Configurable Resize Scaling Policy
 
-Status: Done.
+Status: Superseded by Phase 15.
 
-The client offers an overall scale and a GUI scale control. Changing overall scale resizes the current window proportionally; changing GUI scale resizes the composed layout around the current pitch scale. The GUI slider ranges from 25% to 100%; larger interface elements require a larger overall scale or future layout changes. Manual window resizing scales the complete layout while preserving its proportions. If the window has a different aspect ratio, the layout is centered in the available space.
-
-The earlier on/off resize policy has been removed. The reference layout uses the selected GUI scale so it does not reserve space for larger interface components.
+This phase introduced separate overall and GUI scale controls and scaled the composition on window resize. Phase 15 replaced overall scale with independent window sizing and retained one GUI percentage.
 
 ## Phase 14: Consistent Pitch Geometry
 
@@ -220,7 +196,7 @@ Status: Done.
 
 The goal is consistent pitch artwork, overlays, clearing and input at continuous scales. Equal whole-pixel square sizes are not a requirement. Adjacent squares can cover different numbers of pixels while remaining equal in world coordinates.
 
-Keep phase 13's continuous fitting and scale controls. `PitchViewport` supplies one world-to-field transform, using 30 world units per square, and inverse mapping for input. The playable grid is centered inside the field allowance; the exact scale still comes from the layout calculation. The source artwork's one-unit border surrounds that same grid.
+`PitchViewport` supplies one world-to-field transform, using 30 world units per square, and inverse mapping for input. The playable grid is centered inside the field allowance, with the exact scale supplied by the layout calculation. The source artwork's one-unit border surrounds that same grid.
 
 Keep the existing display-sized layer buffers and compositor. Square geometry is transformed at drawing time. Fills and clears use the same non-antialiased shape path; screen-facing decorations retain pixel insets, and sprites retain their existing cached scale and upright orientation. Repaint rectangles enclose the transformed geometry; their integer rounding must not be reused to determine fill coverage. Normal input and setup dragging share the viewport inverse, testing pixel centers and excluding the decorative border.
 
@@ -228,52 +204,41 @@ Validation covers all four layouts at fractional scales, including adjacent fill
 
 ## Phase 15: Viewport-Based Windowed Layout
 
-Status: Planning.
+Status: Implemented, with component expansion and visual validation in progress.
 
-Use the available client content size as the baseline, allocate space to the GUI, and fit the pitch into the remaining area. Phase 13 describes the current implementation; its proportional composition scaling and overall scale control are not the target behavior for this phase.
+### Window sizing and GUI scale
 
-### Intended experience
+- The GUI slider runs from 25% to 100% and previews the layout at the current window size.
+- Dragging the window or using the grow, shrink, and reset bindings changes the available viewport. The layout recalculates the GUI and pitch from that space.
+- The client saves the GUI percentage and normal window size. Startup restores the saved size within the usable screen bounds and falls back to the reference content size when no valid size was saved.
+- The desktop and menu resize paths use separate size inputs. A menu height change can trigger a game relayout without restarting menu scaling.
 
-- Retain Landscape, Wide, Portrait and Square as windowed compositions while working out their individual placement rules.
-- Window resizing changes the available viewport; panels respond to that space instead of scaling the whole composition as a single image.
-- Keep the percentage GUI slider while testing viewport-based sizing. The readable range, values above 100%, and possible named presets remain open.
-- Remove overall scale as a separate composition zoom. A window-size shortcut is an open usability choice, not a prerequisite.
-- Persist the selected layout, GUI setting and window size along with other relevant settings. Define initial defaults and recovery when saved bounds do not fit the available screen.
-- Fit the pitch into its allocated area with its aspect ratio preserved, using the existing shared viewport for rendering and input. Any space inside that area is distinct from gaps between GUI regions.
+### Current placement
 
-### Layout and sidebar direction
+| Layout | Pitch, sidebar, and information areas |
+| --- | --- |
+| Landscape and Wide | The pitch is centered horizontally. The sidebars sit against it and share the bottom edge of the score/log/chat group. The score starts immediately below the pitch. Log and chat split the center column beneath the score. The group can leave unused space outside it in a wide or tall viewport. |
+| Portrait | The pitch and sidebars form a centered row whose height accommodates both the pitch and the sidebar contents. The information area sits below that row and uses the same outer width. |
+| Square | The pitch and sidebars sit beside the information column in a centered group. Both sidebars and the information column use the fitted pitch height. Log and chat divide the height around the score. Square uses the same rounded GUI widths for pitch fitting and placement. |
 
-For Landscape, place the sidebars along the viewport edges and let the bottom information region fill the width between them. Sidebar width and the height of the lower region depend on viewport dimensions and GUI scale; the pitch area receives the remainder. Define sizing rules separately for each layout.
+Log and chat use Swing text panes and scroll panes. Additional space changes how much text is visible and where lines wrap. Fonts and controls still use the effective GUI scale.
 
-The dynamic portion of the sidebar is the space between the status icons and the tab controls / buttons. The intended behavior is that the reserve or player-detail section scales proportionally with sidebar width, including its contents, and stays grouped with the tabs near the top. A narrower sidebar therefore produces a proportionally smaller player section rather than stretching it vertically. Additional rail height goes into the interval below the tabs and above the status icons. Validate the exact anchoring and section bounds in the client, including both reserve-box and player-detail states, and keep controls usable. Expanding a region does not by itself add reserve slots or change player interaction rules. The exact relationship between viewport width, GUI size and sidebar width remains to be defined.
+### Sidebar expansion
 
-For each layout, define and validate where rails, score, log, chat and pitch go; what regions can grow; where their contents anchor; and how artwork and backgrounds cover the resulting bounds. Establish how GUI scale and viewport size affect panel dimensions and the size of fonts, icons and controls. Validate these rules with the actual components.
+`SideBarComponent` keeps its vertical `BoxLayout`. The reserve/KO/casualty box or player details and tabs stay together at the top. Vertical glue between the tabs and turn/dice/status gives excess height to that interval, with resources following the status controls.
 
-### Sidebar design and validation
+The sidebar sections currently round their scaled heights independently. At some window sizes, including GUI 100%, the glue turns the spare pixels into a thin line below the tabs. A section-sizing fix should keep the image bounds and hit targets aligned.
 
-The sidebar is shared across layouts. Its parent supplies its bounds and the effective GUI dimensions; the sidebar lays out its own contents without selecting a layout topology. LayoutAreas determines the rail regions: Landscape and Square extend rails through the content height, Portrait ends them at the bottom information area, and Wide currently follows Landscape's topology. Validate the intended Wide behavior and all four layouts rather than assuming identical available shapes.
+The reserve box stays at the top of its rail and retains its slot geometry. Its rendering and setup drag/drop use the same scaled slot measurements. Validate both sidebar states and the Wide dugout multiplier in the desktop client.
 
-Within each rail:
+### Remaining work and validation
 
-- Place the reserve/KO/casualty box or player details at the top, followed immediately by the box tabs. Preserve their aspect and scale their contents with the effective sidebar width; do not add slots merely because the rail is taller.
-- Keep turn/dice/status and resources in their existing order as the lower group. Allocate extra height to the flexible interval between the tabs and that group; evaluate bottom anchoring and exact grouping with real game states.
-- Paint the flexible interval using the configured color or temporary artwork. Existing illustrated sections do not form an automatically extendable banner. Record the eventual artwork requirements after the geometry is validated.
-- When the available height is insufficient for the scaled top and lower groups, do not overlap or clip them silently. Determine the minimum usable bounds and an appropriate fallback as part of viewport sizing; do not invent a final policy before testing.
+1. Decide how turn information, scores, weather, and other indicators use extra score-row width. The current implementation draws the legacy background across the assigned width, which stretches it. Preserve the legacy appearance at its natural width when designing the expanded row.
+2. Resolve the sidebar rounding line and decide how to cover the flexible area once the geometry is verified.
+3. Check all four layouts at 100% and smaller GUI settings, including wide, tall, and minimum-sized windows. Check maximize and restore, both sidebar states, setup drag/drop, status and resources, log/chat scrolling, and replay controls.
+4. Use Christer's annotated screenshot and `../scale-example.mp4` as references for how surrounding GUI areas use space. The current implementation computes a single effective GUI scale from the limiting viewport dimension. Evaluate any independent width and height allocation policies separately from the pitch fit.
 
-Current constraints: SideBarComponent uses BoxLayout and its children set fixed minimum, preferred and maximum scaled dimensions. Each section renders its own background and several use fixed-size image buffers. ReserveBoxViewport derives hit testing from the calculated reserve bounds and scaled box squares. Any changes to width, placement or scale must keep actual reserve-box bounds, drawing, clicking and setup drag/drop aligned. Wide also has an existing dugout scale factor; validate its icon and slot behavior explicitly rather than assuming every sidebar dimension shares one scale.
-
-Before implementation, map the rail bounds and minimum content requirements for all four layouts. Then prototype one shared sidebar behavior with placeholder backgrounds and exercise it in each layout, at default and smaller GUI settings and several viewport shapes. Check both sides, reserve and player-detail views, box tabs, turn/status controls, resources, tooltips, resize and setup drag/drop. Verify that controls remain grouped, readable and reachable and that the extra space appears only in the intended interval. Compare color and graphics modes; temporary art demonstrates geometry, not final appearance.
-### Work and validation
-
-1. Map region boundaries and component constraints for all four layouts. Design shared sidebar behavior, then prototype and validate it incrementally in each layout. Keep runtime results separate from persisted settings and preserve the shared pitch transform.
-2. Explore flexible sidebar and information regions with color backgrounds or temporary placeholders. Do not treat the earlier Portrait prototype's proportional spreading or tiled texture as a final design.
-3. Check default and smaller usable GUI sizes, multiple window sizes and aspect ratios, minimum dimensions, startup and restoration. Define behavior when the requested GUI and pitch do not fit; avoid clipping or unusable controls.
-4. Validate player details, reserve boxes, tabs, status and resource controls, setup drag/drop, log/chat and rendering/input alignment in relevant game states.
-5. Record the dimensions, anchors and stretchable or repeatable regions needed for final artwork. Artwork can follow once layout requirements are understood; do not stretch existing banner segments as an assumed solution.
-
-Exact panel sizing formulas, scale limits, text/icon scaling, GUI presets, and any window-size shortcut remain open until tested. The earlier Portrait experiment is evidence for discussion, not an accepted solution.
-
-Release notes: Do not add change list entries for ongoing layout work yet. When the target release is known and the behavior is finalized, add an appropriate user-facing entry to that release's change list.
+Defer change list entries until the target release is known and the behavior is finalized.
 
 ## Phase 16: Fullscreen
 
@@ -282,11 +247,3 @@ Status: Future.
 Fullscreen should use the same viewport-based layout principles and shared pitch transform. Switching display mode, determining available screen bounds and restoring the windowed state remain window-management work.
 
 A promising direction is to offer horizontal and vertical pitch choices and arrange the GUI around the selected orientation and screen space. The exact arrangements, whether GUI size is shared with windowed mode, and how panels adapt to different screen shapes remain open. Fullscreen may eventually accommodate additional components; do not assume existing panels must consume all spare space.
-
-
-## Known Rough Edges
-
-- `LayoutSettings` scale naming is still confusing because GUI, pitch, and dugout scale are now separate but the final resize-policy API is not done.
-- `ClientLayoutResult.runtimeGuiScale()` is present for the upcoming resize-policy work.
-- `ClientLayoutCalculator` still has local rectangle arithmetic for score/log/chat placement.
-- The branch is broad because layout, coordinate conversion, rendering, input, animation, dialogs, and setup drag all depend on pitch position/scale.

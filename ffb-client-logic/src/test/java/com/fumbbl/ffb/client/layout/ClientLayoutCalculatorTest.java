@@ -102,6 +102,24 @@ class ClientLayoutCalculatorTest {
 	}
 
 	@Test
+	void narrowSquareViewportFitsTheSidebarSectionsWithinThePitchHeight() {
+		ClientLayout layout = ClientLayout.SQUARE;
+		LayoutSettings settings = new LayoutSettings(layout, 1.0);
+		Dimension viewport = new Dimension(786, 900);
+		ClientLayoutResult result = new ClientLayoutCalculator().calculate(settings, viewport);
+		double guiScale = result.runtimeGuiScale();
+		int sidebarContentsHeight = 0;
+		for (Component section : new Component[]{Component.BOX, Component.BUTTON_BOX,
+				Component.TURN_DICE_STATUS, Component.RESOURCE}) {
+			sidebarContentsHeight += (int) (section.dimension(layout).height * guiScale);
+		}
+
+		assertTrue(result.homeSidebarBounds().height >= sidebarContentsHeight);
+		assertTrue(result.awaySidebarBounds().height >= sidebarContentsHeight);
+		assertValidLayout(layout, viewport, result);
+	}
+
+	@Test
 	void returnsDefensiveCopies() {
 		ClientLayoutResult result = layout(ClientLayout.LANDSCAPE);
 
