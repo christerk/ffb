@@ -18,6 +18,7 @@ import com.fumbbl.ffb.client.state.logic.LogicModule;
 import com.fumbbl.ffb.client.ui.ChatComponent;
 import com.fumbbl.ffb.client.ui.menu.GameMenuBar;
 import com.fumbbl.ffb.client.ui.LogComponent;
+import com.fumbbl.ffb.client.ui.LogDividerComponent;
 import com.fumbbl.ffb.client.ui.ScoreBarComponent;
 import com.fumbbl.ffb.client.ui.SideBarComponent;
 import com.fumbbl.ffb.client.util.MarkerService;
@@ -52,6 +53,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final FontCache fontCache;
 	private final SoundEngine fSoundEngine;
 	private final ScoreBarComponent fScoreBar;
+	private final LogDividerComponent logDivider;
 	private final LogComponent fLog;
 	private final ChatComponent fChat;
 	private final DialogManager fDialogManager;
@@ -133,13 +135,14 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		setResizable(true);
 
 		fScoreBar = new ScoreBarComponent(getClient(), uiDimensionProvider, styleProvider, fontCache);
+		logDivider = new LogDividerComponent(this::dragLogDivider);
 		fFieldComponent = new FieldComponent(getClient(), uiDimensionProvider, pitchDimensionProvider, pitchViewport,
 			fontCache, sketchManager, styleProvider);
 		fLog = new LogComponent(getClient(), styleProvider, uiDimensionProvider);
 		fChat = new ChatComponent(getClient(), uiDimensionProvider, styleProvider, fIconCache);
 		fSideBarHome = new SideBarComponent(getClient(), true, uiDimensionProvider, dugoutDimensionProvider, styleProvider, fontCache, markerService);
 		fSideBarAway = new SideBarComponent(getClient(), false, uiDimensionProvider, dugoutDimensionProvider, styleProvider, fontCache, markerService);
-		layoutPanel = new ClientLayoutPanel(fFieldComponent, fSideBarHome, fSideBarAway, fScoreBar, fLog, fChat);
+		layoutPanel = new ClientLayoutPanel(fFieldComponent, fSideBarHome, fSideBarAway, fScoreBar, fLog, fChat, logDivider);
 
 		initComponents(false);
 
@@ -252,6 +255,13 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	public void previewGuiScale(double guiScale) {
 		layoutSettings.setGuiScale(guiScale);
+		resizeClient();
+	}
+
+	private void dragLogDivider(int delta) {
+		layoutSettings.setLogHeightScale(layoutCalculator.logHeightScaleAfterDrag(
+				layoutSettings, uiDimensionProvider.effectiveScale(), delta));
+
 		resizeClient();
 	}
 

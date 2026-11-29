@@ -1,6 +1,7 @@
 package com.fumbbl.ffb.client.layout;
 
 import com.fumbbl.ffb.client.ClientLayout;
+import com.fumbbl.ffb.client.LayoutSettings;
 
 import java.awt.Dimension;
 import java.awt.Rectangle;
@@ -12,6 +13,8 @@ final class LayoutAreas {
 
 	private static final int LOG_CHAT_GAP = 2;
 	private static final int PANEL_BORDER = 1;
+	private static final int LOG_DIVIDER_WIDTH = 40;
+	private static final int LOG_DIVIDER_HEIGHT = 5;
 
 	final Rectangle pitch;
 	final double pitchScale;
@@ -20,9 +23,11 @@ final class LayoutAreas {
 	final Rectangle score;
 	final Rectangle log;
 	final Rectangle chat;
+	final Rectangle logDivider;
 
 	private LayoutAreas(Rectangle pitch, double pitchScale, Rectangle homeRail,
-			Rectangle awayRail, Rectangle score, Rectangle log, Rectangle chat) {
+			Rectangle awayRail, Rectangle score, Rectangle log, Rectangle chat,
+			Rectangle logDivider) {
 
 		this.pitch = pitch;
 		this.pitchScale = pitchScale;
@@ -31,17 +36,20 @@ final class LayoutAreas {
 		this.score = score;
 		this.log = log;
 		this.chat = chat;
+		this.logDivider = logDivider;
 	}
 
-	static LayoutAreas arrange(ClientLayout layout, Dimension content, Dimension referenceSidebar,
+	static LayoutAreas arrange(LayoutSettings layoutSettings, Dimension content, Dimension referenceSidebar,
 			Dimension pitch, Dimension referenceScore, Dimension referenceLog,
 			Dimension referenceChat, double guiScale) {
+
+		ClientLayout layout = layoutSettings.getLayout();
 
 		switch (layout) {
 			case LANDSCAPE:
 			case WIDE:
 				return landscape(content, referenceSidebar, pitch, referenceScore,
-						referenceLog, referenceChat, guiScale);
+						referenceLog, referenceChat, guiScale, layoutSettings.getLogHeightScale());
 			case PORTRAIT:
 				return portrait(content, referenceSidebar, pitch, referenceScore,
 						referenceLog, referenceChat, guiScale);
@@ -54,12 +62,12 @@ final class LayoutAreas {
 	}
 
 	private static LayoutAreas landscape(Dimension content, Dimension sidebar, Dimension pitchSize,
-			Dimension score, Dimension log, Dimension chat, double guiScale) {
+			Dimension score, Dimension log, Dimension chat, double guiScale, double logHeightScale) {
 
 		// GUI dimensions before pixel rounding.
 		double railWidth = sidebar.width * guiScale;
 		double scoreHeight = score.height * guiScale;
-		double textHeight = Math.max(log.height, chat.height) * guiScale;
+		double textHeight = Math.max(log.height, chat.height) * guiScale * logHeightScale;
 		double borderHeight = 2 * PANEL_BORDER * Math.max(1.0, guiScale);
 		double informationHeight = scoreHeight + textHeight + borderHeight;
 
@@ -77,9 +85,16 @@ final class LayoutAreas {
 		Rectangle home = new Rectangle(left - sidebarWidth, 0, sidebarWidth, bottom);
 		Rectangle away = new Rectangle(left + pitch.width, 0, sidebarWidth, bottom);
 
-		// Position score, log and chat.
+		// Position score.
 		Rectangle scoreBounds = new Rectangle(left, pitch.height, pitch.width, (int) scoreHeight);
 
+		// Position divider.
+		int dividerX = left + (pitch.width - LOG_DIVIDER_WIDTH) / 2;
+		int dividerY = scoreBounds.y + scoreBounds.height + (PANEL_BORDER - LOG_DIVIDER_HEIGHT) / 2;
+
+		Rectangle dividerBounds = new Rectangle(dividerX, dividerY, LOG_DIVIDER_WIDTH, LOG_DIVIDER_HEIGHT);
+
+		// Position log and chat.
 		int textY = pitch.height + scoreBounds.height + PANEL_BORDER;
 		int textPanelHeight = bottom - textY - PANEL_BORDER;
 		int textWidth = Math.max(0, pitch.width - 2 * PANEL_BORDER - LOG_CHAT_GAP);
@@ -89,8 +104,7 @@ final class LayoutAreas {
 		Rectangle chatBounds = new Rectangle(logBounds.x + logWidth + LOG_CHAT_GAP,
 				textY, textWidth - logWidth, textPanelHeight);
 
-		return new LayoutAreas(pitchBounds, pitch.scale, home, away,
-				scoreBounds, logBounds, chatBounds);
+		return new LayoutAreas(pitchBounds, pitch.scale, home, away, scoreBounds, logBounds, chatBounds, dividerBounds);
 	}
 
 	private static LayoutAreas portrait(Dimension content, Dimension sidebar, Dimension pitchSize,
@@ -130,8 +144,7 @@ final class LayoutAreas {
 		Rectangle chatBounds = new Rectangle(logBounds.x + logWidth + LOG_CHAT_GAP,
 				textY, textWidth - logWidth, textPanelHeight);
 
-		return new LayoutAreas(pitchBounds, pitch.scale, home, away,
-				scoreBounds, logBounds, chatBounds);
+		return new LayoutAreas(pitchBounds, pitch.scale, home, away, scoreBounds, logBounds, chatBounds, new Rectangle());
 	}
 
 	private static LayoutAreas square(Dimension content, Dimension sidebar, Dimension pitchSize,
@@ -168,8 +181,7 @@ final class LayoutAreas {
 		Rectangle chatBounds = new Rectangle(infoX, scoreBounds.y + scoreHeight,
 				infoWidth, textHeight - logHeight);
 
-		return new LayoutAreas(pitchBounds, pitch.scale, home, away,
-				scoreBounds, logBounds, chatBounds);
+		return new LayoutAreas(pitchBounds, pitch.scale, home, away, scoreBounds, logBounds, chatBounds, new Rectangle());
 	}
 
 	private static PitchFit fitPitch(Dimension pitch, double availableWidth, double availableHeight) {

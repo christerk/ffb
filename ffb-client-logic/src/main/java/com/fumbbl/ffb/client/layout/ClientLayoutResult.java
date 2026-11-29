@@ -19,15 +19,16 @@ public class ClientLayoutResult {
 	private final Rectangle scoreBarBounds;
 	private final Rectangle logBounds;
 	private final Rectangle chatBounds;
+	private final Rectangle logDividerBounds;
 	private final Rectangle homeReserveBoxBounds;
 	private final double pitchScale;
 	private final double runtimeGuiScale;
 	private final double runtimeDugoutScale;
 
 	public ClientLayoutResult(Dimension contentSize, Rectangle fieldBounds, Rectangle homeSidebarBounds,
-																				Rectangle homeReserveBoxBounds, Rectangle awaySidebarBounds,
-																				Rectangle scoreBarBounds, Rectangle logBounds, Rectangle chatBounds,
-																				double pitchScale, double runtimeGuiScale, double runtimeDugoutScale) {
+			Rectangle homeReserveBoxBounds, Rectangle awaySidebarBounds,
+			Rectangle scoreBarBounds, Rectangle logBounds, Rectangle chatBounds, Rectangle logDividerBounds,
+			double pitchScale, double runtimeGuiScale, double runtimeDugoutScale) {
 		this.contentSize = new Dimension(contentSize);
 		this.fieldBounds = new Rectangle(fieldBounds);
 		this.homeSidebarBounds = new Rectangle(homeSidebarBounds);
@@ -35,6 +36,7 @@ public class ClientLayoutResult {
 		this.scoreBarBounds = new Rectangle(scoreBarBounds);
 		this.logBounds = new Rectangle(logBounds);
 		this.chatBounds = new Rectangle(chatBounds);
+		this.logDividerBounds = new Rectangle(logDividerBounds);
 		this.homeReserveBoxBounds = new Rectangle(homeReserveBoxBounds);
 		this.pitchScale = pitchScale;
 		this.runtimeGuiScale = runtimeGuiScale;
@@ -67,6 +69,10 @@ public class ClientLayoutResult {
 
 	public Rectangle chatBounds() {
 		return new Rectangle(chatBounds);
+	}
+
+	public Rectangle logDividerBounds() {
+		return new Rectangle(logDividerBounds);
 	}
 
 	public Rectangle homeReserveBoxBounds() {

@@ -28,7 +28,7 @@ public class ClientLayoutCalculator {
 		Dimension reference = LayoutAreas.referenceContentSize(layout, sidebar, pitch, score, log, chat);
 		double guiScale = guiScale(layoutSettings, availableSize, reference);
 
-		LayoutAreas areas = LayoutAreas.arrange(layout, availableSize, sidebar, pitch, score, log, chat, guiScale);
+		LayoutAreas areas = LayoutAreas.arrange(layoutSettings, availableSize, sidebar, pitch, score, log, chat, guiScale);
 		Dimension reserveBox = scale(Component.BOX.dimension(layout), guiScale);
 		Rectangle homeReserveBox = new Rectangle(areas.homeRail.getLocation(), reserveBox);
 
@@ -41,6 +41,7 @@ public class ClientLayoutCalculator {
 			areas.score,
 			areas.log,
 			areas.chat,
+			areas.logDivider,
 			areas.pitchScale,
 			guiScale,
 			guiScale);
@@ -75,6 +76,18 @@ public class ClientLayoutCalculator {
 		return new Dimension(
 				(int) (dimension.width * scale),
 				(int) (dimension.height * scale));
+	}
+
+	public double logHeightScaleAfterDrag(LayoutSettings settings, double guiScale, int delta) {
+		ClientLayout layout = settings.getLayout();
+
+		double referenceHeight = Math.max(
+				Component.LOG.dimension(layout).height,
+				Component.CHAT.dimension(layout).height);
+
+		double scale = settings.getLogHeightScale() - delta / (referenceHeight * guiScale);
+
+		return Math.max(0.25, Math.min(1.5, scale));
 	}
 
 }

@@ -1,6 +1,7 @@
 package com.fumbbl.ffb.client.layout;
 
 import javax.swing.JPanel;
+
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Rectangle;
@@ -20,9 +21,11 @@ public class ClientLayoutPanel extends JPanel {
 	private final Component scoreBar;
 	private final Component log;
 	private final Component chat;
+	private final Component logDivider;
+
 
 	public ClientLayoutPanel(Component fieldComponent, Component homeSidebar, Component awaySidebar,
-	                         Component scoreBar, Component log, Component chat) {
+			Component scoreBar, Component log, Component chat, Component logDivider) {
 		super(null);
 		this.fieldComponent = fieldComponent;
 		this.homeSidebar = homeSidebar;
@@ -30,7 +33,9 @@ public class ClientLayoutPanel extends JPanel {
 		this.scoreBar = scoreBar;
 		this.log = log;
 		this.chat = chat;
+		this.logDivider = logDivider;
 
+		add(logDivider);
 		add(homeSidebar);
 		add(fieldComponent);
 		add(awaySidebar);
@@ -50,6 +55,7 @@ public class ClientLayoutPanel extends JPanel {
 		applyBounds(scoreBar, layoutResult.scoreBarBounds());
 		applyBounds(log, layoutResult.logBounds());
 		applyBounds(chat, layoutResult.chatBounds());
+		applyBounds(logDivider, layoutResult.logDividerBounds());
 
 		revalidate();
 		repaint();

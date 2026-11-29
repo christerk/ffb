@@ -11,6 +11,7 @@ public class LayoutSettings {
 
 	private double guiScale;
 	private ClientLayout layout;
+	private double logHeightScale = 1.0;
 
 	public LayoutSettings(ClientLayout layout, double guiScale) {
 		this.layout = layout;
@@ -32,6 +33,14 @@ public class LayoutSettings {
 
 	public double getGuiScale() {
 		return guiScale;
+	}
+
+	public double getLogHeightScale() {
+		return logHeightScale;
+	}
+
+	public void setLogHeightScale(double logHeightScale) {
+		this.logHeightScale = logHeightScale;
 	}
 
 	public static double parseGuiScale(String value) {
