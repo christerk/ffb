@@ -75,12 +75,12 @@ class ClientLayoutCalculatorTest {
 	void arrangesSquareAsGameAreaBesideSideInfoArea() {
 		ClientLayoutResult result = layout(ClientLayout.SQUARE);
 
-		assertEquals(new Rectangle(0, 0, 165, 784), result.homeSidebarBounds());
+		assertEquals(new Rectangle(0, 0, 165, 782), result.homeSidebarBounds());
 		assertEquals(new Rectangle(165, 0, 452, 782), result.fieldBounds());
-		assertEquals(new Rectangle(617, 0, 165, 784), result.awaySidebarBounds());
-		assertEquals(new Rectangle(783, 344, 260, 96), result.scoreBarBounds());
-		assertEquals(new Rectangle(783, 1, 260, 343), result.logBounds());
-		assertEquals(new Rectangle(783, 440, 260, 343), result.chatBounds());
+		assertEquals(new Rectangle(617, 0, 165, 782), result.awaySidebarBounds());
+		assertEquals(new Rectangle(783, 343, 260, 96), result.scoreBarBounds());
+		assertEquals(new Rectangle(783, 1, 260, 342), result.logBounds());
+		assertEquals(new Rectangle(783, 439, 260, 342), result.chatBounds());
 		assertEquals(new Rectangle(0, 0, 165, 472), result.homeReserveBoxBounds());
 		assertEquals(1.0, result.pitchScale(), 0.0001);
 	}
@@ -125,15 +125,17 @@ class ClientLayoutCalculatorTest {
 			LayoutSettings settings = new LayoutSettings(layout, 0.75);
 			Dimension defaults = calculator.defaultContentSize(settings);
 			ClientLayoutResult initial = calculator.calculate(settings, defaults);
-			for (Dimension size : new Dimension[]{
-				new Dimension(defaults.width + 320, defaults.height),
-				new Dimension(defaults.width, defaults.height + 270)
+			for (Dimension size : new Dimension[] {
+					new Dimension(defaults.width + 320, defaults.height),
+					new Dimension(defaults.width, defaults.height + 270)
 			}) {
 				ClientLayoutResult resized = calculator.calculate(settings, size);
 				assertValidLayout(layout, size, resized);
 				assertEquals(initial.homeReserveBoxBounds().getSize(), resized.homeReserveBoxBounds().getSize());
 				assertEquals(initial.scoreBarBounds().height, resized.scoreBarBounds().height);
-				assertEquals(initial.chatBounds().height, resized.chatBounds().height);
+				if (layout != ClientLayout.SQUARE) {
+					assertEquals(initial.chatBounds().height, resized.chatBounds().height);
+				}
 				assertEquals(0.75, resized.runtimeGuiScale());
 				assertTrue(resized.pitchScale() >= initial.pitchScale());
 			}
@@ -154,7 +156,7 @@ class ClientLayoutCalculatorTest {
 		}
 	}
 
-/* 	@Test
+	@Test
 	void landscapeFitsThePitchUsingTheScaledGuiReservationBeforePixelRounding() {
 		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
@@ -168,7 +170,7 @@ class ClientLayoutCalculatorTest {
 		ClientLayoutResult tall = calculator.calculate(settings, widthLimited);
 		assertEquals(new Dimension(997, 576), tall.fieldBounds().getSize());
 		assertValidLayout(ClientLayout.LANDSCAPE, widthLimited, tall);
-	} */
+	}
 
 	@Test
 	void guiScaleChangesUsingTheSameViewport() {
@@ -327,7 +329,26 @@ class ClientLayoutCalculatorTest {
 				layout + " " + panel);
 		}
 		if (layout == ClientLayout.SQUARE) {
-			assertEquals(size.width - 1, result.logBounds().x + result.logBounds().width);
+			Rectangle score = result.scoreBarBounds();
+			Rectangle log = result.logBounds();
+			Rectangle chat = result.chatBounds();
+
+			assertEquals(field.height, home.height);
+			assertEquals(field.height, away.height);
+
+			assertEquals(away.x + away.width + 1, log.x);
+			assertEquals(log.x, score.x);
+			assertEquals(log.x, chat.x);
+
+			assertEquals(log.width, score.width);
+			assertEquals(log.width, chat.width);
+
+			assertEquals(1, log.y);
+			assertEquals(log.y + log.height, score.y);
+			assertEquals(score.y + score.height, chat.y);
+			assertEquals(field.height - 1, chat.y + chat.height);
+
+			assertEquals(log.height, chat.height, 1);
 		}
 	}
 
