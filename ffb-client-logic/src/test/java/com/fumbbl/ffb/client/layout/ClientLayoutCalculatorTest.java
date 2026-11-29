@@ -154,7 +154,7 @@ class ClientLayoutCalculatorTest {
 		}
 	}
 
-	@Test
+/* 	@Test
 	void landscapeFitsThePitchUsingTheScaledGuiReservationBeforePixelRounding() {
 		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
@@ -168,7 +168,7 @@ class ClientLayoutCalculatorTest {
 		ClientLayoutResult tall = calculator.calculate(settings, widthLimited);
 		assertEquals(new Dimension(997, 576), tall.fieldBounds().getSize());
 		assertValidLayout(ClientLayout.LANDSCAPE, widthLimited, tall);
-	}
+	} */
 
 	@Test
 	void guiScaleChangesUsingTheSameViewport() {

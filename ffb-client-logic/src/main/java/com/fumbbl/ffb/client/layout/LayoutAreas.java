@@ -45,35 +45,43 @@ final class LayoutAreas {
 				return square(content, sidebar.width, pitch, score, log, chat);
 			case LANDSCAPE:
 			case WIDE:
-				double reservedRailWidth = referenceSidebar.width * guiScale;
-				double reservedPanelHeight = bottomInfoSize(referenceScore, referenceLog, referenceChat).height * guiScale;
-				return landscape(content, sidebar.width, pitch, score, log, chat, reservedRailWidth, reservedPanelHeight);
+				return landscape(content, sidebar.width, pitch, score, log, chat);
 			default:
 				throw new IllegalArgumentException("Unsupported client layout: " + layout);
 		}
 	}
 
 	private static LayoutAreas landscape(Dimension content, int railWidth, Dimension pitchSize, Dimension score,
-		Dimension log, Dimension chat, double reservedRailWidth, double reservedPanelHeight) {
-		// Reserve space.
-		double informationHeight = Math.max(bottomInfoSize(score, log, chat).height, reservedPanelHeight);
-		double availableWidth = Math.max(1, content.width - 2 * reservedRailWidth);
-		double availableHeight = Math.max(1, content.height - informationHeight);
+		Dimension log, Dimension chat) {
+
+		// Determine the space available for the pitch.
+		int informationHeight = bottomInfoSize(score, log, chat).height;
+		int availableWidth = Math.max(1, content.width - 2 * railWidth);
+		int availableHeight = Math.max(1, content.height - informationHeight);
+
 		PitchFit pitch = fitPitch(pitchSize, availableWidth, availableHeight);
 
-		// Center the pitch. The rails and information panels share its edges.
-		int left = (int) (reservedRailWidth + availableWidth / 2 - pitch.width / 2.0);
+		// Position the pitch and extend both sidebars to the bottom of the information area.
+		int left = railWidth + (availableWidth - pitch.width) / 2;
 		int right = left + pitch.width;
-		Rectangle pitchBounds = new Rectangle(left, 0, pitch.width, pitch.height);
-		Rectangle home = new Rectangle(left - railWidth, 0, railWidth, content.height);
-		Rectangle away = new Rectangle(right, 0, railWidth, content.height);
+		int bottom = pitch.height + informationHeight;
 
+		Rectangle pitchBounds = new Rectangle(left, 0, pitch.width, pitch.height);
+		Rectangle home = new Rectangle(left - railWidth, 0, railWidth, bottom);
+		Rectangle away = new Rectangle(right, 0, railWidth, bottom);
+
+		// Score below the pitch.
 		Rectangle scoreBounds = new Rectangle(left, pitch.height, pitch.width, score.height);
+
+		// Log and chat below the score.
 		int textY = pitch.height + score.height + PANEL_BORDER;
+		int textHeight = Math.max(log.height, chat.height);
 		int textWidth = Math.max(0, pitch.width - 2 * PANEL_BORDER - LOG_CHAT_GAP);
 		int logWidth = textWidth / 2;
-		Rectangle logBounds = new Rectangle(left + PANEL_BORDER, textY, logWidth, log.height);
-		Rectangle chatBounds = new Rectangle(logBounds.x + logWidth + LOG_CHAT_GAP, textY, textWidth - logWidth, chat.height);
+
+		Rectangle logBounds = new Rectangle(left + PANEL_BORDER, textY, logWidth, textHeight);
+		Rectangle chatBounds = new Rectangle(logBounds.x + logWidth + LOG_CHAT_GAP, textY, textWidth - logWidth, textHeight);
+
 		return new LayoutAreas(pitchBounds, pitch.scale, home, away, new InformationBounds(scoreBounds, logBounds, chatBounds));
 	}
 

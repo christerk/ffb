@@ -5,6 +5,7 @@ import com.fumbbl.ffb.client.*;
 import com.fumbbl.ffb.client.util.MarkerService;
 import com.fumbbl.ffb.model.Player;
 
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JPanel;
 import java.awt.Dimension;
@@ -115,6 +116,7 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 			add(fPlayerDetail);
 		}
 		add(fBoxButtons);
+		add(Box.createVerticalGlue());
 		add(fTurnDiceStatusComponent);
 		add(fResourceComponent);
 	}
