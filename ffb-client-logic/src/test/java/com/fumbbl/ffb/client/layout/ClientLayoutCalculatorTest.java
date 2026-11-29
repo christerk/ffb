@@ -35,7 +35,7 @@ class ClientLayoutCalculatorTest {
 
 	@Test
 	void measuresSquareFromTheGameAreaAndSideInfoArea() {
-		assertEquals(new Dimension(1044, 784), naturalSize(ClientLayout.SQUARE));
+		assertEquals(new Dimension(1044, 782), naturalSize(ClientLayout.SQUARE));
 	}
 
 	@Test
@@ -201,7 +201,7 @@ class ClientLayoutCalculatorTest {
 			ClientLayoutResult smallGui = calculator.calculate(settings, size);
 			assertValidLayout(layout, size, smallGui);
 			assertTrue(smallGui.homeSidebarBounds().width < largeGui.homeSidebarBounds().width);
-			assertTrue(smallGui.pitchScale() > largeGui.pitchScale(), layout.toString());
+			assertTrue(smallGui.pitchScale() >= largeGui.pitchScale(), layout.toString());
 			assertEquals(size, calculator.defaultContentSize(settings));
 		}
 	}

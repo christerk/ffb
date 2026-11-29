@@ -57,15 +57,17 @@ public class ResourceComponent extends JPanel {
         ToolTipManager.sharedInstance().registerComponent(this);
     }
 
-    public void initLayout() {
-        size = dimensionProvider.dimension(Component.RESOURCE);
-        fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
-        setLayout(null);
-        setMinimumSize(size);
-        setPreferredSize(size);
-        setMaximumSize(size);
-        fRefreshNecessary = true;
-    }
+  public void initLayout() {
+      size = dimensionProvider.dimension(Component.RESOURCE);
+      size.height += dimensionProvider.heightRoundingRemainder(Component.SIDEBAR, Component.sidebarSections());
+
+      fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
+      setLayout(null);
+      setMinimumSize(size);
+      setPreferredSize(size);
+      setMaximumSize(size);
+      fRefreshNecessary = true;
+  }
 
     private ResourceSlot[] createResourceSlots() {
         ResourceSlot[] resourceSlots;
