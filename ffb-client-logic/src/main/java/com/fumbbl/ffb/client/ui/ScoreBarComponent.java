@@ -293,15 +293,6 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 				weatherLocation = anchoredBounds(right, -100, 64, 100, 32);
 				break;
 
-			case WIDE:
-				cheeringFansHome = anchoredBounds(center, -395, 0, 32, 32);
-				coachBannedHome = anchoredBounds(center, -315, 0, 32, 32);
-				coachBannedAway = anchoredBounds(center, 247, 0, 32, 32);
-				cheeringFansAway = anchoredBounds(center, 327, 0, 32, 32);
-				spectatorLocation = anchoredBounds(right, -336, 0, 66, 32);
-				weatherLocation = anchoredBounds(right, -101, 0, 100, 32);
-				break;
-
 			default:
 				cheeringFansHome = anchoredBounds(center, -208, 0, 32, 32);
 				coachBannedHome = anchoredBounds(center, -166, 0, 32, 32);
