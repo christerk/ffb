@@ -9,6 +9,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JPanel;
 import java.awt.Dimension;
+import java.awt.Graphics;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionListener;
 
@@ -25,12 +26,14 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 	private final ResourceComponent fResourceComponent;
 	private final TurnDiceStatusComponent fTurnDiceStatusComponent;
 	private final UiDimensionProvider uiDimensionProvider;
+	private final StyleProvider styleProvider;
 
 	public SideBarComponent(FantasyFootballClient pClient, boolean pHomeSide, UiDimensionProvider uiDimensionProvider,
 													DugoutDimensionProvider dugoutDimensionProvider, StyleProvider styleProvider, FontCache fontCache,
 													MarkerService markerService) {
 		fClient = pClient;
 		this.uiDimensionProvider = uiDimensionProvider;
+		this.styleProvider = styleProvider;
 		fHomeSide = pHomeSide;
 		fPlayerDetail = new PlayerDetailComponent(this, uiDimensionProvider, styleProvider, fontCache);
 		fBoxComponent = new BoxComponent(this, uiDimensionProvider, dugoutDimensionProvider, styleProvider, fontCache, markerService);
@@ -116,8 +119,8 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 			add(fPlayerDetail);
 		}
 		add(fBoxButtons);
-		add(Box.createVerticalGlue());
 		add(fTurnDiceStatusComponent);
+		add(Box.createVerticalGlue());
 		add(fResourceComponent);
 	}
 
@@ -157,6 +160,16 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 		}
 		fResourceComponent.refresh();
 		fTurnDiceStatusComponent.refresh();
+	}
+
+	@Override
+	protected void paintComponent(Graphics graphics) {
+			super.paintComponent(graphics);
+
+			if (styleProvider.getFrameBackground() != null) {
+					graphics.setColor(styleProvider.getFrameBackground());
+					graphics.fillRect(0, 0, getWidth(), getHeight());
+			}
 	}
 
 	public Player<?> getPlayer() {
