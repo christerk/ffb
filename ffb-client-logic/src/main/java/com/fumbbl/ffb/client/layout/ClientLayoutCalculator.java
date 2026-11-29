@@ -56,26 +56,25 @@ public class ClientLayoutCalculator {
 		return settings.getGuiScale() * viewportScale;
 	}
 
-	private int scaled(int size, double scale) {
-		return (int) (size * scale);
-	}
-
 	public Dimension minimumContentSize(LayoutSettings layoutSettings) {
 		return scale(defaultContentSize(layoutSettings), MINIMUM_VIEWPORT_FRACTION);
 	}
 
 	public Dimension defaultContentSize(LayoutSettings settings) {
-		return LayoutAreas.referenceContentSize(settings.getLayout(), unscaledDimension(settings, Component.SIDEBAR),
-			unscaledDimension(settings, Component.FIELD), unscaledDimension(settings, Component.SCORE_BOARD),
-			unscaledDimension(settings, Component.LOG), unscaledDimension(settings, Component.CHAT));
-	}
+		ClientLayout layout = settings.getLayout();
 
-	private Dimension unscaledDimension(LayoutSettings layoutSettings, Component component) {
-		return component.dimension(layoutSettings.getLayout());
+		return LayoutAreas.referenceContentSize(layout,
+				Component.SIDEBAR.dimension(layout),
+				Component.FIELD.dimension(layout),
+				Component.SCORE_BOARD.dimension(layout),
+				Component.LOG.dimension(layout),
+				Component.CHAT.dimension(layout));
 	}
 
 	private Dimension scale(Dimension dimension, double scale) {
-		return new Dimension(scaled(dimension.width, scale), scaled(dimension.height, scale));
+		return new Dimension(
+				(int) (dimension.width * scale),
+				(int) (dimension.height * scale));
 	}
 
 }
