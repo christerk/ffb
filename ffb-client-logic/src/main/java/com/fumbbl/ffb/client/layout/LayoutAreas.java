@@ -179,53 +179,34 @@ final class LayoutAreas {
 		return new PitchFit(width, height, scale);
 	}
 
-	static Dimension referenceContentSize(ClientLayout layout, Dimension rail, Dimension pitch, Dimension score,
-			Dimension log,
-			Dimension chat) {
+	static Dimension referenceContentSize(ClientLayout layout, Dimension rail,
+			Dimension pitch, Dimension score, Dimension log, Dimension chat) {
+
+		int gameWidth = pitch.width + 2 * rail.width;
+		int gameHeight = Math.max(pitch.height, rail.height);
+
+		int bottomWidth = Math.max(score.width, log.width + chat.width + LOG_CHAT_GAP + 2 * PANEL_BORDER);
+		int bottomHeight = score.height + Math.max(log.height, chat.height) + 2 * PANEL_BORDER;
+
 		switch (layout) {
-			case PORTRAIT:
-				return portraitReferenceSize(rail, pitch, bottomInfoSize(score, log, chat));
-			case SQUARE:
-				return squareReferenceSize(rail, pitch, rightInfoSize(score, log, chat));
 			case LANDSCAPE:
 			case WIDE:
-				return landscapeReferenceSize(rail, pitch, bottomInfoSize(score, log, chat));
+				return new Dimension(
+						Math.max(pitch.width, bottomWidth) + 2 * rail.width,
+						Math.max(rail.height, pitch.height + bottomHeight));
+
+			case PORTRAIT:
+				return new Dimension(Math.max(gameWidth, bottomWidth), gameHeight + bottomHeight);
+
+			case SQUARE:
+				int rightWidth = Math.max(score.width, Math.max(log.width, chat.width)) + 2 * PANEL_BORDER;
+				int rightHeight = score.height + log.height + chat.height + 2 * PANEL_BORDER;
+
+				return new Dimension( gameWidth + rightWidth, Math.max(gameHeight, rightHeight));
+
 			default:
 				throw new IllegalArgumentException("Unsupported client layout: " + layout);
 		}
-	}
-
-	private static Dimension landscapeReferenceSize(Dimension rail, Dimension pitch, Dimension infoSize) {
-		int centerWidth = Math.max(pitch.width, infoSize.width);
-		int centerHeight = pitch.height + infoSize.height;
-		return new Dimension(rail.width + centerWidth + rail.width, Math.max(rail.height, centerHeight));
-	}
-
-	private static Dimension portraitReferenceSize(Dimension rail, Dimension pitch, Dimension infoSize) {
-		int gameWidth = rail.width + pitch.width + rail.width;
-		int gameHeight = Math.max(rail.height, pitch.height);
-		return new Dimension(Math.max(gameWidth, infoSize.width), gameHeight + infoSize.height);
-	}
-
-	private static Dimension squareReferenceSize(Dimension rail, Dimension pitch, Dimension infoSize) {
-		int gameWidth = rail.width + pitch.width + rail.width;
-		int gameHeight = Math.max(rail.height, pitch.height);
-		return new Dimension(gameWidth + infoSize.width, Math.max(gameHeight, infoSize.height));
-	}
-
-	private static Dimension bottomInfoSize(Dimension score, Dimension log, Dimension chat) {
-		Dimension logChat = logChatSize(log, chat);
-		return new Dimension(Math.max(score.width, logChat.width), score.height + logChat.height);
-	}
-
-	private static Dimension rightInfoSize(Dimension score, Dimension log, Dimension chat) {
-		return new Dimension(Math.max(log.width, Math.max(score.width, chat.width)) + (2 * PANEL_BORDER),
-				log.height + score.height + chat.height + (2 * PANEL_BORDER));
-	}
-
-	private static Dimension logChatSize(Dimension log, Dimension chat) {
-		return new Dimension(log.width + LOG_CHAT_GAP + chat.width + (2 * PANEL_BORDER),
-				Math.max(log.height, chat.height) + (2 * PANEL_BORDER));
 	}
 
 	private static final class PitchFit {
