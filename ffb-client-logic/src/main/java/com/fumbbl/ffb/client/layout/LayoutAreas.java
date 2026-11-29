@@ -137,18 +137,20 @@ final class LayoutAreas {
 	private static LayoutAreas square(Dimension content, Dimension sidebar, Dimension pitchSize,
 			Dimension score, Dimension log, Dimension chat, double guiScale) {
 
-		// Use the same GUI widths for pitch fitting and placement.
-		int sidebarWidth = (int) (sidebar.width * guiScale);
-		int infoWidth = (int) (Math.max(score.width, Math.max(log.width, chat.width)) * guiScale);
-		int guiWidth = 2 * sidebarWidth + infoWidth + 2 * PANEL_BORDER;
+		// GUI dimensions before pixel rounding.
+		double railWidth = sidebar.width * guiScale;
+		double informationWidth = (Math.max(score.width, Math.max(log.width, chat.width))
+				+ 2 * PANEL_BORDER) * guiScale;
 
 		// Fit the pitch.
 		PitchFit pitch = fitPitch(pitchSize,
-				Math.max(1, content.width - guiWidth),
+				Math.max(1, content.width - 2 * railWidth - informationWidth),
 				content.height);
 
 		// Position pitch and sidebars.
-		int rowWidth = pitch.width + guiWidth;
+		int sidebarWidth = (int) railWidth;
+		int infoWidth = (int) informationWidth - 2 * PANEL_BORDER;
+		int rowWidth = pitch.width + 2 * sidebarWidth + (int) informationWidth;
 		int left = (content.width - rowWidth) / 2;
 
 		Rectangle home = new Rectangle(left, 0, sidebarWidth, pitch.height);
