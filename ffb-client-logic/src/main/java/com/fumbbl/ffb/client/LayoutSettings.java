@@ -11,7 +11,8 @@ public class LayoutSettings {
 
 	private double guiScale;
 	private ClientLayout layout;
-	private double logHeightScale = 1.0;
+	private Double dividerScale;
+	private boolean preservePitchSize = false;
 
 	public LayoutSettings(ClientLayout layout, double guiScale) {
 		this.layout = layout;
@@ -35,12 +36,25 @@ public class LayoutSettings {
 		return guiScale;
 	}
 
-	public double getLogHeightScale() {
-		return logHeightScale;
+	public Double getDividerScale() {
+		return dividerScale;
 	}
 
-	public void setLogHeightScale(double logHeightScale) {
-		this.logHeightScale = logHeightScale;
+	public void setDividerScale(Double dividerScale) {
+		if (dividerScale != null
+				&& (!Double.isFinite(dividerScale) || dividerScale <= 0)) {
+			throw new IllegalArgumentException("Invalid divider scale");
+		}
+
+		this.dividerScale = dividerScale;
+	}
+
+	public boolean isPreservePitchSize() {
+		return preservePitchSize;
+	}
+
+	public void setPreservePitchSize(boolean preservePitchSize) {
+		this.preservePitchSize = preservePitchSize;
 	}
 
 	public static double parseGuiScale(String value) {

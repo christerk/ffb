@@ -259,8 +259,33 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	private void dragLogDivider(int delta) {
-		layoutSettings.setLogHeightScale(layoutCalculator.logHeightScaleAfterDrag(
-				layoutSettings, uiDimensionProvider.effectiveScale(), delta));
+		if (getExtendedState() != JFrame.NORMAL) {
+			return;
+		}
+
+		Dimension content = availableClientContentSize();
+		Rectangle screen = usableScreen();
+
+		int maximumViewportWidth = screen.width - (getWidth() - content.width);
+
+		ClientLayoutResult current = layoutCalculator.calculate(layoutSettings, content);
+
+		ClientLayoutCalculator.DividerAdjustment adjustment = layoutCalculator.dividerAdjustment(layoutSettings, current,
+				delta, maximumViewportWidth);
+
+		if (adjustment == null) {
+			return;
+		}
+
+		layoutSettings.setDividerScale(adjustment.dividerScale());
+
+		if (adjustment.viewportWidth() != content.width) {
+			Dimension size = windowSizeFor(new Dimension(adjustment.viewportWidth(), content.height));
+
+			applyWindowSize(size, screen);
+		} else {
+			updateMinimumWindowSize();
+		}
 
 		resizeClient();
 	}
@@ -326,12 +351,10 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private void setWindowSize(Dimension desired) {
 		Rectangle screen = usableScreen();
 		Dimension minimum = windowSizeFor(layoutCalculator.minimumContentSize(layoutSettings));
+
 		Dimension size = windowSizing.constrain(desired, minimum, screen.getSize());
-		setMinimumSize(null);
-		setBounds(Math.max(screen.x, Math.min(getX(), screen.x + screen.width - size.width)),
-			Math.max(screen.y, Math.min(getY(), screen.y + screen.height - size.height)), size.width, size.height);
-		validate();
-		updateMinimumWindowSize();
+
+		applyWindowSize(size, screen);
 	}
 
 	public void persistWindowSize() {
@@ -342,6 +365,18 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 				fClient.saveUserSettings(false);
 			}
 		}
+	}
+
+	private void applyWindowSize(Dimension size, Rectangle screen) {
+		setMinimumSize(null);
+
+		setBounds(
+				Math.max(screen.x, Math.min(getX(), screen.x + screen.width - size.width)),
+				Math.max(screen.y, Math.min(getY(), screen.y + screen.height - size.height)),
+				size.width, size.height);
+
+		validate();
+		updateMinimumWindowSize();
 	}
 
 	public ClientSketchManager getSketchManager() {

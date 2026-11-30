@@ -18,6 +18,7 @@ import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -361,4 +362,129 @@ class ClientLayoutCalculatorTest {
 	private ClientLayoutResult layout(ClientLayout layout) {
 		return new ClientLayoutCalculator().calculate(new LayoutSettings(layout, 1.0), naturalSize(layout));
 	}
+
+	@Test
+	void landscapeSupportsBothManualPitchFittingPolicies() {
+		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
+		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
+
+		settings.setDividerScale(1.1);
+
+		Dimension viewport = calculator.defaultContentSize(settings);
+
+		ClientLayoutResult original = calculator.calculate(settings, viewport);
+
+		settings.setGuiScale(0.75);
+		settings.setPreservePitchSize(true);
+
+		ClientLayoutResult preserved = calculator.calculate(settings, viewport);
+
+		assertEquals(original.layoutBounds(), preserved.layoutBounds());
+		assertEquals(original.fieldBounds(), preserved.fieldBounds());
+		assertTrue(preserved.logBounds().height > original.logBounds().height);
+		assertTrue(preserved.homeSidebarBounds().width < original.homeSidebarBounds().width);
+
+		settings.setPreservePitchSize(false);
+
+		ClientLayoutResult expanded = calculator.calculate(settings, viewport);
+
+		assertEquals(original.layoutBounds(), expanded.layoutBounds());
+		assertTrue(expanded.fieldBounds().height > preserved.fieldBounds().height);
+		assertTrue(expanded.logBounds().height < preserved.logBounds().height);
+
+		settings.setGuiScale(1.0);
+
+		ClientLayoutResult restored = calculator.calculate(settings, viewport);
+
+		assertEquals(original.fieldBounds(), restored.fieldBounds());
+		assertEquals(original.layoutBounds(), restored.layoutBounds());
+	}
+
+	@Test
+	void landscapeDividerDragPreservesViewportScale() {
+		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
+
+		for (boolean preservePitchSize : new boolean[] { true, false }) {
+			LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 0.75);
+
+			settings.setPreservePitchSize(preservePitchSize);
+
+			Dimension reference = calculator.defaultContentSize(settings);
+
+			Dimension viewport = new Dimension(
+					reference.width * 3 / 4,
+					reference.height);
+
+			ClientLayoutResult original = calculator.calculate(settings, viewport);
+
+			int delta = 30;
+
+			ClientLayoutCalculator.DividerAdjustment adjustment = calculator.dividerAdjustment(
+					settings, original, delta, viewport.width + 300);
+
+			assertNotNull(adjustment);
+
+			settings.setDividerScale(adjustment.dividerScale());
+
+			Dimension resizedViewport = new Dimension(
+					adjustment.viewportWidth(), viewport.height);
+
+			ClientLayoutResult adjusted = calculator.calculate(
+					settings, resizedViewport);
+
+			assertEquals(original.viewportScale(),
+					adjusted.viewportScale(), 0.001);
+
+			assertEquals(original.runtimeGuiScale(),
+					adjusted.runtimeGuiScale(), 0.001);
+
+			assertEquals(original.layoutBounds().height,
+					adjusted.layoutBounds().height, 1.0);
+
+			assertEquals(original.fieldBounds().height + delta,
+					adjusted.fieldBounds().height, 1.0);
+
+			assertValidLayout(
+					ClientLayout.LANDSCAPE, resizedViewport, adjusted);
+		}
+	}
+
+	@Test
+	void landscapeDividerDragRespectsMaximumViewportWidth() {
+		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
+		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
+
+		Dimension viewport = calculator.defaultContentSize(settings);
+		ClientLayoutResult original = calculator.calculate(settings, viewport);
+
+		int maximumWidth = viewport.width + 25;
+
+		ClientLayoutCalculator.DividerAdjustment adjustment = calculator.dividerAdjustment(
+				settings, original, 100, maximumWidth);
+
+		assertNotNull(adjustment);
+		assertEquals(maximumWidth, adjustment.viewportWidth());
+
+		settings.setDividerScale(adjustment.dividerScale());
+
+		Dimension resizedViewport = new Dimension(
+				adjustment.viewportWidth(), viewport.height);
+
+		ClientLayoutResult adjusted = calculator.calculate(
+				settings, resizedViewport);
+
+		assertEquals(original.viewportScale(),
+				adjusted.viewportScale(), 0.001);
+
+		assertEquals(original.layoutBounds().height,
+				adjusted.layoutBounds().height, 1.0);
+
+		assertTrue(adjusted.fieldBounds().height > original.fieldBounds().height);
+		assertTrue(adjusted.fieldBounds().height < original.fieldBounds().height + 100);
+
+		assertValidLayout(
+				ClientLayout.LANDSCAPE, resizedViewport, adjusted);
+	}
+
+
 }
