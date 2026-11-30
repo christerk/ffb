@@ -28,7 +28,6 @@ import java.util.Set;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -226,32 +225,6 @@ class ReRollApiEquivalenceTest {
 			f -> new ReRollService().askForReRollIfAvailable(
 				ReRollRequest.forPlayer(f.gameState, f.otherPlayer, ACTION, MINIMUM_ROLL).fumble()
 					.messages(f.messages).build()));
-	}
-
-	@Test
-	void explicitNullReRollSkillIsNotResolvedForLegacyCall() {
-		assertNull(passedReRollSkill(f -> UtilServerReRoll.askForReRollIfAvailable(f.gameState,
-			f.actingPlayerPlayer, ACTION, MINIMUM_ROLL, false, f.modifyingSkill, null)));
-	}
-
-	@Test
-	void explicitNullReRollSkillIsNotResolvedForRequest() {
-		assertNull(passedReRollSkill(f -> new ReRollService().askForReRollIfAvailable(
-			ReRollRequest.forActingPlayer(f.gameState, f.actingPlayer, ACTION, MINIMUM_ROLL).reRollSkill(null).build())));
-	}
-
-	private Skill passedReRollSkill(Function<Fixture, Boolean> call) {
-		Fixture fixture = new Fixture();
-		ReRollSource reRollSource = mock(ReRollSource.class);
-		when(reRollSource.getSkill(fixture.game)).thenReturn(fixture.resolvedReRollSkill);
-		try (MockedStatic<UtilCards> utilCards = Mockito.mockStatic(UtilCards.class)) {
-			utilCards.when(() -> UtilCards.getUnusedRerollSource(any(), any(), any())).thenReturn(reRollSource);
-			utilCards.when(() -> UtilCards.getRerollSource(any(), any())).thenReturn(reRollSource);
-			call.apply(fixture);
-		}
-		ArgumentCaptor<ReRollRequest> request = ArgumentCaptor.forClass(ReRollRequest.class);
-		verify(fixture.mechanic).askForReRollIfAvailable(request.capture());
-		return request.getValue().getReRollSkill();
 	}
 
 	@Test

@@ -354,6 +354,14 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 						}
 					}
 				}
+				// a skill re-roll that must not be used (e.g. Dodge cancelled by Tackle) must not be offered either
+				Set<Skill> unavailableReRollSkills = new HashSet<>();
+				if (skillRerollSource == null) {
+					ReRollSource unavailableReRollSource = UtilCards.getUnusedRerollSource(actingPlayer, ReRolledActions.DODGE);
+					if (unavailableReRollSource != null) {
+						unavailableReRollSkills.add(unavailableReRollSource.getSkill(game));
+					}
+				}
 				if (skillRerollSource != null) {
 					if (modifyingSkill != null && usingModifyingSkill == null) {
 						getResult().addReport(new ReportModifiedDodgeResultSuccessful(modifyingSkill));
@@ -376,8 +384,8 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 						statusToSet = ActionStatus.WAITING_FOR_SKILL_USE;
 					}
 
-					if (UtilServerReRoll.askForReRollIfAvailable(getGameState(), actingPlayer.getPlayer(), ReRolledActions.DODGE,
-						minimumRoll, false, modifyingSkill, null)) {
+					if (UtilServerReRoll.askForReRollIfAvailable(getGameState(), actingPlayer, ReRolledActions.DODGE,
+						minimumRoll, false, modifyingSkill, unavailableReRollSkills)) {
 						if (modifyingSkill != null) {
 							getResult().addReport(new ReportModifiedDodgeResultSuccessful(modifyingSkill));
 							if (statusToSet == ActionStatus.WAITING_FOR_SKILL_USE) {
