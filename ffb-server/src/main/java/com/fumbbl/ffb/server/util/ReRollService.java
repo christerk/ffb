@@ -35,7 +35,7 @@ public class ReRollService {
 		}
 
 		Skill reRollSkill = request.getReRollSkill();
-		if (reRollSkill == null) {
+		if (!request.isReRollSkillDefined()) {
 			if (player == actingPlayer.getPlayer()) {
 				reRollSkill = findReRollSkill(gameState, actingPlayer, request.getReRolledAction(), request.getIgnoreSkills());
 			} else {

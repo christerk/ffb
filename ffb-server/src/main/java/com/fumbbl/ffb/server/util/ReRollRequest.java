@@ -28,6 +28,7 @@ public class ReRollRequest {
 	private final boolean fumble;
 	private final Skill modifyingSkill;
 	private final Skill reRollSkill;
+	private final boolean reRollSkillDefined;
 	private final Set<Skill> ignoreSkills;
 	private final CommonProperty menuProperty;
 	private final String defaultValueKey;
@@ -43,6 +44,7 @@ public class ReRollRequest {
 		fumble = builder.fumble;
 		modifyingSkill = builder.modifyingSkill;
 		reRollSkill = builder.reRollSkill;
+		reRollSkillDefined = builder.reRollSkillDefined;
 		ignoreSkills = builder.ignoreSkills;
 		menuProperty = builder.menuProperty;
 		defaultValueKey = builder.defaultValueKey;
@@ -59,6 +61,7 @@ public class ReRollRequest {
 		fumble = request.fumble;
 		modifyingSkill = request.modifyingSkill;
 		this.reRollSkill = reRollSkill;
+		reRollSkillDefined = true;
 		ignoreSkills = request.ignoreSkills;
 		menuProperty = request.menuProperty;
 		defaultValueKey = request.defaultValueKey;
@@ -128,6 +131,14 @@ public class ReRollRequest {
 		return reRollSkill;
 	}
 
+	/**
+	 * @return {@code true} if the re-roll skill was set explicitly (even to {@code null}, meaning no skill re-roll is
+	 * available) and must not be derived from the player
+	 */
+	public boolean isReRollSkillDefined() {
+		return reRollSkillDefined;
+	}
+
 	public Set<Skill> getIgnoreSkills() {
 		return ignoreSkills;
 	}
@@ -161,6 +172,7 @@ public class ReRollRequest {
 		private boolean fumble;
 		private Skill modifyingSkill;
 		private Skill reRollSkill;
+		private boolean reRollSkillDefined;
 		private Set<Skill> ignoreSkills = Collections.emptySet();
 		private CommonProperty menuProperty;
 		private String defaultValueKey;
@@ -188,10 +200,12 @@ public class ReRollRequest {
 		}
 
 		/**
-		 * Uses the given re-roll skill instead of deriving one from the acting player.
+		 * Uses the given re-roll skill instead of deriving one from the acting player. Passing {@code null} means that no
+		 * skill re-roll is available, e.g. because it is cancelled by an opponent's skill like Tackle.
 		 */
 		public Builder reRollSkill(Skill reRollSkill) {
 			this.reRollSkill = reRollSkill;
+			reRollSkillDefined = true;
 			return this;
 		}
 
