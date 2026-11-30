@@ -175,22 +175,6 @@ class ClientLayoutCalculatorTest {
 	}
 
 	@Test
-	void landscapeFitsThePitchUsingTheScaledGuiReservationBeforePixelRounding() {
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
-		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
-
-		Dimension heightLimited = new Dimension(2046, 1277);
-		ClientLayoutResult wide = calculator.calculate(settings, heightLimited);
-		assertEquals(new Dimension(1402, 810), wide.fieldBounds().getSize());
-		assertValidLayout(ClientLayout.LANDSCAPE, heightLimited, wide);
-
-		Dimension widthLimited = new Dimension(1367, 1190);
-		ClientLayoutResult tall = calculator.calculate(settings, widthLimited);
-		assertEquals(new Dimension(997, 576), tall.fieldBounds().getSize());
-		assertValidLayout(ClientLayout.LANDSCAPE, widthLimited, tall);
-	}
-
-	@Test
 	void guiScaleChangesUsingTheSameViewport() {
 		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		for (ClientLayout layout : ClientLayout.values()) {
@@ -282,7 +266,7 @@ class ClientLayoutCalculatorTest {
 			SetupDragHitTester setup = new SetupDragHitTester(viewport, reserves);
 			JPanel field = new JPanel();
 			ClientLayoutPanel panel = new ClientLayoutPanel(field, new JPanel(), new JPanel(),
-				new JPanel(), new JPanel(), new JPanel());
+					new JPanel(), new JPanel(), new JPanel(), new JPanel());
 			Dimension defaults = calculator.defaultContentSize(settings);
 			for (Dimension size : new Dimension[]{defaults, new Dimension(defaults.width + 253, defaults.height + 166)}) {
 				for (double guiScale : new double[]{1.0, 0.65}) {

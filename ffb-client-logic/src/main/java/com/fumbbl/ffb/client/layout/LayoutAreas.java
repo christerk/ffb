@@ -39,28 +39,27 @@ final class LayoutAreas {
 		this.logDivider = logDivider;
 	}
 
-	static LayoutAreas arrange(LayoutSettings layoutSettings, Dimension content, Dimension referenceSidebar,
-			Dimension pitch, Dimension referenceScore, Dimension referenceLog,
-			Dimension referenceChat, double guiScale) {
+	static LayoutAreas arrange(LayoutSettings layoutSettings, Rectangle layoutBounds,
+			Dimension referenceSidebar, Dimension pitch, Dimension referenceScore,
+			Dimension referenceLog, Dimension referenceChat, double guiScale) {
 
 		ClientLayout layout = layoutSettings.getLayout();
 
 		switch (layout) {
 			case LANDSCAPE:
 			case WIDE:
-				Dimension reference = referenceContentSize(layout, referenceSidebar, pitch, referenceScore, referenceLog,
-						referenceChat);
-
-				Rectangle layoutBounds = calculateLayoutBounds(content, reference);
-
-				return landscape(layoutBounds, referenceSidebar, pitch, referenceScore, referenceLog, referenceChat, guiScale,
+				return landscape(layoutBounds, referenceSidebar, pitch, referenceScore,
+						referenceLog, referenceChat, guiScale,
 						layoutSettings.getLogHeightScale());
+
 			case PORTRAIT:
-				return portrait(content, referenceSidebar, pitch, referenceScore,
-						referenceLog, referenceChat, guiScale);
+				return portrait(layoutBounds.getSize(), referenceSidebar, pitch,
+						referenceScore, referenceLog, referenceChat, guiScale);
+
 			case SQUARE:
-				return square(content, referenceSidebar, pitch, referenceScore,
-						referenceLog, referenceChat, guiScale);
+				return square(layoutBounds.getSize(), referenceSidebar, pitch,
+						referenceScore, referenceLog, referenceChat, guiScale);
+
 			default:
 				throw new IllegalArgumentException("Unsupported client layout: " + layout);
 		}
@@ -194,20 +193,6 @@ final class LayoutAreas {
 		int width = Math.max(1, (int) (pitch.width * scale));
 		int height = Math.max(1, (int) (pitch.height * scale));
 		return new PitchFit(width, height, scale);
-	}
-
-	private static Rectangle calculateLayoutBounds(Dimension content, Dimension reference) {
-
-		double scale = Math.min(
-				(double) content.width / reference.width,
-				(double) content.height / reference.height);
-
-		int width = (int) (reference.width * scale);
-		int height = (int) (reference.height * scale);
-
-		int x = (content.width - width) / 2;
-
-		return new Rectangle(x, 0, width, height);
 	}
 
 	static Dimension referenceContentSize(ClientLayout layout, Dimension rail,

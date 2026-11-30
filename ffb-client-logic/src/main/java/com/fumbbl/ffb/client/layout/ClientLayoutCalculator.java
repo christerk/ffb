@@ -20,41 +20,51 @@ public class ClientLayoutCalculator {
 
 	public ClientLayoutResult calculate(LayoutSettings layoutSettings, Dimension availableSize) {
 		ClientLayout layout = layoutSettings.getLayout();
+
 		Dimension sidebar = Component.SIDEBAR.dimension(layout);
 		Dimension pitch = Component.FIELD.dimension(layout);
 		Dimension score = Component.SCORE_BOARD.dimension(layout);
 		Dimension log = Component.LOG.dimension(layout);
 		Dimension chat = Component.CHAT.dimension(layout);
-		Dimension reference = LayoutAreas.referenceContentSize(layout, sidebar, pitch, score, log, chat);
-		double guiScale = guiScale(layoutSettings, availableSize, reference);
 
-		LayoutAreas areas = LayoutAreas.arrange(layoutSettings, availableSize, sidebar, pitch, score, log, chat, guiScale);
+		Dimension reference = LayoutAreas.referenceContentSize(layout, sidebar, pitch, score, log, chat);
+
+		double viewportScale = viewportScale(availableSize, reference);
+		double guiScale = layoutSettings.getGuiScale() * viewportScale;
+
+		Rectangle layoutBounds = calculateLayoutBounds(layout, availableSize, reference, viewportScale);
+
+		LayoutAreas areas = LayoutAreas.arrange(layoutSettings, layoutBounds,
+				sidebar, pitch, score, log, chat, guiScale);
+
 		Dimension reserveBox = scale(Component.BOX.dimension(layout), guiScale);
 		Rectangle homeReserveBox = new Rectangle(areas.homeRail.getLocation(), reserveBox);
 
 		return new ClientLayoutResult(
-			new Dimension(availableSize),
-			areas.pitch,
-			areas.homeRail,
-			homeReserveBox,
-			areas.awayRail,
-			areas.score,
-			areas.log,
-			areas.chat,
-			areas.logDivider,
-			areas.pitchScale,
-			guiScale,
-			guiScale);
+				availableSize,
+				layoutBounds,
+				viewportScale,
+				areas.pitch,
+				areas.homeRail,
+				homeReserveBox,
+				areas.awayRail,
+				areas.score,
+				areas.log,
+				areas.chat,
+				areas.logDivider,
+				areas.pitchScale,
+				guiScale,
+				guiScale);
 	}
 
 	public double guiScale(LayoutSettings settings, Dimension availableSize) {
-		return guiScale(settings, availableSize, defaultContentSize(settings));
+		return settings.getGuiScale() * viewportScale(availableSize, defaultContentSize(settings));
 	}
 
-	private double guiScale(LayoutSettings settings, Dimension availableSize, Dimension reference) {
-		double viewportScale = Math.min((double) availableSize.width / reference.width,
-			(double) availableSize.height / reference.height);
-		return settings.getGuiScale() * viewportScale;
+	private double viewportScale(Dimension availableSize, Dimension reference) {
+		return Math.min(
+				(double) availableSize.width / reference.width,
+				(double) availableSize.height / reference.height);
 	}
 
 	public Dimension minimumContentSize(LayoutSettings layoutSettings) {
@@ -88,6 +98,20 @@ public class ClientLayoutCalculator {
 		double scale = settings.getLogHeightScale() - delta / (referenceHeight * guiScale);
 
 		return Math.max(0.25, Math.min(1.5, scale));
+	}
+
+	private Rectangle calculateLayoutBounds(ClientLayout layout, Dimension content,
+			Dimension reference, double viewportScale) {
+
+		if (layout != ClientLayout.LANDSCAPE && layout != ClientLayout.WIDE) {
+			return new Rectangle(content);
+		}
+
+		int width = (int) (reference.width * viewportScale);
+		int height = (int) (reference.height * viewportScale);
+		int x = (content.width - width) / 2;
+
+		return new Rectangle(x, 0, width, height);
 	}
 
 }
