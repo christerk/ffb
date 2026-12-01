@@ -1,5 +1,7 @@
 package com.fumbbl.ffb.client;
 
+import java.util.EnumMap;
+
 public class LayoutSettings {
 
 	public static final double MIN_GUI_SCALE = 0.25;
@@ -11,7 +13,7 @@ public class LayoutSettings {
 
 	private double guiScale;
 	private ClientLayout layout;
-	private Double dividerScale;
+	private final EnumMap<ClientLayout, Double> dividerScales = new EnumMap<>(ClientLayout.class);
 	private boolean preservePitchSize = true;
 
 	public LayoutSettings(ClientLayout layout, double guiScale) {
@@ -29,7 +31,8 @@ public class LayoutSettings {
 
 	public void setGuiScale(double guiScale) {
 		this.guiScale = Double.isFinite(guiScale)
-			? Math.max(MIN_GUI_SCALE, Math.min(guiScale, MAX_GUI_SCALE)) : MAX_GUI_SCALE;
+				? Math.max(MIN_GUI_SCALE, Math.min(guiScale, MAX_GUI_SCALE))
+				: MAX_GUI_SCALE;
 	}
 
 	public double getGuiScale() {
@@ -37,7 +40,7 @@ public class LayoutSettings {
 	}
 
 	public Double getDividerScale() {
-		return dividerScale;
+		return dividerScales.get(layout);
 	}
 
 	public void setDividerScale(Double dividerScale) {
@@ -46,7 +49,11 @@ public class LayoutSettings {
 			throw new IllegalArgumentException("Invalid divider scale");
 		}
 
-		this.dividerScale = dividerScale;
+		if (dividerScale == null) {
+			dividerScales.remove(layout);
+		} else {
+			dividerScales.put(layout, dividerScale);
+		}
 	}
 
 	public boolean isPreservePitchSize() {
