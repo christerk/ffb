@@ -41,8 +41,7 @@ public class ClientLayoutCalculator {
 
 		Rectangle layoutBounds = calculateLayoutBounds(settings, availableSize, allocatedWidth, allocatedHeight);
 
-		LayoutAreas areas = LayoutAreas.arrange(settings, layoutBounds,
-				sidebar, pitch, score, log, chat,
+		LayoutAreas areas = LayoutAreas.arrange(settings, layoutBounds, allocatedWidth, sidebar, pitch, score, log, chat,
 				guiScale, viewportScale);
 
 		Dimension reserveBox = scale(Component.BOX.dimension(layout), guiScale);
@@ -136,7 +135,7 @@ public class ClientLayoutCalculator {
 
 		ClientLayout layout = settings.getLayout();
 
-		if (maximumViewportWidth <= 0 || (layout != ClientLayout.LANDSCAPE && layout != ClientLayout.WIDE)
+		if ((layout != ClientLayout.LANDSCAPE && layout != ClientLayout.WIDE)
 				|| targetPitchHeight == current.fieldBounds().height) {
 			return null;
 		}
@@ -148,84 +147,43 @@ public class ClientLayoutCalculator {
 		Dimension chat = Component.CHAT.dimension(layout);
 
 		double viewportScale = current.viewportScale();
-		double guiScale = current.runtimeGuiScale();
+		double aspectRatio = (double) pitch.width / pitch.height;
+		double referenceRails = 2.0 * sidebar.width;
+		double reservedRails = 2 * LayoutAreas.manualRailReservation(settings, sidebar, viewportScale);
 
-		double offset = LayoutAreas.manualPitchScaleOffset(settings, sidebar, pitch);
+		double maximumPitchHeight = LayoutAreas.manualPitchHeightLimit(
+				current.layoutBounds().height, score, log, chat,
+				current.runtimeGuiScale());
 
-		double referenceRailWidth = 2 * sidebar.width;
+		int minimumWidth = (int) Math.ceil((pitch.width * MINIMUM_DIVIDER_SCALE + referenceRails) * viewportScale);
 
-		// Convert actual pitch height into divider-scale coordinates.
-		double currentScale = current.pitchScale() / viewportScale - offset;
+		int maximumWidth = Math.min(maximumViewportWidth,
+				(int) Math.floor(maximumPitchHeight * aspectRatio + reservedRails));
 
-		double requestedScale = targetPitchHeight / (pitch.height * viewportScale) - offset;
-
-		// Physical limits expressed directly as divider scales.
-		double verticalLimit = LayoutAreas.manualPitchHeightLimit(current.layoutBounds().height, score, log, chat,
-				guiScale);
-
-		double maximumVerticalScale = verticalLimit / (pitch.height * viewportScale) - offset;
-
-		double maximumHorizontalScale = (maximumViewportWidth / viewportScale - referenceRailWidth) / pitch.width;
-
-		double maximumScale = Math.min(maximumVerticalScale, maximumHorizontalScale);
-
-		if (maximumScale < MINIMUM_DIVIDER_SCALE) {
+		if (minimumWidth > maximumWidth) {
 			return null;
 		}
 
-		double dividerScale = Math.max(MINIMUM_DIVIDER_SCALE,
-				Math.min(maximumScale, requestedScale));
+		int requestedWidth = (int) Math.ceil(targetPitchHeight * aspectRatio + reservedRails);
 
-		// Do not move beyond the requested position or in the wrong direction.
-		if (dividerScale == currentScale
-				|| dividerScale < Math.min(currentScale, requestedScale)
-				|| dividerScale > Math.max(currentScale, requestedScale)) {
+		int allocatedWidth = Math.max(minimumWidth, Math.min(maximumWidth, requestedWidth));
+
+		double currentWidth = pitch.width * current.pitchScale() + reservedRails;
+
+		if ((targetPitchHeight > current.fieldBounds().height && allocatedWidth <= currentWidth)
+				|| (targetPitchHeight < current.fieldBounds().height && allocatedWidth >= currentWidth)) {
 			return null;
 		}
 
-		double requiredWidth = (pitch.width * dividerScale + referenceRailWidth) * viewportScale;
+		double dividerScale = (allocatedWidth / viewportScale - referenceRails) / pitch.width;
 
-		// Coordinate the integer viewport width.
-		Dimension viewport = current.contentSize();
+		int viewportWidth = allocatedWidth;
 
-		ReferenceSize reference = LayoutAreas.referenceContentSize(settings, sidebar, pitch, score, log, chat);
-
-		boolean heightLimited = viewportScale == viewport.height / reference.height;
-
-		int targetWidth = (int) Math.ceil(requiredWidth);
-
-		if (heightLimited) {
-			boolean hasSurplus = viewport.width > Math.ceil(reference.width * viewportScale);
-
-			if (hasSurplus) {
-				targetWidth = Math.max(viewport.width, targetWidth);
-			}
-
-			targetWidth = Math.min(targetWidth, maximumViewportWidth);
-		} else {
-			// Establish the feasible integer width range.
-			int minimumWidth = (int) Math.ceil((pitch.width * MINIMUM_DIVIDER_SCALE + referenceRailWidth) * viewportScale);
-
-			int maximumWidth = Math.min(maximumViewportWidth,
-					(int) Math.floor((pitch.width * maximumVerticalScale + referenceRailWidth) * viewportScale));
-
-			if (minimumWidth > maximumWidth) {
-				return null;
-			}
-
-			targetWidth = Math.max(minimumWidth, Math.min(maximumWidth, targetWidth));
-
-			// Derive the preference from the accepted integer width.
-			// This prevents viewport-scale drift.
-			dividerScale = (targetWidth / viewportScale - referenceRailWidth) / pitch.width;
-
-			if ((requestedScale > currentScale && dividerScale <= currentScale)
-					|| (requestedScale < currentScale && dividerScale >= currentScale)) {
-				return null;
-			}
+		if (current.contentSize().width > current.layoutBounds().width + 1) {
+			viewportWidth = Math.min(maximumViewportWidth, Math.max(viewportWidth, current.contentSize().width));
 		}
 
-		return new DividerAdjustment(dividerScale, targetWidth);
+		return new DividerAdjustment(dividerScale, viewportWidth);
 	}
 
 	public static final class DividerAdjustment {

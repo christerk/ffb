@@ -39,13 +39,14 @@ final class LayoutAreas {
 		this.logDivider = logDivider;
 	}
 
-	static LayoutAreas arrange(LayoutSettings settings, Rectangle layoutBounds, Dimension sidebar, Dimension pitch,
-			Dimension score, Dimension log, Dimension chat, double guiScale, double viewportScale) {
+	static LayoutAreas arrange(LayoutSettings settings, Rectangle layoutBounds, double allocatedWidth, Dimension sidebar,
+			Dimension pitch, Dimension score, Dimension log, Dimension chat, double guiScale, double viewportScale) {
 
 		switch (settings.getLayout()) {
 			case LANDSCAPE:
 			case WIDE:
-				return landscape(settings, layoutBounds, sidebar, pitch, score, log, chat, guiScale, viewportScale);
+				return landscape(settings, layoutBounds, allocatedWidth, sidebar, pitch, score, log, chat, guiScale,
+						viewportScale);
 
 			case PORTRAIT:
 				return portrait(layoutBounds.getSize(), sidebar, pitch, score, log, chat, guiScale);
@@ -58,33 +59,30 @@ final class LayoutAreas {
 		}
 	}
 
-	private static LayoutAreas landscape(LayoutSettings settings, Rectangle layoutBounds, Dimension sidebar,
-			Dimension pitchSize, Dimension score, Dimension log, Dimension chat, double guiScale, double viewportScale) {
+	private static LayoutAreas landscape(LayoutSettings settings, Rectangle layoutBounds, double allocatedWidth,
+			Dimension sidebar, Dimension pitchSize, Dimension score, Dimension log, Dimension chat, double guiScale,
+			double viewportScale) {
 
-		// Actual GUI dimensions.
 		double railWidth = sidebar.width * guiScale;
 		double scoreHeight = score.height * guiScale;
 
-		PitchFit pitch;
+		double availableWidth;
+		double availableHeight;
 
 		if (settings.getDividerScale() == null) {
 			double textHeight = Math.max(log.height, chat.height) * guiScale;
 			double borderHeight = 2 * PANEL_BORDER * Math.max(1.0, guiScale);
-			double informationHeight = scoreHeight + textHeight + borderHeight;
 
-			pitch = fitPitch(pitchSize,
-					Math.max(1, layoutBounds.width - 2 * railWidth),
-					Math.max(1, layoutBounds.height - informationHeight));
+			availableWidth = layoutBounds.width - 2 * railWidth;
+			availableHeight = layoutBounds.height - scoreHeight - textHeight - borderHeight;
 		} else {
-			double offset = manualPitchScaleOffset(settings, sidebar, pitchSize);
+			double reservedRailWidth = manualRailReservation(settings, sidebar, viewportScale);
 
-			double horizontalScale = viewportScale * (settings.getDividerScale() + offset);
-
-			double verticalScale = Math.max(1, manualPitchHeightLimit(layoutBounds.height, score, log, chat, guiScale))
-					/ pitchSize.height;
-
-			pitch = new PitchFit(pitchSize, Math.min(horizontalScale, verticalScale));
+			availableWidth = allocatedWidth - 2 * reservedRailWidth;
+			availableHeight = manualPitchHeightLimit(layoutBounds.height, score, log, chat, guiScale);
 		}
+
+		PitchFit pitch = fitPitch(pitchSize, Math.max(1, availableWidth), Math.max(1, availableHeight));
 
 		// Pitch and sidebars.
 		int left = layoutBounds.x + (layoutBounds.width - pitch.width) / 2;
@@ -200,8 +198,7 @@ final class LayoutAreas {
 		return new PitchFit(pitch, scale);
 	}
 
-	static ReferenceSize referenceContentSize(LayoutSettings settings,
-			Dimension rail, Dimension pitch, Dimension score,
+	static ReferenceSize referenceContentSize(LayoutSettings settings, Dimension rail, Dimension pitch, Dimension score,
 			Dimension log, Dimension chat) {
 
 		int gameWidth = pitch.width + 2 * rail.width;
@@ -239,16 +236,6 @@ final class LayoutAreas {
 		}
 	}
 
-	static double manualPitchScaleOffset(LayoutSettings settings,
-			Dimension sidebar, Dimension pitch) {
-
-		if (settings.isPreservePitchSize()) {
-			return 0.0;
-		}
-
-		return 2 * sidebar.width * (1 - settings.getGuiScale()) / pitch.width;
-	}
-
 	static double manualPitchHeightLimit(int layoutHeight,
 			Dimension score, Dimension log, Dimension chat, double guiScale) {
 
@@ -256,6 +243,13 @@ final class LayoutAreas {
 		double minimumTextHeight = Math.max(log.height, chat.height) * guiScale * MIN_LOG_HEIGHT_SCALE;
 
 		return layoutHeight - scoreHeight - minimumTextHeight - 2 * PANEL_BORDER;
+	}
+
+	static double manualRailReservation(LayoutSettings settings, Dimension sidebar, double viewportScale) {
+
+		double scale = settings.isPreservePitchSize() ? viewportScale : viewportScale * settings.getGuiScale();
+
+		return sidebar.width * scale;
 	}
 
 	private static final class PitchFit {
