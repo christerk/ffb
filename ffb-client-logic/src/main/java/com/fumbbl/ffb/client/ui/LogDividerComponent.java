@@ -14,20 +14,16 @@ public class LogDividerComponent extends JPanel {
 
 	private final MouseAdapter dragListener = new MouseAdapter() {
 
-		private int previousY;
+		private int grabOffset;
 
 		@Override
 		public void mousePressed(MouseEvent event) {
-			previousY = event.getYOnScreen();
+			grabOffset = event.getY() - getHeight() / 2;
 		}
 
 		@Override
 		public void mouseDragged(MouseEvent event) {
-			int y = event.getYOnScreen();
-			int delta = y - previousY;
-			previousY = y;
-
-			onDrag.accept(delta);
+			onDrag.accept(event.getYOnScreen() - grabOffset);
 		}
 	};
 

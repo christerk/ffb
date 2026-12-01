@@ -18,238 +18,232 @@ import java.awt.Rectangle;
 
 public class ClientLayoutCalculator {
 
-    private static final double MINIMUM_VIEWPORT_FRACTION = 0.5;
-    private static final double MINIMUM_DIVIDER_SCALE = 0.5;
+	private static final double MINIMUM_VIEWPORT_FRACTION = 0.5;
+	private static final double MINIMUM_DIVIDER_SCALE = 0.5;
 
-    public ClientLayoutResult calculate(LayoutSettings settings,
-            Dimension availableSize) {
+	public ClientLayoutResult calculate(LayoutSettings settings, Dimension availableSize) {
 
-        ClientLayout layout = settings.getLayout();
+		ClientLayout layout = settings.getLayout();
 
-        Dimension sidebar = Component.SIDEBAR.dimension(layout);
-        Dimension pitch = Component.FIELD.dimension(layout);
-        Dimension score = Component.SCORE_BOARD.dimension(layout);
-        Dimension log = Component.LOG.dimension(layout);
-        Dimension chat = Component.CHAT.dimension(layout);
+		Dimension sidebar = Component.SIDEBAR.dimension(layout);
+		Dimension pitch = Component.FIELD.dimension(layout);
+		Dimension score = Component.SCORE_BOARD.dimension(layout);
+		Dimension log = Component.LOG.dimension(layout);
+		Dimension chat = Component.CHAT.dimension(layout);
 
-        ReferenceSize reference = LayoutAreas.referenceContentSize(
-                settings, sidebar, pitch, score, log, chat);
+		ReferenceSize reference = LayoutAreas.referenceContentSize(settings, sidebar, pitch, score, log, chat);
 
-        double viewportScale = viewportScale(availableSize, reference);
-        double guiScale = settings.getGuiScale() * viewportScale;
+		double viewportScale = viewportScale(availableSize, reference);
+		double guiScale = settings.getGuiScale() * viewportScale;
 
-        double allocatedWidth = reference.width * viewportScale;
-        double allocatedHeight = reference.height * viewportScale;
+		double allocatedWidth = reference.width * viewportScale;
+		double allocatedHeight = reference.height * viewportScale;
 
-        Rectangle layoutBounds = calculateLayoutBounds(settings,
-                availableSize, allocatedWidth, allocatedHeight);
+		Rectangle layoutBounds = calculateLayoutBounds(settings, availableSize, allocatedWidth, allocatedHeight);
 
-        LayoutAreas areas = LayoutAreas.arrange(settings, layoutBounds,
-                allocatedWidth, sidebar, pitch, score, log, chat,
-                guiScale, viewportScale);
+		LayoutAreas areas = LayoutAreas.arrange(settings, layoutBounds,
+				sidebar, pitch, score, log, chat,
+				guiScale, viewportScale);
 
-        Dimension reserveBox = scale(
-                Component.BOX.dimension(layout), guiScale);
+		Dimension reserveBox = scale(Component.BOX.dimension(layout), guiScale);
 
-        Rectangle homeReserveBox = new Rectangle(
-                areas.homeRail.getLocation(), reserveBox);
+		Rectangle homeReserveBox = new Rectangle(areas.homeRail.getLocation(), reserveBox);
 
-        return new ClientLayoutResult(
-                availableSize,
-                layoutBounds,
-                viewportScale,
-                areas.pitch,
-                areas.homeRail,
-                homeReserveBox,
-                areas.awayRail,
-                areas.score,
-                areas.log,
-                areas.chat,
-                areas.logDivider,
-                areas.pitchScale,
-                guiScale,
-                guiScale);
-    }
+		return new ClientLayoutResult(
+				availableSize,
+				layoutBounds,
+				viewportScale,
+				areas.pitch,
+				areas.homeRail,
+				homeReserveBox,
+				areas.awayRail,
+				areas.score,
+				areas.log,
+				areas.chat,
+				areas.logDivider,
+				areas.pitchScale,
+				guiScale,
+				guiScale);
+	}
 
-    public double guiScale(LayoutSettings settings, Dimension availableSize) {
-        return settings.getGuiScale()
-                * viewportScale(availableSize, referenceContentSize(settings));
-    }
+	public double guiScale(LayoutSettings settings, Dimension availableSize) {
+		return settings.getGuiScale() * viewportScale(availableSize, referenceContentSize(settings));
+	}
 
-    private double viewportScale(Dimension availableSize, ReferenceSize reference) {
-        return Math.min(
-                availableSize.width / reference.width,
-                availableSize.height / reference.height);
-    }
+	private double viewportScale(Dimension availableSize, ReferenceSize reference) {
+		return Math.min(
+				availableSize.width / reference.width,
+				availableSize.height / reference.height);
+	}
 
-    private Rectangle calculateLayoutBounds(LayoutSettings settings,
-            Dimension content, double allocatedWidth, double allocatedHeight) {
+	private Rectangle calculateLayoutBounds(LayoutSettings settings,
+			Dimension content, double allocatedWidth, double allocatedHeight) {
 
-        ClientLayout layout = settings.getLayout();
+		ClientLayout layout = settings.getLayout();
 
-        if (layout != ClientLayout.LANDSCAPE && layout != ClientLayout.WIDE) {
-            return new Rectangle(content);
-        }
+		if (layout != ClientLayout.LANDSCAPE && layout != ClientLayout.WIDE) {
+			return new Rectangle(content);
+		}
 
-        int width = (int) allocatedWidth;
-        int height = (int) allocatedHeight;
+		int width = (int) allocatedWidth;
+		int height = (int) allocatedHeight;
 
-        if (settings.getDividerScale() != null) {
-            width = (int) Math.round(allocatedWidth);
-            height = (int) Math.round(allocatedHeight);
-        }
+		if (settings.getDividerScale() != null) {
+			width = (int) Math.round(allocatedWidth);
+		}
 
-        int x = (content.width - width) / 2;
+		int x = (content.width - width) / 2;
 
-        return new Rectangle(x, 0, width, height);
-    }
+		return new Rectangle(x, 0, width, height);
+	}
 
-    public Dimension minimumContentSize(LayoutSettings settings) {
-        ReferenceSize reference = referenceContentSize(settings);
+	public Dimension minimumContentSize(LayoutSettings settings) {
+		ReferenceSize reference = referenceContentSize(settings);
 
-        return new Dimension(
-                (int) (reference.width * MINIMUM_VIEWPORT_FRACTION),
-                (int) (reference.height * MINIMUM_VIEWPORT_FRACTION));
-    }
+		return new Dimension(
+				(int) (reference.width * MINIMUM_VIEWPORT_FRACTION),
+				(int) (reference.height * MINIMUM_VIEWPORT_FRACTION));
+	}
 
-    public Dimension defaultContentSize(LayoutSettings settings) {
-        ReferenceSize reference = referenceContentSize(settings);
+	public Dimension defaultContentSize(LayoutSettings settings) {
+		ReferenceSize reference = referenceContentSize(settings);
 
-        return new Dimension(
-                (int) Math.ceil(reference.width),
-                (int) Math.ceil(reference.height));
-    }
+		return new Dimension(
+				(int) Math.ceil(reference.width),
+				(int) Math.ceil(reference.height));
+	}
 
-    private ReferenceSize referenceContentSize(LayoutSettings settings) {
-        ClientLayout layout = settings.getLayout();
+	private ReferenceSize referenceContentSize(LayoutSettings settings) {
+		ClientLayout layout = settings.getLayout();
 
-        return LayoutAreas.referenceContentSize(
-                settings,
-                Component.SIDEBAR.dimension(layout),
-                Component.FIELD.dimension(layout),
-                Component.SCORE_BOARD.dimension(layout),
-                Component.LOG.dimension(layout),
-                Component.CHAT.dimension(layout));
-    }
+		return LayoutAreas.referenceContentSize(
+				settings,
+				Component.SIDEBAR.dimension(layout),
+				Component.FIELD.dimension(layout),
+				Component.SCORE_BOARD.dimension(layout),
+				Component.LOG.dimension(layout),
+				Component.CHAT.dimension(layout));
+	}
 
-    private Dimension scale(Dimension dimension, double scale) {
-        return new Dimension(
-                (int) (dimension.width * scale),
-                (int) (dimension.height * scale));
-    }
+	private Dimension scale(Dimension dimension, double scale) {
+		return new Dimension(
+				(int) (dimension.width * scale),
+				(int) (dimension.height * scale));
+	}
 
-    public DividerAdjustment dividerAdjustment(LayoutSettings settings,
-            ClientLayoutResult current, int delta, int maximumViewportWidth) {
+	public DividerAdjustment dividerAdjustment(LayoutSettings settings, ClientLayoutResult current, int targetPitchHeight,
+			int maximumViewportWidth) {
 
-        ClientLayout layout = settings.getLayout();
+		ClientLayout layout = settings.getLayout();
 
-        if (delta == 0 || maximumViewportWidth <= 0
-                || (layout != ClientLayout.LANDSCAPE
-                && layout != ClientLayout.WIDE)) {
-            return null;
-        }
+		if (maximumViewportWidth <= 0 || (layout != ClientLayout.LANDSCAPE && layout != ClientLayout.WIDE)
+				|| targetPitchHeight == current.fieldBounds().height) {
+			return null;
+		}
 
-        Dimension sidebar = Component.SIDEBAR.dimension(layout);
-        Dimension pitch = Component.FIELD.dimension(layout);
-        Dimension score = Component.SCORE_BOARD.dimension(layout);
-        Dimension log = Component.LOG.dimension(layout);
-        Dimension chat = Component.CHAT.dimension(layout);
+		Dimension sidebar = Component.SIDEBAR.dimension(layout);
+		Dimension pitch = Component.FIELD.dimension(layout);
+		Dimension score = Component.SCORE_BOARD.dimension(layout);
+		Dimension log = Component.LOG.dimension(layout);
+		Dimension chat = Component.CHAT.dimension(layout);
 
-        double viewportScale = current.viewportScale();
-        double guiScale = current.runtimeGuiScale();
-        double aspectRatio = (double) pitch.width / pitch.height;
+		double viewportScale = current.viewportScale();
+		double guiScale = current.runtimeGuiScale();
 
-        double reservedRailWidth = LayoutAreas.manualRailReservation(
-                settings, sidebar, guiScale, viewportScale);
+		double offset = LayoutAreas.manualPitchScaleOffset(settings, sidebar, pitch);
 
-        // Requested pitch height.
-        double currentHeight = pitch.height * current.pitchScale();
-        double requestedHeight = currentHeight + delta;
+		double referenceRailWidth = 2 * sidebar.width;
 
-        // Physical limits.
-        double minimumReferenceWidth =
-                pitch.width * MINIMUM_DIVIDER_SCALE + 2 * sidebar.width;
+		// Convert actual pitch height into divider-scale coordinates.
+		double currentScale = current.pitchScale() / viewportScale - offset;
 
-        double minimumHeight = (minimumReferenceWidth * viewportScale
-                - 2 * reservedRailWidth) / aspectRatio;
+		double requestedScale = targetPitchHeight / (pitch.height * viewportScale) - offset;
 
-        double verticalLimit = LayoutAreas.manualPitchHeightLimit(
-                current.layoutBounds().height, score, log, chat, guiScale);
+		// Physical limits expressed directly as divider scales.
+		double verticalLimit = LayoutAreas.manualPitchHeightLimit(current.layoutBounds().height, score, log, chat,
+				guiScale);
 
-        double horizontalLimit = (maximumViewportWidth
-                - 2 * reservedRailWidth) / aspectRatio;
+		double maximumVerticalScale = verticalLimit / (pitch.height * viewportScale) - offset;
 
-        double maximumHeight = Math.min(verticalLimit, horizontalLimit);
+		double maximumHorizontalScale = (maximumViewportWidth / viewportScale - referenceRailWidth) / pitch.width;
 
-        if (minimumHeight > maximumHeight) {
-            return null;
-        }
+		double maximumScale = Math.min(maximumVerticalScale, maximumHorizontalScale);
 
-        double targetHeight = Math.max(minimumHeight,
-                Math.min(maximumHeight, requestedHeight));
+		if (maximumScale < MINIMUM_DIVIDER_SCALE) {
+			return null;
+		}
 
-        // Never accept a displacement larger than requested
-        // or in the opposite direction.
-        if (targetHeight == currentHeight
-                || targetHeight < Math.min(currentHeight, requestedHeight)
-                || targetHeight > Math.max(currentHeight, requestedHeight)) {
-            return null;
-        }
+		double dividerScale = Math.max(MINIMUM_DIVIDER_SCALE,
+				Math.min(maximumScale, requestedScale));
 
-        // Invert the pitch-fitting equation.
-        double requiredWidth = aspectRatio * targetHeight
-                + 2 * reservedRailWidth;
+		// Do not move beyond the requested position or in the wrong direction.
+		if (dividerScale == currentScale
+				|| dividerScale < Math.min(currentScale, requestedScale)
+				|| dividerScale > Math.max(currentScale, requestedScale)) {
+			return null;
+		}
 
-        double referenceWidth = requiredWidth / viewportScale;
+		double requiredWidth = (pitch.width * dividerScale + referenceRailWidth) * viewportScale;
 
-        double dividerScale = (referenceWidth - 2 * sidebar.width)
-                / pitch.width;
+		// Coordinate the integer viewport width.
+		Dimension viewport = current.contentSize();
 
-        // Coordinate the viewport width.
-        Dimension viewport = current.contentSize();
+		ReferenceSize reference = LayoutAreas.referenceContentSize(settings, sidebar, pitch, score, log, chat);
 
-        ReferenceSize reference = LayoutAreas.referenceContentSize(
-                settings, sidebar, pitch, score, log, chat);
+		boolean heightLimited = viewportScale == viewport.height / reference.height;
 
-        boolean heightLimited =
-                viewportScale == viewport.height / reference.height;
+		int targetWidth = (int) Math.ceil(requiredWidth);
 
-        int targetWidth;
+		if (heightLimited) {
+			boolean hasSurplus = viewport.width > Math.ceil(reference.width * viewportScale);
 
-        if (heightLimited) {
-            targetWidth = (int) Math.ceil(requiredWidth);
+			if (hasSurplus) {
+				targetWidth = Math.max(viewport.width, targetWidth);
+			}
 
-            boolean hasSurplus =
-                    viewport.width > Math.ceil(reference.width * viewportScale);
+			targetWidth = Math.min(targetWidth, maximumViewportWidth);
+		} else {
+			// Establish the feasible integer width range.
+			int minimumWidth = (int) Math.ceil((pitch.width * MINIMUM_DIVIDER_SCALE + referenceRailWidth) * viewportScale);
 
-            if (hasSurplus) {
-                targetWidth = Math.max(viewport.width, targetWidth);
-            }
-        } else {
-            targetWidth = (int) Math.round(requiredWidth);
-        }
+			int maximumWidth = Math.min(maximumViewportWidth,
+					(int) Math.floor((pitch.width * maximumVerticalScale + referenceRailWidth) * viewportScale));
 
-        targetWidth = Math.min(targetWidth, maximumViewportWidth);
+			if (minimumWidth > maximumWidth) {
+				return null;
+			}
 
-        return new DividerAdjustment(dividerScale, targetWidth);
-    }
+			targetWidth = Math.max(minimumWidth, Math.min(maximumWidth, targetWidth));
 
-    public static final class DividerAdjustment {
+			// Derive the preference from the accepted integer width.
+			// This prevents viewport-scale drift.
+			dividerScale = (targetWidth / viewportScale - referenceRailWidth) / pitch.width;
 
-        private final double dividerScale;
-        private final int viewportWidth;
+			if ((requestedScale > currentScale && dividerScale <= currentScale)
+					|| (requestedScale < currentScale && dividerScale >= currentScale)) {
+				return null;
+			}
+		}
 
-        private DividerAdjustment(double dividerScale, int viewportWidth) {
-            this.dividerScale = dividerScale;
-            this.viewportWidth = viewportWidth;
-        }
+		return new DividerAdjustment(dividerScale, targetWidth);
+	}
 
-        public double dividerScale() {
-            return dividerScale;
-        }
+	public static final class DividerAdjustment {
 
-        public int viewportWidth() {
-            return viewportWidth;
-        }
-    }
+		private final double dividerScale;
+		private final int viewportWidth;
+
+		private DividerAdjustment(double dividerScale, int viewportWidth) {
+			this.dividerScale = dividerScale;
+			this.viewportWidth = viewportWidth;
+		}
+
+		public double dividerScale() {
+			return dividerScale;
+		}
+
+		public int viewportWidth() {
+			return viewportWidth;
+		}
+	}
 }

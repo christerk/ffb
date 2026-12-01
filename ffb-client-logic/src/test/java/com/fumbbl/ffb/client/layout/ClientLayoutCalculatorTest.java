@@ -420,7 +420,9 @@ class ClientLayoutCalculatorTest {
 			int delta = 30;
 
 			ClientLayoutCalculator.DividerAdjustment adjustment = calculator.dividerAdjustment(
-					settings, original, delta, viewport.width + 300);
+					settings, original,
+					original.fieldBounds().height + delta,
+					viewport.width + 300);
 
 			assertNotNull(adjustment);
 
@@ -460,7 +462,9 @@ class ClientLayoutCalculatorTest {
 		int maximumWidth = viewport.width + 25;
 
 		ClientLayoutCalculator.DividerAdjustment adjustment = calculator.dividerAdjustment(
-				settings, original, 100, maximumWidth);
+				settings, original,
+				original.fieldBounds().height + 100,
+				maximumWidth);
 
 		assertNotNull(adjustment);
 		assertEquals(maximumWidth, adjustment.viewportWidth());

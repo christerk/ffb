@@ -12,7 +12,7 @@ public class LayoutSettings {
 	private double guiScale;
 	private ClientLayout layout;
 	private Double dividerScale;
-	private boolean preservePitchSize = false;
+	private boolean preservePitchSize = true;
 
 	public LayoutSettings(ClientLayout layout, double guiScale) {
 		this.layout = layout;

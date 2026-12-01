@@ -258,7 +258,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		resizeClient();
 	}
 
-	private void dragLogDivider(int delta) {
+	private void dragLogDivider(int dividerScreenY) {
 		if (getExtendedState() != JFrame.NORMAL) {
 			return;
 		}
@@ -270,8 +270,10 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 		ClientLayoutResult current = layoutCalculator.calculate(layoutSettings, content);
 
-		ClientLayoutCalculator.DividerAdjustment adjustment = layoutCalculator.dividerAdjustment(layoutSettings, current,
-				delta, maximumViewportWidth);
+		int targetPitchHeight = dividerScreenY - layoutPanel.getLocationOnScreen().y - current.fieldBounds().y;
+
+		ClientLayoutCalculator.DividerAdjustment adjustment = layoutCalculator.dividerAdjustment(layoutSettings, 
+			current, targetPitchHeight, maximumViewportWidth);
 
 		if (adjustment == null) {
 			return;
