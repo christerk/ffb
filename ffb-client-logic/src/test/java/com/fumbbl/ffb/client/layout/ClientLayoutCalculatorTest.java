@@ -373,8 +373,8 @@ class ClientLayoutCalculatorTest {
 			assertEquals(log.x + log.width + 2, chat.x);
 			assertEquals(away.x + away.width - 1, chat.x + chat.width);
 
-			assertEquals(size.height - 1, log.y + log.height);
-			assertEquals(size.height - 1, chat.y + chat.height);
+			assertEquals(result.layoutBounds().height - 1, log.y + log.height);
+			assertEquals(result.layoutBounds().height - 1, chat.y + chat.height);
 		}
 	}
 
@@ -511,6 +511,29 @@ class ClientLayoutCalculatorTest {
 
 		assertValidLayout(
 				ClientLayout.LANDSCAPE, resizedViewport, adjusted);
+	}
+
+	@Test
+	void portraitSupportsBothResizePolicies() {
+		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
+		LayoutSettings settings = new LayoutSettings(ClientLayout.PORTRAIT, 0.75);
+
+		Dimension viewport = new Dimension(1000, 1400);
+
+		settings.setFlexiblePortraitResize(true);
+		ClientLayoutResult flexible = calculator.calculate(settings, viewport);
+
+		settings.setFlexiblePortraitResize(false);
+		ClientLayoutResult proportional = calculator.calculate(settings, viewport);
+
+		assertEquals(new Rectangle(viewport), flexible.layoutBounds());
+		assertEquals(flexible.viewportScale(), proportional.viewportScale());
+		assertEquals(flexible.runtimeGuiScale(), proportional.runtimeGuiScale());
+
+		assertTrue(proportional.layoutBounds().height < viewport.height);
+
+		assertValidLayout(ClientLayout.PORTRAIT, viewport, flexible);
+		assertValidLayout(ClientLayout.PORTRAIT, viewport, proportional);
 	}
 
 }

@@ -15,6 +15,7 @@ public class LayoutSettings {
 	private ClientLayout layout;
 	private final EnumMap<ClientLayout, Double> dividerScales = new EnumMap<>(ClientLayout.class);
 	private boolean preservePitchSize = true;
+	private boolean flexiblePortraitResize = false;
 
 	public LayoutSettings(ClientLayout layout, double guiScale) {
 		this.layout = layout;
@@ -82,6 +83,14 @@ public class LayoutSettings {
 
 	public double effectiveDugoutScale() {
 		return getDugoutScale() * layout.getDugoutScale();
+	}
+
+	public boolean isFlexiblePortraitResize() {
+		return flexiblePortraitResize;
+	}
+
+	public void setFlexiblePortraitResize(boolean flexiblePortraitResize) {
+		this.flexiblePortraitResize = flexiblePortraitResize;
 	}
 
 }

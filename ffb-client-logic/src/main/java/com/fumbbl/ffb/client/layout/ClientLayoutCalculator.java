@@ -78,17 +78,31 @@ public class ClientLayoutCalculator {
 	private Rectangle calculateLayoutBounds(LayoutSettings settings,
 			Dimension content, double allocatedWidth, double allocatedHeight) {
 
-		ClientLayout layout = settings.getLayout();
+		int width;
+		int height;
 
-		if (layout != ClientLayout.LANDSCAPE && layout != ClientLayout.WIDE) {
-			return new Rectangle(content);
-		}
+		switch (settings.getLayout()) {
+			case LANDSCAPE:
+			case WIDE:
+				width = (int) allocatedWidth;
+				height = (int) allocatedHeight;
 
-		int width = (int) allocatedWidth;
-		int height = (int) allocatedHeight;
+				if (settings.getDividerScale() != null) {
+					width = (int) Math.round(allocatedWidth);
+				}
+				break;
 
-		if (settings.getDividerScale() != null) {
-			width = (int) Math.round(allocatedWidth);
+			case PORTRAIT:
+				if (settings.isFlexiblePortraitResize()) {
+					return new Rectangle(content);
+				}
+
+				width = (int) Math.ceil(allocatedWidth);
+				height = (int) Math.ceil(allocatedHeight);
+				break;
+
+			default:
+				return new Rectangle(content);
 		}
 
 		int x = (content.width - width) / 2;
