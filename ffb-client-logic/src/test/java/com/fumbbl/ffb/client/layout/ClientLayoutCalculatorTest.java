@@ -110,8 +110,8 @@ class ClientLayoutCalculatorTest {
 		ClientLayoutResult result = new ClientLayoutCalculator().calculate(settings, viewport);
 		double guiScale = result.runtimeGuiScale();
 		int sidebarContentsHeight = 0;
-		for (Component section : new Component[]{Component.BOX, Component.BUTTON_BOX,
-				Component.TURN_DICE_STATUS, Component.RESOURCE}) {
+		for (Component section : new Component[] { Component.BOX, Component.BUTTON_BOX,
+				Component.TURN_DICE_STATUS, Component.RESOURCE }) {
 			sidebarContentsHeight += (int) (section.dimension(layout).height * guiScale);
 		}
 
@@ -152,7 +152,7 @@ class ClientLayoutCalculatorTest {
 				assertValidLayout(layout, size, resized);
 				assertEquals(initial.homeReserveBoxBounds().getSize(), resized.homeReserveBoxBounds().getSize());
 				assertEquals(initial.scoreBarBounds().height, resized.scoreBarBounds().height);
-				if (layout != ClientLayout.SQUARE) {
+				if (layout == ClientLayout.LANDSCAPE || layout == ClientLayout.WIDE) {
 					assertEquals(initial.chatBounds().height, resized.chatBounds().height);
 				}
 				assertEquals(0.75, resized.runtimeGuiScale());
@@ -201,7 +201,7 @@ class ClientLayoutCalculatorTest {
 			ClientLayoutResult result = calculator.calculate(settings, small);
 			assertValidLayout(layout, small, result);
 			assertEquals(Math.min((double) small.width / defaults.width, (double) small.height / defaults.height),
-				result.runtimeGuiScale());
+					result.runtimeGuiScale());
 			assertTrue(result.pitchScale() < 0.5, layout.toString());
 			assertEquals(1.0, settings.getGuiScale());
 		}
@@ -210,7 +210,7 @@ class ClientLayoutCalculatorTest {
 	@Test
 	void landscapeAndWideCenterTheRailsWithThePitchWhenTheBottomPanelsFitBetweenThem() {
 		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
-		for (ClientLayout layout : new ClientLayout[]{ClientLayout.LANDSCAPE, ClientLayout.WIDE}) {
+		for (ClientLayout layout : new ClientLayout[] { ClientLayout.LANDSCAPE, ClientLayout.WIDE }) {
 			LayoutSettings settings = new LayoutSettings(layout, 0.75);
 			Dimension defaults = calculator.defaultContentSize(settings);
 			Dimension initialSize = new Dimension(defaults.width + 500, defaults.height);
@@ -241,7 +241,7 @@ class ClientLayoutCalculatorTest {
 	@Test
 	void portraitAndSquareKeepTheRailsAgainstThePitchWhenTheViewportIsWide() {
 		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
-		for (ClientLayout layout : new ClientLayout[]{ClientLayout.PORTRAIT, ClientLayout.SQUARE}) {
+		for (ClientLayout layout : new ClientLayout[] { ClientLayout.PORTRAIT, ClientLayout.SQUARE }) {
 			LayoutSettings settings = new LayoutSettings(layout, 0.8);
 			Dimension defaults = calculator.defaultContentSize(settings);
 			Dimension size = new Dimension(defaults.width + 500, defaults.height);
@@ -269,8 +269,8 @@ class ClientLayoutCalculatorTest {
 			ClientLayoutPanel panel = new ClientLayoutPanel(field, new JPanel(), new JPanel(),
 					new JPanel(), new JPanel(), new JPanel(), new JPanel());
 			Dimension defaults = calculator.defaultContentSize(settings);
-			for (Dimension size : new Dimension[]{defaults, new Dimension(defaults.width + 253, defaults.height + 166)}) {
-				for (double guiScale : new double[]{1.0, 0.65}) {
+			for (Dimension size : new Dimension[] { defaults, new Dimension(defaults.width + 253, defaults.height + 166) }) {
+				for (double guiScale : new double[] { 1.0, 0.65 }) {
 					settings.setGuiScale(guiScale);
 					ClientLayoutResult result = calculator.calculate(settings, size);
 					dimensions.setRuntimeGuiScale(result.runtimeGuiScale());
@@ -284,13 +284,13 @@ class ClientLayoutCalculatorTest {
 					FieldCoordinate coordinate = new FieldCoordinate(23, 11);
 					Point screen = viewport.worldToScreen(coordinate, true);
 					MouseEvent click = new MouseEvent(field, MouseEvent.MOUSE_PRESSED, 0, 0,
-						screen.x - field.getX(), screen.y - field.getY(), 1, false);
+							screen.x - field.getX(), screen.y - field.getY(), 1, false);
 					assertEquals(coordinate, input.getFieldCoordinate(click));
 					assertEquals(coordinate, setup.toFieldCoordinate(screen, 0));
 					assertNull(setup.toFieldCoordinate(new Point(field.getX() + field.getWidth(), screen.y), 0));
 					Rectangle reserve = result.homeReserveBoxBounds();
 					assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 0),
-						setup.toFieldCoordinate(new Point(reserve.x + 1, reserve.y + 1), 0));
+							setup.toFieldCoordinate(new Point(reserve.x + 1, reserve.y + 1), 0));
 				}
 			}
 		}
@@ -326,10 +326,10 @@ class ClientLayoutCalculatorTest {
 			assertEquals(away.x - 1, chat.x + chat.width);
 		}
 
-		for (Rectangle panel : new Rectangle[]{result.scoreBarBounds(), result.logBounds(), result.chatBounds()}) {
+		for (Rectangle panel : new Rectangle[] { result.scoreBarBounds(), result.logBounds(), result.chatBounds() }) {
 			assertTrue(viewport.contains(panel), layout + " " + panel);
 			assertTrue(!panel.intersects(field) && !panel.intersects(home) && !panel.intersects(away),
-				layout + " " + panel);
+					layout + " " + panel);
 		}
 		if (layout == ClientLayout.SQUARE) {
 			Rectangle score = result.scoreBarBounds();
@@ -352,6 +352,29 @@ class ClientLayoutCalculatorTest {
 			assertEquals(field.height - 1, chat.y + chat.height);
 
 			assertEquals(log.height, chat.height, 1);
+		}
+
+		if (layout == ClientLayout.PORTRAIT) {
+			Rectangle score = result.scoreBarBounds();
+			Rectangle log = result.logBounds();
+			Rectangle chat = result.chatBounds();
+
+			assertEquals(field.height, home.height);
+			assertEquals(field.height, away.height);
+
+			assertEquals(home.x, score.x);
+			assertEquals(home.width + field.width + away.width, score.width);
+			assertEquals(field.height, score.y);
+
+			assertEquals(score.x + 1, log.x);
+			assertEquals(score.y + score.height + 1, log.y);
+			assertEquals(log.y, chat.y);
+			assertEquals(log.height, chat.height);
+			assertEquals(log.x + log.width + 2, chat.x);
+			assertEquals(away.x + away.width - 1, chat.x + chat.width);
+
+			assertEquals(size.height - 1, log.y + log.height);
+			assertEquals(size.height - 1, chat.y + chat.height);
 		}
 	}
 
@@ -489,6 +512,5 @@ class ClientLayoutCalculatorTest {
 		assertValidLayout(
 				ClientLayout.LANDSCAPE, resizedViewport, adjusted);
 	}
-
 
 }

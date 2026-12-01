@@ -123,9 +123,7 @@ final class LayoutAreas {
 		// GUI dimensions before pixel rounding.
 		double railWidth = sidebar.width * guiScale;
 		double scoreHeight = score.height * guiScale;
-		double textHeight = Math.max(log.height, chat.height) * guiScale;
-		double borderHeight = 2 * PANEL_BORDER * Math.max(1.0, guiScale);
-		double informationHeight = scoreHeight + textHeight + borderHeight;
+		double informationHeight = (score.height + Math.max(log.height, chat.height) + 2 * PANEL_BORDER) * guiScale;
 
 		// Fit the pitch.
 		PitchFit pitch = fitPitch(pitchSize,
@@ -135,7 +133,7 @@ final class LayoutAreas {
 		// Position pitch and sidebars.
 		int sidebarWidth = (int) railWidth;
 		int rowWidth = pitch.width + 2 * sidebarWidth;
-		int rowHeight = Math.max(pitch.height, (int) (sidebar.height * guiScale));
+		int rowHeight = pitch.height;
 		int left = (content.width - rowWidth) / 2;
 
 		Rectangle home = new Rectangle(left, 0, sidebarWidth, rowHeight);
@@ -145,14 +143,14 @@ final class LayoutAreas {
 		// Position score, log and chat.
 		Rectangle scoreBounds = new Rectangle(left, rowHeight, rowWidth, (int) scoreHeight);
 
-		int textY = rowHeight + scoreBounds.height + PANEL_BORDER;
-		int textPanelHeight = (int) informationHeight - scoreBounds.height - 2 * PANEL_BORDER;
+		int textY = scoreBounds.y + scoreBounds.height + PANEL_BORDER;
+		int textPanelHeight = content.height - textY - PANEL_BORDER;
 		int textWidth = Math.max(0, rowWidth - 2 * PANEL_BORDER - LOG_CHAT_GAP);
 		int logWidth = textWidth / 2;
 
 		Rectangle logBounds = new Rectangle(left + PANEL_BORDER, textY, logWidth, textPanelHeight);
-		Rectangle chatBounds = new Rectangle(logBounds.x + logWidth + LOG_CHAT_GAP,
-				textY, textWidth - logWidth, textPanelHeight);
+		Rectangle chatBounds = new Rectangle(logBounds.x + logWidth + LOG_CHAT_GAP, textY, textWidth - logWidth,
+				textPanelHeight);
 
 		return new LayoutAreas(pitchBounds, pitch.scale, home, away, scoreBounds, logBounds, chatBounds, new Rectangle());
 	}
