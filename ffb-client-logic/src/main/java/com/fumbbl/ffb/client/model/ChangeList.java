@@ -9,7 +9,9 @@ public class ChangeList {
 	private final List<VersionChangeList> versions = new ArrayList<>();
 
 	public ChangeList() {
-		versions.add(new VersionChangeList("3.4.1")
+		versions.add(new VersionChangeList("3.5.0")
+			.addFeature("Squig Rage")
+			.addFeature("Squig Restraint")
 			.addBugfix("Secure the Ball: A failed roll offered a Sure Hands re-roll")
 			.addBugfix("Catch: Catching an inaccurate pass or bomb wrongly applied a -1 modifier")
 			.addBugfix("Stalling: Game got stuck when a stalling player that received a pass that turn got hit by a rock and stayed on their feet with Steady Footing")
