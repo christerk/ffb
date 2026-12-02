@@ -114,7 +114,7 @@ Status: Done.
 
 `ClientLayoutResult` now represents the output of one runtime layout pass. It carries content size, pitch bounds, GUI component bounds, and pitch scale.
 
-`runtimeGuiScale()` and `runtimeDugoutScale()` carry the effective scales for the current layout pass.
+`runtimeGuiScale()` carries the base scale for GUI components and dugout icons. The dugout dimension provider applies the selected layout's multiplier.
 
 ## Phase 6: Make UserInterface Use The Layout Panel
 

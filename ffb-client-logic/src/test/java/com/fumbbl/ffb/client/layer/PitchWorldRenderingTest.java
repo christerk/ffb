@@ -117,7 +117,7 @@ class PitchWorldRenderingTest {
 
 	private static class TestLayer extends FieldLayer {
 		TestLayer(PitchViewport viewport) {
-			super(null, null, null, viewport, null);
+			super(null, null, viewport, null);
 			initLayout();
 		}
 

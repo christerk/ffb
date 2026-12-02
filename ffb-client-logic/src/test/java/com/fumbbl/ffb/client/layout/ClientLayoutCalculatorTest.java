@@ -99,7 +99,6 @@ class ClientLayoutCalculatorTest {
 		assertEquals(new Rectangle(1, 0, 145, 430), result.homeReserveBoxBounds());
 		assertEquals(1.0, result.pitchScale(), 0.0001);
 		assertEquals(1.0, result.runtimeGuiScale(), 0.0001);
-		assertEquals(1.0, result.runtimeDugoutScale(), 0.0001);
 	}
 
 	@Test

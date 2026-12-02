@@ -6,7 +6,6 @@ import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
 import com.fumbbl.ffb.client.PitchViewport;
-import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
 import com.fumbbl.ffb.client.overlay.sketch.TriangleCoords;
 import com.fumbbl.ffb.client.ui.GraphicsEnhancer;
@@ -26,9 +25,9 @@ public class FieldLayerSketches extends FieldLayer {
 
 	private final ClientSketchManager sketchManager;
 
-	public FieldLayerSketches(FantasyFootballClient pClient, UiDimensionProvider uiDimensionProvider, PitchDimensionProvider pitchDimensionProvider,
+	public FieldLayerSketches(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
 														PitchViewport pitchViewport, FontCache fontCache, ClientSketchManager sketchManager) {
-		super(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
+		super(pClient, pitchDimensionProvider, pitchViewport, fontCache);
 		this.sketchManager = sketchManager;
 	}
 

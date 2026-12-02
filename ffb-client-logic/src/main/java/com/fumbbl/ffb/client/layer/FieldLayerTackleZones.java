@@ -27,7 +27,6 @@ import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
 import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.client.StyleProvider;
-import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
@@ -52,10 +51,9 @@ public class FieldLayerTackleZones extends FieldLayer {
 
 	private final StyleProvider styleProvider;
 
-	public FieldLayerTackleZones(FantasyFootballClient pClient, UiDimensionProvider uiDimensionProvider,
-															 PitchDimensionProvider pitchDimensionProvider, PitchViewport pitchViewport,
-															 FontCache fontCache, StyleProvider styleProvider) {
-		super(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
+	public FieldLayerTackleZones(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
+															 PitchViewport pitchViewport, FontCache fontCache, StyleProvider styleProvider) {
+		super(pClient, pitchDimensionProvider, pitchViewport, fontCache);
 		this.styleProvider = styleProvider;
 	}
 

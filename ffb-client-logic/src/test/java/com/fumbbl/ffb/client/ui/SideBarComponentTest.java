@@ -26,7 +26,7 @@ class SideBarComponentTest {
 		UiDimensionProvider uiDimensions = new UiDimensionProvider(settings);
 		uiDimensions.setRuntimeGuiScale(result.runtimeGuiScale());
 		DugoutDimensionProvider dugoutDimensions = new DugoutDimensionProvider(settings);
-		dugoutDimensions.setRuntimeDugoutScale(result.runtimeDugoutScale());
+		dugoutDimensions.setRuntimeDugoutScale(result.runtimeGuiScale());
 		FantasyFootballClient client = mock(FantasyFootballClient.class);
 		SideBarComponent sidebar = new SideBarComponent(client, true, uiDimensions, dugoutDimensions,
 			new StyleProvider(), new FontCache(), new MarkerService());

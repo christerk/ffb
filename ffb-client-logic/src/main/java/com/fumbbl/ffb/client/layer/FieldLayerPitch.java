@@ -6,7 +6,6 @@ import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.IconCache;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
 import com.fumbbl.ffb.client.PitchViewport;
-import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.ui.GraphicsEnhancer;
 import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
@@ -27,10 +26,9 @@ import java.awt.image.BufferedImage;
  */
 public class FieldLayerPitch extends FieldLayer {
 
-	public FieldLayerPitch(FantasyFootballClient pClient, UiDimensionProvider uiDimensionProvider,
-												 PitchDimensionProvider pitchDimensionProvider,
+	public FieldLayerPitch(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
 												 PitchViewport pitchViewport, FontCache fontCache) {
-		super(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
+		super(pClient, pitchDimensionProvider, pitchViewport, fontCache);
 	}
 
 	public void drawWeather(Weather pWeather) {

@@ -25,9 +25,9 @@ public class FieldLayerMarker extends FieldLayer {
 
 	private final Map<FieldCoordinate, Rectangle> fFieldMarkerBounds;
 
-	public FieldLayerMarker(FantasyFootballClient pClient, UiDimensionProvider uiDimensionProvider, PitchDimensionProvider pitchDimensionProvider,
+	public FieldLayerMarker(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
 													PitchViewport pitchViewport, FontCache fontCache) {
-		super(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
+		super(pClient, pitchDimensionProvider, pitchViewport, fontCache);
 		fFieldMarkerBounds = new HashMap<>();
 	}
 

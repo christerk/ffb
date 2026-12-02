@@ -6,7 +6,6 @@ import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
 import com.fumbbl.ffb.client.PitchViewport;
-import com.fumbbl.ffb.client.UiDimensionProvider;
 
 import java.awt.AlphaComposite;
 import java.awt.Dimension;
@@ -30,17 +29,14 @@ public abstract class FieldLayer {
 
 	protected Dimension size;
 
-	protected final UiDimensionProvider uiDimensionProvider;
 	protected final PitchDimensionProvider pitchDimensionProvider;
 	protected final PitchViewport pitchViewport;
 
 	protected final FontCache fontCache;
 
-	public FieldLayer(FantasyFootballClient pClient, UiDimensionProvider uiDimensionProvider,
-										PitchDimensionProvider pitchDimensionProvider, PitchViewport pitchViewport,
-										FontCache fontCache) {
+	public FieldLayer(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
+										PitchViewport pitchViewport, FontCache fontCache) {
 		fClient = pClient;
-		this.uiDimensionProvider = uiDimensionProvider;
 		this.pitchDimensionProvider = pitchDimensionProvider;
 		this.pitchViewport = pitchViewport;
 		this.fontCache = fontCache;

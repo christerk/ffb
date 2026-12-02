@@ -28,9 +28,9 @@ public class FieldLayerUnderPlayers extends FieldLayer {
 
 	private FieldCoordinate[] fMovePath;
 
-	public FieldLayerUnderPlayers(FantasyFootballClient pClient, UiDimensionProvider uiDimensionProvider, PitchDimensionProvider pitchDimensionProvider,
+	public FieldLayerUnderPlayers(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
 																PitchViewport pitchViewport, FontCache fontCache) {
-		super(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
+		super(pClient, pitchDimensionProvider, pitchViewport, fontCache);
 	}
 
 	public void drawTrackNumber(TrackNumber pTrackNumber) {

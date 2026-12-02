@@ -40,7 +40,7 @@ class FieldLayerPitchTest {
 						}
 					}
 					graphics.dispose();
-					FieldLayerPitch layer = new FieldLayerPitch(null, null, null, viewport, null);
+					FieldLayerPitch layer = new FieldLayerPitch(null, null, viewport, null);
 					layer.initLayout();
 					layer.drawPitch(artwork);
 					for (int y = 0; y < 15; y++) {

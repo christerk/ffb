@@ -53,7 +53,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final FontCache fontCache;
 	private final SoundEngine fSoundEngine;
 	private final ScoreBarComponent fScoreBar;
-	private final LogDividerComponent logDivider;
 	private final LogComponent fLog;
 	private final ChatComponent fChat;
 	private final DialogManager fDialogManager;
@@ -66,7 +65,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final UiDimensionProvider uiDimensionProvider;
 	private final UiDimensionProvider menuDimensionProvider;
 	private final PitchDimensionProvider pitchDimensionProvider;
-	@SuppressWarnings("FieldCanBeLocal")
 	private final DugoutDimensionProvider dugoutDimensionProvider;
 	private final LayoutSettings layoutSettings;
 	private final StyleProvider styleProvider;
@@ -135,8 +133,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		setResizable(true);
 
 		fScoreBar = new ScoreBarComponent(getClient(), uiDimensionProvider, styleProvider, fontCache);
-		logDivider = new LogDividerComponent(this::dragLogDivider);
-		fFieldComponent = new FieldComponent(getClient(), uiDimensionProvider, pitchDimensionProvider, pitchViewport,
+		LogDividerComponent logDivider = new LogDividerComponent(this::dragLogDivider);
+		fFieldComponent = new FieldComponent(getClient(), pitchDimensionProvider, pitchViewport,
 			fontCache, sketchManager, styleProvider);
 		fLog = new LogComponent(getClient(), styleProvider, uiDimensionProvider);
 		fChat = new ChatComponent(getClient(), uiDimensionProvider, styleProvider, fIconCache);
@@ -215,7 +213,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		String pitchScale = pitchDimensionProvider.cacheKey();
 
 		uiDimensionProvider.setRuntimeGuiScale(layoutResult.runtimeGuiScale());
-		dugoutDimensionProvider.setRuntimeDugoutScale(layoutResult.runtimeDugoutScale());
+		dugoutDimensionProvider.setRuntimeDugoutScale(layoutResult.runtimeGuiScale());
 		pitchViewport.setRuntimePitchScale(layoutResult.pitchScale());
 		pitchViewport.setViewportBounds(layoutResult.fieldBounds());
 		reserveBoxViewport.setViewportBounds(layoutResult.homeReserveBoxBounds());

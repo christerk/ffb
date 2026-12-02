@@ -13,9 +13,9 @@ import java.awt.image.BufferedImage;
  */
 public class FieldLayerBloodspots extends FieldLayer {
 
-	public FieldLayerBloodspots(FantasyFootballClient pClient, UiDimensionProvider uiDimensionProvider, PitchDimensionProvider pitchDimensionProvider,
+	public FieldLayerBloodspots(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
 															PitchViewport pitchViewport, FontCache fontCache) {
-		super(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
+		super(pClient, pitchDimensionProvider, pitchViewport, fontCache);
 	}
 
 	public void drawBloodspot(BloodSpot pBloodspot) {

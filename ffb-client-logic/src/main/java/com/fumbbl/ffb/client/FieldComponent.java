@@ -73,29 +73,26 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 	private FieldCoordinate fBombCoordinate;
 	private final Map<String, FieldCoordinate> fCoordinateByPlayerId;
 
-	private final UiDimensionProvider uiDimensionProvider;
 	private final PitchViewport pitchViewport;
 
-	public FieldComponent(FantasyFootballClient pClient, UiDimensionProvider uiDimensionProvider,
-												PitchDimensionProvider pitchDimensionProvider, PitchViewport pitchViewport,
-												FontCache fontCache, ClientSketchManager sketchManager,
+	public FieldComponent(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
+												PitchViewport pitchViewport, FontCache fontCache, ClientSketchManager sketchManager,
 												StyleProvider styleProvider) {
 
 		fClient = pClient;
-		this.uiDimensionProvider = uiDimensionProvider;
 		this.pitchViewport = pitchViewport;
-		fLayerField = new FieldLayerPitch(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
-		fLayerTeamLogo = new FieldLayerTeamLogo(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
-		fLayerBloodspots = new FieldLayerBloodspots(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
-		fLayerRangeGrid = new FieldLayerRangeGrid(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
-		fLayerMarker = new FieldLayerMarker(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
-		fLayerUnderPlayers = new FieldLayerUnderPlayers(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
-		fLayerPlayers = new FieldLayerPlayers(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
-		fLayerOverPlayers = new FieldLayerOverPlayers(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
-		fLayerRangeRuler = new FieldLayerRangeRuler(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
-		layerEnhancements = new FieldLayerEnhancements(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
-		layerSketches = new FieldLayerSketches(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache, sketchManager);
-		layerTackleZones = new FieldLayerTackleZones(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache, styleProvider);
+		fLayerField = new FieldLayerPitch(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerTeamLogo = new FieldLayerTeamLogo(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerBloodspots = new FieldLayerBloodspots(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerRangeGrid = new FieldLayerRangeGrid(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerMarker = new FieldLayerMarker(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerUnderPlayers = new FieldLayerUnderPlayers(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerPlayers = new FieldLayerPlayers(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerOverPlayers = new FieldLayerOverPlayers(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerRangeRuler = new FieldLayerRangeRuler(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		layerEnhancements = new FieldLayerEnhancements(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		layerSketches = new FieldLayerSketches(pClient, pitchDimensionProvider, pitchViewport, fontCache, sketchManager);
+		layerTackleZones = new FieldLayerTackleZones(pClient, pitchDimensionProvider, pitchViewport, fontCache, styleProvider);
 
 		fCoordinateByPlayerId = new HashMap<>();
 

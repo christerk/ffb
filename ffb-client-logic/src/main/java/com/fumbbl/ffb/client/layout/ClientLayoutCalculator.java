@@ -61,7 +61,6 @@ public class ClientLayoutCalculator {
 				areas.chat,
 				areas.logDivider,
 				areas.pitchScale,
-				guiScale,
 				guiScale);
 	}
 
