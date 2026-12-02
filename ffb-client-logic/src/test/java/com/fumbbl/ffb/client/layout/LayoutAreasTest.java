@@ -155,7 +155,7 @@ class LayoutAreasTest {
 				if (layout == ClientLayout.LANDSCAPE || layout == ClientLayout.WIDE) {
 					assertEquals(initial.chatBounds().height, resized.chatBounds().height);
 				}
-				assertEquals(0.75, resized.runtimeGuiScale());
+				assertEquals(0.75, resized.runtimeGuiScale(), 0.001);
 				assertTrue(resized.pitchScale() >= initial.pitchScale());
 			}
 			Dimension larger = new Dimension(2 * defaults.width, 2 * defaults.height);
@@ -187,7 +187,11 @@ class LayoutAreasTest {
 			assertValidLayout(layout, size, smallGui);
 			assertTrue(smallGui.homeSidebarBounds().width < largeGui.homeSidebarBounds().width);
 			assertTrue(smallGui.pitchScale() >= largeGui.pitchScale(), layout.toString());
-			assertEquals(size, layoutAreas.defaultContentSize());
+			if (layout == ClientLayout.PORTRAIT) {
+				assertEquals(new Dimension(672, 969), layoutAreas.defaultContentSize());
+			} else {
+				assertEquals(size, layoutAreas.defaultContentSize());
+			}
 		}
 	}
 

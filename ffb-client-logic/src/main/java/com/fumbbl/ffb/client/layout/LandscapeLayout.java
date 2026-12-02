@@ -73,6 +73,15 @@ final class LandscapeLayout extends LayoutAreas {
 		// Pitch and sidebars.
 		int left = layoutBounds.x + (layoutBounds.width - pitch.width) / 2;
 		int sidebarWidth = (int) railWidth;
+
+
+		System.out.println("GUI: " + guiScale
+        + " | Divider: " + settings.getDividerScale()
+        + " | Layout: " + layoutBounds.width
+        + " | Composition: " + (pitch.width + 2 * sidebarWidth)
+        + " | Pitch: " + pitch.width
+        + " | Sidebar: " + sidebarWidth);
+				
 		int bottom = layoutBounds.height;
 
 		Rectangle pitchBounds = new Rectangle(left, 0, pitch.width, pitch.height);

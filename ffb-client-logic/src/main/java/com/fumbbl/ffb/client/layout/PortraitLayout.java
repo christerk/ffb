@@ -13,14 +13,20 @@ final class PortraitLayout extends LayoutAreas {
 
 	@Override
 	protected ReferenceSize referenceContentSize() {
-		int gameWidth = pitchSize.width + 2 * sidebar.width;
-		int gameHeight = Math.max(pitchSize.height, sidebar.height);
+		double guiPreference = settings.getGuiScale();
 
-		int bottomWidth = Math.max(score.width, log.width + chat.width + LOG_CHAT_GAP + 2 * PANEL_BORDER);
+		int gameHeight = Math.max(pitchSize.height, sidebar.height);
 
 		int bottomHeight = score.height + Math.max(log.height, chat.height) + 2 * PANEL_BORDER;
 
-		return new ReferenceSize(Math.max(gameWidth, bottomWidth), gameHeight + bottomHeight);
+		double referenceHeight = gameHeight + bottomHeight;
+
+		double pitchHeight = referenceHeight - bottomHeight * guiPreference;
+		double pitchWidth = pitchHeight * pitchSize.width / pitchSize.height;
+
+		double referenceWidth = pitchWidth + 2 * sidebar.width * guiPreference;
+
+		return new ReferenceSize(referenceWidth, referenceHeight);
 	}
 
 	@Override
