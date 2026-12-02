@@ -13,8 +13,6 @@ import com.fumbbl.ffb.client.layout.ClientLayoutPanel;
 import com.fumbbl.ffb.client.layout.ClientLayoutResult;
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
 import com.fumbbl.ffb.client.sound.SoundEngine;
-import com.fumbbl.ffb.client.state.ClientState;
-import com.fumbbl.ffb.client.state.logic.LogicModule;
 import com.fumbbl.ffb.client.ui.ChatComponent;
 import com.fumbbl.ffb.client.ui.menu.GameMenuBar;
 import com.fumbbl.ffb.client.ui.LogComponent;
@@ -189,10 +187,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		applyClientLayout(true);
 
 		init(null);
-		ClientState<? extends LogicModule, ? extends FantasyFootballClient> state = fClient.getClientState();
-		if (state != null) {
-			state.reinitializeLocalState();
-		}
 		boolean activeReplay = getClient().getMode() != ClientMode.REPLAY
 			|| getClient().getReplayer() != null && getClient().getReplayer().hasControl();
 		getChat().getReplayControl().setActive(activeReplay);
