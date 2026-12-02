@@ -413,7 +413,13 @@ class LayoutAreasTest {
 
 		ClientLayoutResult preserved = layoutAreas.calculate(viewport);
 
-		assertEquals(original.layoutBounds(), preserved.layoutBounds());
+		assertEquals(original.viewportScale(), preserved.viewportScale());
+		assertEquals(original.layoutBounds().height, preserved.layoutBounds().height);
+		assertTrue(preserved.layoutBounds().width < original.layoutBounds().width);
+
+		assertEquals(preserved.fieldBounds().width
+				+ 2 * preserved.homeSidebarBounds().width,
+				preserved.layoutBounds().width, 3);
 		assertEquals(original.fieldBounds(), preserved.fieldBounds());
 		assertTrue(preserved.logBounds().height > original.logBounds().height);
 		assertTrue(preserved.homeSidebarBounds().width < original.homeSidebarBounds().width);

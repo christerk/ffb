@@ -14,7 +14,7 @@ public class LayoutSettings {
 	private double guiScale;
 	private ClientLayout layout;
 	private final EnumMap<ClientLayout, Double> dividerScales = new EnumMap<>(ClientLayout.class);
-	private boolean preservePitchSize = true; // TODO: add settings to menu
+	private boolean preservePitchSize = false; // TODO: add settings to menu
 	private boolean flexiblePortraitResize = false; // TODO: add settings to menu
 	private boolean flexibleSquareResize = false; // TODO: add settings to menu
 

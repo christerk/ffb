@@ -19,17 +19,22 @@ final class LandscapeLayout extends LayoutAreas {
 
 	@Override
 	protected ReferenceSize referenceContentSize() {
-		int bottomWidth = Math.max(score.width, log.width + chat.width + LOG_CHAT_GAP + 2 * PANEL_BORDER);
+		int bottomWidth = Math.max(
+				score.width, log.width + chat.width + LOG_CHAT_GAP + 2 * PANEL_BORDER);
 
-		int bottomHeight = score.height + Math.max(log.height, chat.height) + 2 * PANEL_BORDER;
+		int bottomHeight = score.height + Math.max(log.height, chat.height)
+				+ 2 * PANEL_BORDER;
 
 		double centerWidth = Math.max(pitchSize.width, bottomWidth);
+		double referenceRails = 2.0 * sidebar.width;
 
 		if (settings.getDividerScale() != null) {
 			centerWidth = pitchSize.width * settings.getDividerScale();
+			referenceRails = manualReferenceRails();
 		}
 
-		return new ReferenceSize(centerWidth + 2 * sidebar.width,
+		return new ReferenceSize(
+				centerWidth + referenceRails,
 				Math.max(sidebar.height, pitchSize.height + bottomHeight));
 	}
 
@@ -62,9 +67,7 @@ final class LandscapeLayout extends LayoutAreas {
 			availableWidth = layoutBounds.width - 2 * railWidth;
 			availableHeight = layoutBounds.height - scoreHeight - textHeight - borderHeight;
 		} else {
-			double reservedRailWidth = manualRailReservation(viewportScale);
-
-			availableWidth = allocatedWidth - 2 * reservedRailWidth;
+			availableWidth = allocatedWidth - 2 * railWidth;
 			availableHeight = manualPitchHeightLimit(layoutBounds.height, guiScale);
 		}
 
@@ -73,15 +76,6 @@ final class LandscapeLayout extends LayoutAreas {
 		// Pitch and sidebars.
 		int left = layoutBounds.x + (layoutBounds.width - pitch.width) / 2;
 		int sidebarWidth = (int) railWidth;
-
-
-		System.out.println("GUI: " + guiScale
-        + " | Divider: " + settings.getDividerScale()
-        + " | Layout: " + layoutBounds.width
-        + " | Composition: " + (pitch.width + 2 * sidebarWidth)
-        + " | Pitch: " + pitch.width
-        + " | Sidebar: " + sidebarWidth);
-				
 		int bottom = layoutBounds.height;
 
 		Rectangle pitchBounds = new Rectangle(left, 0, pitch.width, pitch.height);
@@ -136,8 +130,8 @@ final class LandscapeLayout extends LayoutAreas {
 
 		double viewportScale = current.viewportScale();
 		double aspectRatio = (double) pitchSize.width / pitchSize.height;
-		double referenceRails = 2.0 * sidebar.width;
-		double reservedRails = 2 * manualRailReservation(viewportScale);
+		double referenceRails = manualReferenceRails();
+		double reservedRails = 2 * sidebar.width * current.runtimeGuiScale();
 
 		double maximumPitchHeight = manualPitchHeightLimit(current.layoutBounds().height, current.runtimeGuiScale());
 
@@ -180,13 +174,13 @@ final class LandscapeLayout extends LayoutAreas {
 		return layoutHeight - scoreHeight - minimumTextHeight - 2 * PANEL_BORDER;
 	}
 
-	private double manualRailReservation(double viewportScale) {
-		double scale = viewportScale;
+	private double manualReferenceRails() {
+		double width = 2.0 * sidebar.width;
 
-		if (!settings.isPreservePitchSize()) {
-			scale *= settings.getGuiScale();
+		if (settings.isPreservePitchSize()) {
+			width *= settings.getGuiScale();
 		}
 
-		return sidebar.width * scale;
+		return width;
 	}
 }
