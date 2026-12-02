@@ -245,8 +245,11 @@ public class StepSelectBlitzTarget extends AbstractStep {
 			}
 		} else {
 			if (selectedPlayerId.equals(game.getActingPlayer().getPlayerId())) {
-				// rolling for Squig Rage does not prevent changing the target, deselecting the player still ends the activation
-				if (squigRageService.hasActedApartFromRoll(game.getActingPlayer()) && !confirmed) {
+				// after rolling for Squig Rage clicking the player returns to the action selection, as the player stays activated
+				if (declaredActionChange.canChange(game)) {
+					game.setTurnMode(game.getLastTurnMode());
+					declaredActionChange.returnToActionSelection(this);
+				} else if (squigRageService.hasActedApartFromRoll(game.getActingPlayer()) && !confirmed) {
 					UtilServerDialog.showDialog(getGameState(), new DialogConfirmEndActionParameter(game.getActingTeam().getId(), game.getActingPlayer().getPlayerAction()), false);
 				} else {
 					Skill carrySkill = game.getActingPlayer().getPlayer().getSkillWithProperty(NamedProperties.canCarryPartner);

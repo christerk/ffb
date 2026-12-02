@@ -128,14 +128,26 @@ class BlitzTargetAfterSquigRageTest {
 	}
 
 	@Test
-	void clickingThePlayerAfterRollCancelsTheSelectionWithoutConfirmation() {
+	void clickingThePlayerAfterRollReturnsToActionSelection() {
+		Select select = givenWithdrawableBlitz();
+		StepStack stepStack = mock(StepStack.class);
+		when(gameState.getStepStack()).thenReturn(stepStack);
+
 		StepSelectBlitzTarget step = selectBlitzTarget("squig");
 
 		utilServerDialog.verify(() -> UtilServerDialog.showDialog(any(), any(DialogConfirmEndActionParameter.class),
 			anyBoolean()), never());
-		assertTrue(selectedTargetSelectionState().isCanceled());
-		assertEquals(StepAction.GOTO_LABEL, step.getResult().getNextAction());
-		assertEquals(END_LABEL, step.getResult().getNextActionParameter());
+		// the player is not deselected, so they stay activated and may declare a different action
+		verify(fieldModel, never()).setTargetSelectionState(any());
+		assertEquals("squig", actingPlayer.getPlayerId());
+		assertEquals(PlayerAction.SQUIG_RAGE, actingPlayer.getPlayerAction());
+		assertTrue(actingPlayer.isAwaitingActionDeclaration());
+		verify(game).setTurnMode(TurnMode.REGULAR);
+		utilServerDialog.verify(() -> UtilServerDialog.hideDialog(gameState));
+		// a new selection has to wait for the declaration, otherwise the game is stuck
+		verify(stepStack).clear();
+		verify(select).pushSequence(any(Select.SequenceParams.class));
+		assertEquals(StepAction.NEXT_STEP, step.getResult().getNextAction());
 	}
 
 	@Test
@@ -203,6 +215,16 @@ class BlitzTargetAfterSquigRageTest {
 		verify(stepStack).clear();
 		verify(select).pushSequence(any(Select.SequenceParams.class));
 		assertEquals(StepAction.NEXT_STEP, step.getResult().getNextAction());
+	}
+
+	private Select givenWithdrawableBlitz() {
+		GameMechanic mechanic = mock(GameMechanic.class);
+		doReturn(mechanic).when(game).getMechanic(Mechanic.Type.GAME);
+		when(mechanic.isActivationWithoutDeclaredAction(PlayerAction.SQUIG_RAGE)).thenReturn(true);
+		actingPlayer.setOldPlayerState(new PlayerState(PlayerState.STANDING).changeActive(true));
+		when(fieldModel.getPlayerState(squig)).thenReturn(new PlayerState(PlayerState.MOVING).changeActive(true));
+		when(gameState.getPassState()).thenReturn(mock(PassState.class));
+		return givenSelectGenerator();
 	}
 
 	private StepSelectBlitzTarget selectBlitzTarget(String playerId) {
