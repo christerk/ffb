@@ -45,6 +45,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	private final FantasyFootballClient fClient;
 	private IDialog currentDialog;
+	private int backgroundInteractionBlockCount;
 	private final FieldComponent fFieldComponent;
 	private final StatusReport fStatusReport;
 	private final SideBarComponent fSideBarHome;
@@ -82,7 +83,11 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private ClientLayout appliedLayout;
 
 
-	public UserInterface(FantasyFootballClient pClient) {
+	/**
+	 * @param iconCache   an already initialized icon cache
+	 * @param soundEngine an already initialized sound engine
+	 */
+	public UserInterface(FantasyFootballClient pClient, IconCache iconCache, SoundEngine soundEngine) {
 
 		markerService = new MarkerService();
 
@@ -98,12 +103,10 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		coordinateConverter = new CoordinateConverter(pitchViewport);
 		sketchManager = new ClientSketchManager(pClient.getParameters().getCoach(), pitchDimensionProvider, pitchViewport);
 		dugoutDimensionProvider = new DugoutDimensionProvider(layoutSettings);
-		fIconCache = new IconCache(getClient());
-		fIconCache.init();
+		fIconCache = iconCache;
 		fontCache = new FontCache();
-		fSoundEngine = new SoundEngine(getClient());
+		fSoundEngine = soundEngine;
 		UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
-		fSoundEngine.init();
 		fDialogManager = new DialogManager(getClient());
 		styleProvider = new StyleProvider();
 		clickStrategyRegistry = new ClickStrategyRegistry();
@@ -451,6 +454,20 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	public DialogManager getDialogManager() {
 		return fDialogManager;
+	}
+
+	public synchronized void beginBackgroundInteractionBlock() {
+		backgroundInteractionBlockCount++;
+	}
+
+	public synchronized void endBackgroundInteractionBlock() {
+		if (backgroundInteractionBlockCount > 0) {
+			backgroundInteractionBlockCount--;
+		}
+	}
+
+	public synchronized boolean isBackgroundInteractionBlocked() {
+		return backgroundInteractionBlockCount > 0;
 	}
 
 	public MarkerService getMarkerService() {
