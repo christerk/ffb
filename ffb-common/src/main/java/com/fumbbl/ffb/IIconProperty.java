@@ -205,6 +205,7 @@ public interface IIconProperty {
 	String ACTION_PUNT = "action.punt";
 	String ACTION_ILL_CARRY_YOU = "action.illCarryYou";
 	String ACTION_SQUIG_RAGE = "action.squigRage";
+	String ACTION_CHANGE_ACTION = "action.changeAction";
 
 	// Overlays
 	String SKETCH_DELETE = "overlays.trash";

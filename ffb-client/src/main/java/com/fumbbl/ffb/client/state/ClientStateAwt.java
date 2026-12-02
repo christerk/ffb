@@ -463,7 +463,7 @@ public abstract class ClientStateAwt<T extends LogicModule> extends ClientState<
 	protected Map<Integer, List<JMenuItem>> menuItems(ActionContext actionContext) {
 		Map<ClientAction, MenuItemConfig> configs = new HashMap<>(itemConfigs(actionContext));
 		configs.putIfAbsent(ClientAction.CHANGE_ACTION,
-			new MenuItemConfig("Change action", IIconProperty.ACTION_END_MOVE, IPlayerPopupMenuKeys.KEY_CHANGE_ACTION));
+			new MenuItemConfig("Change action", IIconProperty.ACTION_CHANGE_ACTION, IPlayerPopupMenuKeys.KEY_CHANGE_ACTION));
 
 		influencedItemConfigs().entrySet().stream().filter(entry -> actionContext.getInfluences()
 				.contains(entry.getKey())) // filter for influences present in current context
