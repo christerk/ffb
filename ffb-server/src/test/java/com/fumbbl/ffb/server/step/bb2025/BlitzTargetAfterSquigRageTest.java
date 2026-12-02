@@ -32,7 +32,6 @@ import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.skill.bb2025.SquigRage;
 import com.fumbbl.ffb.skill.bb2025.special.ConsummateProfessional;
-import com.fumbbl.ffb.util.UtilActingPlayer;
 import org.eclipse.jetty.websocket.api.Session;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -130,19 +129,25 @@ class BlitzTargetAfterSquigRageTest {
 
 	@Test
 	void clickingThePlayerAfterRollReturnsToActionSelection() {
-		when(gameState.getPassState()).thenReturn(mock(PassState.class));
-		try (MockedStatic<UtilActingPlayer> utilActingPlayer = mockStatic(UtilActingPlayer.class)) {
-			StepSelectBlitzTarget step = selectBlitzTarget("squig");
+		Select select = givenWithdrawableBlitz();
+		StepStack stepStack = mock(StepStack.class);
+		when(gameState.getStepStack()).thenReturn(stepStack);
 
-			utilActingPlayer.verify(() -> UtilActingPlayer.changeActingPlayer(game, "squig", PlayerAction.SQUIG_RAGE, false));
-			utilServerDialog.verify(() -> UtilServerDialog.showDialog(any(), any(DialogConfirmEndActionParameter.class),
-				anyBoolean()), never());
-			// the player is not deselected, so they stay activated and may declare a different action
-			verify(fieldModel, never()).setTargetSelectionState(any());
-			assertTrue(actingPlayer.isAwaitingActionDeclaration());
-			assertEquals(StepAction.GOTO_LABEL, step.getResult().getNextAction());
-			assertEquals(END_LABEL, step.getResult().getNextActionParameter());
-		}
+		StepSelectBlitzTarget step = selectBlitzTarget("squig");
+
+		utilServerDialog.verify(() -> UtilServerDialog.showDialog(any(), any(DialogConfirmEndActionParameter.class),
+			anyBoolean()), never());
+		// the player is not deselected, so they stay activated and may declare a different action
+		verify(fieldModel, never()).setTargetSelectionState(any());
+		assertEquals("squig", actingPlayer.getPlayerId());
+		assertEquals(PlayerAction.SQUIG_RAGE, actingPlayer.getPlayerAction());
+		assertTrue(actingPlayer.isAwaitingActionDeclaration());
+		verify(game).setTurnMode(TurnMode.REGULAR);
+		utilServerDialog.verify(() -> UtilServerDialog.hideDialog(gameState));
+		// a new selection has to wait for the declaration, otherwise the game is stuck
+		verify(stepStack).clear();
+		verify(select).pushSequence(any(Select.SequenceParams.class));
+		assertEquals(StepAction.NEXT_STEP, step.getResult().getNextAction());
 	}
 
 	@Test
@@ -210,6 +215,16 @@ class BlitzTargetAfterSquigRageTest {
 		verify(stepStack).clear();
 		verify(select).pushSequence(any(Select.SequenceParams.class));
 		assertEquals(StepAction.NEXT_STEP, step.getResult().getNextAction());
+	}
+
+	private Select givenWithdrawableBlitz() {
+		GameMechanic mechanic = mock(GameMechanic.class);
+		doReturn(mechanic).when(game).getMechanic(Mechanic.Type.GAME);
+		when(mechanic.isActivationWithoutDeclaredAction(PlayerAction.SQUIG_RAGE)).thenReturn(true);
+		actingPlayer.setOldPlayerState(new PlayerState(PlayerState.STANDING).changeActive(true));
+		when(fieldModel.getPlayerState(squig)).thenReturn(new PlayerState(PlayerState.MOVING).changeActive(true));
+		when(gameState.getPassState()).thenReturn(mock(PassState.class));
+		return givenSelectGenerator();
 	}
 
 	private StepSelectBlitzTarget selectBlitzTarget(String playerId) {

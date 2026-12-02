@@ -247,10 +247,8 @@ public class StepSelectBlitzTarget extends AbstractStep {
 			if (selectedPlayerId.equals(game.getActingPlayer().getPlayerId())) {
 				// after rolling for Squig Rage clicking the player returns to the action selection, as the player stays activated
 				if (declaredActionChange.canChange(game)) {
-					declaredActionChange.withdraw(getGameState());
 					game.setTurnMode(game.getLastTurnMode());
-					UtilServerDialog.hideDialog(getGameState());
-					getResult().setNextAction(StepAction.GOTO_LABEL, gotoLabelOnEnd);
+					declaredActionChange.returnToActionSelection(this);
 				} else if (squigRageService.hasActedApartFromRoll(game.getActingPlayer()) && !confirmed) {
 					UtilServerDialog.showDialog(getGameState(), new DialogConfirmEndActionParameter(game.getActingTeam().getId(), game.getActingPlayer().getPlayerAction()), false);
 				} else {
