@@ -39,6 +39,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	private final FantasyFootballClient fClient;
 	private IDialog currentDialog;
+	private IDialogCloseListener currentDialogCloseListener;
+	private int backgroundInteractionBlockCount;
 	private final FieldComponent fFieldComponent;
 	private final StatusReport fStatusReport;
 	private final SideBarComponent fSideBarHome;
@@ -68,7 +70,11 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
 
 
-	public UserInterface(FantasyFootballClient pClient) {
+	/**
+	 * @param iconCache   an already initialized icon cache
+	 * @param soundEngine an already initialized sound engine
+	 */
+	public UserInterface(FantasyFootballClient pClient, IconCache iconCache, SoundEngine soundEngine) {
 
 		markerService = new MarkerService();
 
@@ -88,12 +94,10 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		coordinateConverter = new CoordinateConverter(uiDimensionProvider, pitchDimensionProvider);
 		sketchManager = new ClientSketchManager(pClient.getParameters().getCoach(), pitchDimensionProvider);
 		dugoutDimensionProvider = new DugoutDimensionProvider(layoutSettings);
-		fIconCache = new IconCache(getClient());
-		fIconCache.init();
+		fIconCache = iconCache;
 		fontCache = new FontCache();
-		fSoundEngine = new SoundEngine(getClient());
+		fSoundEngine = soundEngine;
 		UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
-		fSoundEngine.init();
 		fDialogManager = new DialogManager(getClient());
 		styleProvider = new StyleProvider();
 		clickStrategyRegistry = new ClickStrategyRegistry();
@@ -122,6 +126,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	public void initComponents(boolean callInit) {
+		IDialog dialogToRedisplay = currentDialog;
+		IDialogCloseListener closeListener = currentDialogCloseListener;
 		if (fDesktop != null) {
 			getContentPane().remove(fDesktop);
 		}
@@ -167,6 +173,9 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		}
 		fDialogManager.setShownDialogParameter(null);
 		fDialogManager.updateDialog();
+		if (dialogToRedisplay != null && currentDialog == dialogToRedisplay) {
+			showDialog(dialogToRedisplay, closeListener);
+		}
 	}
 
 	private JPanel landscapeContent() {
@@ -293,6 +302,20 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	public DialogManager getDialogManager() {
 		return fDialogManager;
+	}
+
+	public synchronized void beginBackgroundInteractionBlock() {
+		backgroundInteractionBlockCount++;
+	}
+
+	public synchronized void endBackgroundInteractionBlock() {
+		if (backgroundInteractionBlockCount > 0) {
+			backgroundInteractionBlockCount--;
+		}
+	}
+
+	public synchronized boolean isBackgroundInteractionBlocked() {
+		return backgroundInteractionBlockCount > 0;
 	}
 
 	public MarkerService getMarkerService() {
@@ -435,12 +458,14 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			currentDialog.hideDialog();
 		}
 		currentDialog = dialog;
+		currentDialogCloseListener = listener;
 		currentDialog.showDialog(listener);
 	}
 
 	public void dialogClosed(IDialog pDialog) {
 		pDialog.hideDialog();
 		currentDialog = null;
+		currentDialogCloseListener = null;
 		if (DialogId.LEAVE_GAME == pDialog.getId()) {
 			if (((DialogLeaveGame) pDialog).isChoiceYes()) {
 				System.exit(0);
