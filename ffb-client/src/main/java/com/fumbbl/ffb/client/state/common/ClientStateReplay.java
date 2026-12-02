@@ -30,7 +30,15 @@ import java.util.Map;
 @RulesCollection(RulesCollection.Rules.COMMON)
 public class ClientStateReplay extends ClientStateAwt<ReplayLogicModule> implements IDialogCloseListener, IProgressListener {
 
+	private enum DialogState {
+		NONE,
+		REPLAY_PROGRESS,
+		INIT_PROGRESS,
+		REPLACE_CHOICE
+	}
+
 	private volatile DialogProgressBar fDialogProgress;
+	private DialogState currentDialog = DialogState.NONE;
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
 
 	public ClientStateReplay(FantasyFootballClientAwt pClient) {
@@ -58,10 +66,30 @@ public class ClientStateReplay extends ClientStateAwt<ReplayLogicModule> impleme
 	}
 
 	@Override
+	public void reinitializeLocalState() {
+		super.reinitializeLocalState();
+
+		switch (currentDialog) {
+			case REPLAY_PROGRESS:
+				fDialogProgress.showDialog(this);
+				break;
+
+			case INIT_PROGRESS:
+				fDialogProgress.showDialog(this);
+				break;
+			case REPLACE_CHOICE:
+				new DialogReplayModeChoice(getClient()).showDialog(this);
+			case NONE:
+				break;
+		}
+	}
+
+	@Override
 	public void dialogClosed(IDialog dialog) {
 		if (dialog instanceof DialogReplayModeChoice) {
 			DialogReplayModeChoice replayModeChoice = (DialogReplayModeChoice) dialog;
 			logicModule.replayMode(replayModeChoice.isOnline(), replayModeChoice.getReplayName());
+			currentDialog = DialogState.NONE;
 			dialog.hideDialog();
 		}
 	}
@@ -86,15 +114,21 @@ public class ClientStateReplay extends ClientStateAwt<ReplayLogicModule> impleme
 		fDialogProgress.setMaximum(pMaximum);
 	}
 
-	private void showProgressDialog(String title) {
+	private void showProgressDialog() {
+		showProgressDialog("Receiving Replay", DialogState.REPLAY_PROGRESS);
+	}
+
+	private void showProgressDialog(String title, DialogState dialogState) {
 		uiDispatcher.runOnUiThreadAndWait(() -> {
 			fDialogProgress = new DialogProgressBar(getClient(), title);
+			currentDialog = dialogState;
 			fDialogProgress.showDialog(this);
 		});
 	}
 
 	private void hideProgressDialog() {
 		DialogProgressBar progressBar = fDialogProgress;
+		currentDialog = DialogState.NONE;
 		if (progressBar != null) {
 			progressBar.hideDialog();
 		}
@@ -185,7 +219,7 @@ public class ClientStateReplay extends ClientStateAwt<ReplayLogicModule> impleme
 
 		@Override
 		public void reset() {
-			clientStateReplay.showProgressDialog("Receiving Replay");
+			clientStateReplay.showProgressDialog();
 		}
 
 		@Override
@@ -205,7 +239,7 @@ public class ClientStateReplay extends ClientStateAwt<ReplayLogicModule> impleme
 
 		@Override
 		public void startReplayerInit() {
-			clientStateReplay.showProgressDialog("Initializing Replay");
+			clientStateReplay.showProgressDialog("Initializing Replay", DialogState.INIT_PROGRESS);
 		}
 
 		@Override
@@ -216,6 +250,7 @@ public class ClientStateReplay extends ClientStateAwt<ReplayLogicModule> impleme
 		@Override
 		public void promptForReplayChoice() {
 			clientStateReplay.uiDispatcher.runOnUiThreadAndWait(() -> {
+				clientStateReplay.currentDialog = DialogState.REPLACE_CHOICE;
 				new DialogReplayModeChoice(clientStateReplay.getClient()).showDialog(clientStateReplay);
 			});
 		}
