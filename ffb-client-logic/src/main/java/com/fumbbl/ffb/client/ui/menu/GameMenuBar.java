@@ -137,7 +137,7 @@ public class GameMenuBar extends JMenuBar implements ActionListener, IDialogClos
 		boolean reInit = subMenus.stream().map(FfbMenu::refresh).reduce((a, b) -> a || b).orElse(false);
 
 		if (fClient.getUserInterface() != null && reInit) {
-			fClient.getUserInterface().initComponents(true);
+			fClient.getUserInterface().reinitializeComponents();
 		}
 	}
 
