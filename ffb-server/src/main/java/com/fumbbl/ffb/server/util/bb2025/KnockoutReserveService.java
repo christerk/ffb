@@ -34,18 +34,18 @@ public class KnockoutReserveService {
 	 * @return the knockout reserve inducement of the given set that still has uses left
 	 */
 	public Optional<InducementType> availableInducement(InducementSet inducementSet) {
-		return inducementSet.getInducementMapping().keySet().stream()
-			.filter(type -> type.hasUsage(Usage.KNOCKOUT_RESERVE) && inducementSet.hasUsesLeft(type))
-			.findFirst();
+		return Optional.ofNullable(inducementSet.forUsage(Usage.KNOCKOUT_RESERVE)).filter(inducementSet::hasUsesLeft);
 	}
 
 	/**
-	 * @return true if the injury is a knock out that the apothecary did not treat
+	 * @return true if the injury is a knock out that the apothecary did not treat, a missing apothecary status means no
+	 * apothecary was involved
 	 */
 	public boolean isEligible(InjuryResult injuryResult) {
 		InjuryContext injuryContext = injuryResult.injuryContext();
 		ApothecaryStatus apothecaryStatus = injuryContext.getApothecaryStatus();
-		return injuryContext.isKnockedOut() && ((apothecaryStatus == ApothecaryStatus.NO_APOTHECARY)
+		return injuryContext.isKnockedOut() && ((apothecaryStatus == null)
+			|| (apothecaryStatus == ApothecaryStatus.NO_APOTHECARY)
 			|| (apothecaryStatus == ApothecaryStatus.DO_NOT_USE_APOTHECARY));
 	}
 

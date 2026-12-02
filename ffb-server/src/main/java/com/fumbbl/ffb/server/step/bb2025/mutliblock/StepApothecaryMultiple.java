@@ -403,20 +403,26 @@ public class StepApothecaryMultiple extends AbstractStep {
 	 * injuries. The multi block sequence adds the step for the other team directly before the one for the acting team,
 	 * and steps are only ever pushed on top of the stack, so the step below this one tells which of the two it is.
 	 *
-	 * @return the id of the team this step handles, null if the step is not on the stack
+	 * The step currently executing has been taken from the stack, so it sits directly above the top of the stack.
+	 *
+	 * @return the id of the team this step handles, null if the step is neither executing nor on the stack
 	 */
 	private String legacyTeamId() {
-		Game game = getGameState().getGame();
 		IStep[] steps = getGameState().getStepStack().toArray();
-		for (int index = 0; index < steps.length; index++) {
+		int position = (getGameState().getCurrentStep() == this) ? -1 : -2;
+		for (int index = 0; (position == -2) && (index < steps.length); index++) {
 			if (steps[index] == this) {
-				boolean followedByActingTeamStep = (index + 1 < steps.length)
-					&& (steps[index + 1].getId() == StepId.APOTHECARY_MULTIPLE);
-				Team actingTeam = game.getActingTeam();
-				return followedByActingTeamStep ? game.getOtherTeam(actingTeam).getId() : actingTeam.getId();
+				position = index;
 			}
 		}
-		return null;
+		if (position == -2) {
+			return null;
+		}
+		boolean followedByActingTeamStep = (position + 1 < steps.length)
+			&& (steps[position + 1].getId() == StepId.APOTHECARY_MULTIPLE);
+		Game game = getGameState().getGame();
+		Team actingTeam = game.getActingTeam();
+		return followedByActingTeamStep ? game.getOtherTeam(actingTeam).getId() : actingTeam.getId();
 	}
 
 	private void executeStep() {
