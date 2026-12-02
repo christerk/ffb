@@ -32,6 +32,7 @@ import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.skill.bb2025.SquigRage;
 import com.fumbbl.ffb.skill.bb2025.special.ConsummateProfessional;
+import com.fumbbl.ffb.util.UtilActingPlayer;
 import org.eclipse.jetty.websocket.api.Session;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -128,14 +129,20 @@ class BlitzTargetAfterSquigRageTest {
 	}
 
 	@Test
-	void clickingThePlayerAfterRollCancelsTheSelectionWithoutConfirmation() {
-		StepSelectBlitzTarget step = selectBlitzTarget("squig");
+	void clickingThePlayerAfterRollReturnsToActionSelection() {
+		when(gameState.getPassState()).thenReturn(mock(PassState.class));
+		try (MockedStatic<UtilActingPlayer> utilActingPlayer = mockStatic(UtilActingPlayer.class)) {
+			StepSelectBlitzTarget step = selectBlitzTarget("squig");
 
-		utilServerDialog.verify(() -> UtilServerDialog.showDialog(any(), any(DialogConfirmEndActionParameter.class),
-			anyBoolean()), never());
-		assertTrue(selectedTargetSelectionState().isCanceled());
-		assertEquals(StepAction.GOTO_LABEL, step.getResult().getNextAction());
-		assertEquals(END_LABEL, step.getResult().getNextActionParameter());
+			utilActingPlayer.verify(() -> UtilActingPlayer.changeActingPlayer(game, "squig", PlayerAction.SQUIG_RAGE, false));
+			utilServerDialog.verify(() -> UtilServerDialog.showDialog(any(), any(DialogConfirmEndActionParameter.class),
+				anyBoolean()), never());
+			// the player is not deselected, so they stay activated and may declare a different action
+			verify(fieldModel, never()).setTargetSelectionState(any());
+			assertTrue(actingPlayer.isAwaitingActionDeclaration());
+			assertEquals(StepAction.GOTO_LABEL, step.getResult().getNextAction());
+			assertEquals(END_LABEL, step.getResult().getNextActionParameter());
+		}
 	}
 
 	@Test
