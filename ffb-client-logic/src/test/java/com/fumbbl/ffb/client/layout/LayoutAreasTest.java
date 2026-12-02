@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class ClientLayoutCalculatorTest {
+class LayoutAreasTest {
 
 	@Test
 	void measuresLandscapeFromTheGameAreaAndBottomInfoArea() {
@@ -105,8 +105,9 @@ class ClientLayoutCalculatorTest {
 	void narrowSquareViewportFitsTheSidebarSectionsWithinThePitchHeight() {
 		ClientLayout layout = ClientLayout.SQUARE;
 		LayoutSettings settings = new LayoutSettings(layout, 1.0);
+		LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
 		Dimension viewport = new Dimension(786, 900);
-		ClientLayoutResult result = new ClientLayoutCalculator().calculate(settings, viewport);
+		ClientLayoutResult result = layoutAreas.calculate(viewport);
 		double guiScale = result.runtimeGuiScale();
 		int sidebarContentsHeight = 0;
 		for (Component section : new Component[] { Component.BOX, Component.BUTTON_BOX,
@@ -138,16 +139,16 @@ class ClientLayoutCalculatorTest {
 
 	@Test
 	void enlargingTheViewportGrowsBothGuiAndPitchAcrossAllLayouts() {
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		for (ClientLayout layout : ClientLayout.values()) {
 			LayoutSettings settings = new LayoutSettings(layout, 0.75);
-			Dimension defaults = calculator.defaultContentSize(settings);
-			ClientLayoutResult initial = calculator.calculate(settings, defaults);
+			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
+			Dimension defaults = layoutAreas.defaultContentSize();
+			ClientLayoutResult initial = layoutAreas.calculate(defaults);
 			for (Dimension size : new Dimension[] {
 					new Dimension(defaults.width + 320, defaults.height),
 					new Dimension(defaults.width, defaults.height + 270)
 			}) {
-				ClientLayoutResult resized = calculator.calculate(settings, size);
+				ClientLayoutResult resized = layoutAreas.calculate(size);
 				assertValidLayout(layout, size, resized);
 				assertEquals(initial.homeReserveBoxBounds().getSize(), resized.homeReserveBoxBounds().getSize());
 				assertEquals(initial.scoreBarBounds().height, resized.scoreBarBounds().height);
@@ -158,7 +159,7 @@ class ClientLayoutCalculatorTest {
 				assertTrue(resized.pitchScale() >= initial.pitchScale());
 			}
 			Dimension larger = new Dimension(2 * defaults.width, 2 * defaults.height);
-			ClientLayoutResult enlarged = calculator.calculate(settings, larger);
+			ClientLayoutResult enlarged = layoutAreas.calculate(larger);
 			assertValidLayout(layout, larger, enlarged);
 			assertEquals(1.5, enlarged.runtimeGuiScale());
 			assertTrue(enlarged.homeReserveBoxBounds().width > initial.homeReserveBoxBounds().width);
@@ -167,7 +168,7 @@ class ClientLayoutCalculatorTest {
 			assertEquals(0.75, settings.getGuiScale());
 
 			Dimension wider = new Dimension(larger.width + 350, larger.height);
-			ClientLayoutResult wideResult = calculator.calculate(settings, wider);
+			ClientLayoutResult wideResult = layoutAreas.calculate(wider);
 			assertValidLayout(layout, wider, wideResult);
 			assertEquals(enlarged.runtimeGuiScale(), wideResult.runtimeGuiScale());
 			assertTrue(wideResult.pitchScale() >= enlarged.pitchScale());
@@ -176,28 +177,28 @@ class ClientLayoutCalculatorTest {
 
 	@Test
 	void guiScaleChangesUsingTheSameViewport() {
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		for (ClientLayout layout : ClientLayout.values()) {
 			LayoutSettings settings = new LayoutSettings(layout, 1.0);
-			Dimension size = calculator.defaultContentSize(settings);
-			ClientLayoutResult largeGui = calculator.calculate(settings, size);
+			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
+			Dimension size = layoutAreas.defaultContentSize();
+			ClientLayoutResult largeGui = layoutAreas.calculate(size);
 			settings.setGuiScale(0.5);
-			ClientLayoutResult smallGui = calculator.calculate(settings, size);
+			ClientLayoutResult smallGui = layoutAreas.calculate(size);
 			assertValidLayout(layout, size, smallGui);
 			assertTrue(smallGui.homeSidebarBounds().width < largeGui.homeSidebarBounds().width);
 			assertTrue(smallGui.pitchScale() >= largeGui.pitchScale(), layout.toString());
-			assertEquals(size, calculator.defaultContentSize(settings));
+			assertEquals(size, layoutAreas.defaultContentSize());
 		}
 	}
 
 	@Test
 	void pitchFitsSmallViewportsWithoutAFloorOrASeparateGuiCap() {
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		for (ClientLayout layout : ClientLayout.values()) {
 			LayoutSettings settings = new LayoutSettings(layout, 1.0);
-			Dimension defaults = calculator.defaultContentSize(settings);
+			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
+			Dimension defaults = layoutAreas.defaultContentSize();
 			Dimension small = new Dimension(defaults.width / 3, defaults.height / 3);
-			ClientLayoutResult result = calculator.calculate(settings, small);
+			ClientLayoutResult result = layoutAreas.calculate(small);
 			assertValidLayout(layout, small, result);
 			assertEquals(Math.min((double) small.width / defaults.width, (double) small.height / defaults.height),
 					result.runtimeGuiScale());
@@ -208,14 +209,14 @@ class ClientLayoutCalculatorTest {
 
 	@Test
 	void landscapeAndWideCenterTheRailsWithThePitchWhenTheBottomPanelsFitBetweenThem() {
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		for (ClientLayout layout : new ClientLayout[] { ClientLayout.LANDSCAPE, ClientLayout.WIDE }) {
 			LayoutSettings settings = new LayoutSettings(layout, 0.75);
-			Dimension defaults = calculator.defaultContentSize(settings);
+			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
+			Dimension defaults = layoutAreas.defaultContentSize();
 			Dimension initialSize = new Dimension(defaults.width + 500, defaults.height);
 			Dimension size = new Dimension(initialSize.width + 500, initialSize.height);
-			ClientLayoutResult initial = calculator.calculate(settings, initialSize);
-			ClientLayoutResult result = calculator.calculate(settings, size);
+			ClientLayoutResult initial = layoutAreas.calculate(initialSize);
+			ClientLayoutResult result = layoutAreas.calculate(size);
 			assertValidLayout(layout, size, result);
 			Rectangle home = result.homeSidebarBounds();
 			Rectangle away = result.awaySidebarBounds();
@@ -239,13 +240,13 @@ class ClientLayoutCalculatorTest {
 
 	@Test
 	void portraitAndSquareKeepTheRailsAgainstThePitchWhenTheViewportIsWide() {
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		for (ClientLayout layout : new ClientLayout[] { ClientLayout.PORTRAIT, ClientLayout.SQUARE }) {
 			LayoutSettings settings = new LayoutSettings(layout, 0.8);
+			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
 			settings.setFlexibleSquareResize(false);
-			Dimension defaults = calculator.defaultContentSize(settings);
+			Dimension defaults = layoutAreas.defaultContentSize();
 			Dimension size = new Dimension(defaults.width + 500, defaults.height);
-			ClientLayoutResult result = calculator.calculate(settings, size);
+			ClientLayoutResult result = layoutAreas.calculate(size);
 			assertValidLayout(layout, size, result);
 			assertTrue(result.homeSidebarBounds().x > 0);
 			if (layout == ClientLayout.PORTRAIT) {
@@ -257,9 +258,9 @@ class ClientLayoutCalculatorTest {
 
 	@Test
 	void inputAndSetupDragFollowRenderedPitchThroughGuiAndViewportChanges() {
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		for (ClientLayout layout : ClientLayout.values()) {
 			LayoutSettings settings = new LayoutSettings(layout, 1.0);
+			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
 			UiDimensionProvider dimensions = new UiDimensionProvider(settings);
 			PitchViewport viewport = new PitchViewport(settings);
 			ReserveBoxViewport reserves = new ReserveBoxViewport(dimensions);
@@ -268,11 +269,11 @@ class ClientLayoutCalculatorTest {
 			JPanel field = new JPanel();
 			ClientLayoutPanel panel = new ClientLayoutPanel(field, new JPanel(), new JPanel(),
 					new JPanel(), new JPanel(), new JPanel(), new JPanel());
-			Dimension defaults = calculator.defaultContentSize(settings);
+			Dimension defaults = layoutAreas.defaultContentSize();
 			for (Dimension size : new Dimension[] { defaults, new Dimension(defaults.width + 253, defaults.height + 166) }) {
 				for (double guiScale : new double[] { 1.0, 0.65 }) {
 					settings.setGuiScale(guiScale);
-					ClientLayoutResult result = calculator.calculate(settings, size);
+					ClientLayoutResult result = layoutAreas.calculate(size);
 					dimensions.setRuntimeGuiScale(result.runtimeGuiScale());
 					reserves.setViewportBounds(result.homeReserveBoxBounds());
 					viewport.setRuntimePitchScale(result.pitchScale());
@@ -384,28 +385,29 @@ class ClientLayoutCalculatorTest {
 	}
 
 	private Dimension naturalSize(ClientLayout layout) {
-		return new ClientLayoutCalculator().defaultContentSize(new LayoutSettings(layout, 1.0));
+		return LayoutAreas.forSettings(new LayoutSettings(layout, 1.0)).defaultContentSize();
 	}
 
 	private ClientLayoutResult layout(ClientLayout layout) {
-		return new ClientLayoutCalculator().calculate(new LayoutSettings(layout, 1.0), naturalSize(layout));
+		LayoutAreas layoutAreas = LayoutAreas.forSettings(new LayoutSettings(layout, 1.0));
+		return layoutAreas.calculate(layoutAreas.defaultContentSize());
 	}
 
 	@Test
 	void landscapeSupportsBothManualPitchFittingPolicies() {
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
+		LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
 
 		settings.setDividerScale(1.1);
 
-		Dimension viewport = calculator.defaultContentSize(settings);
+		Dimension viewport = layoutAreas.defaultContentSize();
 
-		ClientLayoutResult original = calculator.calculate(settings, viewport);
+		ClientLayoutResult original = layoutAreas.calculate(viewport);
 
 		settings.setGuiScale(0.75);
 		settings.setPreservePitchSize(true);
 
-		ClientLayoutResult preserved = calculator.calculate(settings, viewport);
+		ClientLayoutResult preserved = layoutAreas.calculate(viewport);
 
 		assertEquals(original.layoutBounds(), preserved.layoutBounds());
 		assertEquals(original.fieldBounds(), preserved.fieldBounds());
@@ -414,7 +416,7 @@ class ClientLayoutCalculatorTest {
 
 		settings.setPreservePitchSize(false);
 
-		ClientLayoutResult expanded = calculator.calculate(settings, viewport);
+		ClientLayoutResult expanded = layoutAreas.calculate(viewport);
 
 		assertEquals(original.layoutBounds(), expanded.layoutBounds());
 		assertTrue(expanded.fieldBounds().height > preserved.fieldBounds().height);
@@ -422,7 +424,7 @@ class ClientLayoutCalculatorTest {
 
 		settings.setGuiScale(1.0);
 
-		ClientLayoutResult restored = calculator.calculate(settings, viewport);
+		ClientLayoutResult restored = layoutAreas.calculate(viewport);
 
 		assertEquals(original.fieldBounds(), restored.fieldBounds());
 		assertEquals(original.layoutBounds(), restored.layoutBounds());
@@ -430,25 +432,25 @@ class ClientLayoutCalculatorTest {
 
 	@Test
 	void landscapeDividerDragPreservesViewportScale() {
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 
 		for (boolean preservePitchSize : new boolean[] { true, false }) {
 			LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 0.75);
+			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
 
 			settings.setPreservePitchSize(preservePitchSize);
 
-			Dimension reference = calculator.defaultContentSize(settings);
+			Dimension reference = layoutAreas.defaultContentSize();
 
 			Dimension viewport = new Dimension(
 					reference.width * 3 / 4,
 					reference.height);
 
-			ClientLayoutResult original = calculator.calculate(settings, viewport);
+			ClientLayoutResult original = layoutAreas.calculate(viewport);
 
 			int delta = 30;
 
-			ClientLayoutCalculator.DividerAdjustment adjustment = calculator.dividerAdjustment(
-					settings, original,
+			LayoutAreas.DividerAdjustment adjustment = layoutAreas.dividerAdjustment(
+					original,
 					original.fieldBounds().height + delta,
 					viewport.width + 300);
 
@@ -459,8 +461,8 @@ class ClientLayoutCalculatorTest {
 			Dimension resizedViewport = new Dimension(
 					adjustment.viewportWidth(), viewport.height);
 
-			ClientLayoutResult adjusted = calculator.calculate(
-					settings, resizedViewport);
+			ClientLayoutResult adjusted = layoutAreas.calculate(
+					resizedViewport);
 
 			assertEquals(original.viewportScale(),
 					adjusted.viewportScale(), 0.001);
@@ -481,16 +483,16 @@ class ClientLayoutCalculatorTest {
 
 	@Test
 	void landscapeDividerDragRespectsMaximumViewportWidth() {
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
+		LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
 
-		Dimension viewport = calculator.defaultContentSize(settings);
-		ClientLayoutResult original = calculator.calculate(settings, viewport);
+		Dimension viewport = layoutAreas.defaultContentSize();
+		ClientLayoutResult original = layoutAreas.calculate(viewport);
 
 		int maximumWidth = viewport.width + 25;
 
-		ClientLayoutCalculator.DividerAdjustment adjustment = calculator.dividerAdjustment(
-				settings, original,
+		LayoutAreas.DividerAdjustment adjustment = layoutAreas.dividerAdjustment(
+				original,
 				original.fieldBounds().height + 100,
 				maximumWidth);
 
@@ -502,8 +504,8 @@ class ClientLayoutCalculatorTest {
 		Dimension resizedViewport = new Dimension(
 				adjustment.viewportWidth(), viewport.height);
 
-		ClientLayoutResult adjusted = calculator.calculate(
-				settings, resizedViewport);
+		ClientLayoutResult adjusted = layoutAreas.calculate(
+				resizedViewport);
 
 		assertEquals(original.viewportScale(),
 				adjusted.viewportScale(), 0.001);
@@ -520,16 +522,16 @@ class ClientLayoutCalculatorTest {
 
 	@Test
 	void portraitSupportsBothResizePolicies() {
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		LayoutSettings settings = new LayoutSettings(ClientLayout.PORTRAIT, 0.75);
+		LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
 
 		Dimension viewport = new Dimension(1000, 1400);
 
 		settings.setFlexiblePortraitResize(true);
-		ClientLayoutResult flexible = calculator.calculate(settings, viewport);
+		ClientLayoutResult flexible = layoutAreas.calculate(viewport);
 
 		settings.setFlexiblePortraitResize(false);
-		ClientLayoutResult proportional = calculator.calculate(settings, viewport);
+		ClientLayoutResult proportional = layoutAreas.calculate(viewport);
 
 		assertEquals(new Rectangle(viewport), flexible.layoutBounds());
 		assertEquals(flexible.viewportScale(), proportional.viewportScale());
@@ -543,17 +545,17 @@ class ClientLayoutCalculatorTest {
 
 	@Test
 	void squareSupportsBothResizePolicies() {
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		LayoutSettings settings = new LayoutSettings(ClientLayout.SQUARE, 1.0);
+		LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
 
-		Dimension reference = calculator.defaultContentSize(settings);
+		Dimension reference = layoutAreas.defaultContentSize();
 		Dimension viewport = new Dimension(reference.width + 500, reference.height);
 
 		settings.setFlexibleSquareResize(false);
-		ClientLayoutResult proportional = calculator.calculate(settings, viewport);
+		ClientLayoutResult proportional = layoutAreas.calculate(viewport);
 
 		settings.setFlexibleSquareResize(true);
-		ClientLayoutResult flexible = calculator.calculate(settings, viewport);
+		ClientLayoutResult flexible = layoutAreas.calculate(viewport);
 
 		assertEquals(new Rectangle(viewport), flexible.layoutBounds());
 

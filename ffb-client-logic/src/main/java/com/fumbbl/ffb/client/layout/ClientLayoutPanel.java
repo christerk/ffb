@@ -10,7 +10,7 @@ import java.awt.Rectangle;
  * Swing panel that applies calculated client layout bounds.
  *
  * This panel uses absolute positioning because component bounds come from
- * ClientLayoutCalculator rather than Swing layout managers.
+ * LayoutAreas rather than Swing layout managers.
  */
 
 public class ClientLayoutPanel extends JPanel {
@@ -22,7 +22,6 @@ public class ClientLayoutPanel extends JPanel {
 	private final Component log;
 	private final Component chat;
 	private final Component logDivider;
-
 
 	public ClientLayoutPanel(Component fieldComponent, Component homeSidebar, Component awaySidebar,
 			Component scoreBar, Component log, Component chat, Component logDivider) {

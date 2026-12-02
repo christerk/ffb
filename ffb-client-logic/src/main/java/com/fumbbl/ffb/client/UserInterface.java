@@ -8,7 +8,7 @@ import com.fumbbl.ffb.client.dialog.DialogLeaveGame;
 import com.fumbbl.ffb.client.dialog.DialogManager;
 import com.fumbbl.ffb.client.dialog.IDialog;
 import com.fumbbl.ffb.client.dialog.IDialogCloseListener;
-import com.fumbbl.ffb.client.layout.ClientLayoutCalculator;
+import com.fumbbl.ffb.client.layout.LayoutAreas;
 import com.fumbbl.ffb.client.layout.ClientLayoutPanel;
 import com.fumbbl.ffb.client.layout.ClientLayoutResult;
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
@@ -74,7 +74,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final PitchViewport pitchViewport;
 	private final ReserveBoxViewport reserveBoxViewport;
 	private final SetupDragHitTester setupDragHitTester;
-	private final ClientLayoutCalculator layoutCalculator;
 	private final ClientLayoutPanel layoutPanel;
 	private final Timer resizeRelayoutTimer;
 	private final Timer menuResizeTimer;
@@ -113,7 +112,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fPlayerIconFactory = new PlayerIconFactory();
 		fStatusReport = new StatusReport(getClient());
 		fMouseEntropySource = new MouseEntropySource(this);
-		layoutCalculator = new ClientLayoutCalculator();
 		resizeRelayoutTimer = new Timer(100, e -> {
 			applyClientLayout(false);
 			persistWindowSize();
@@ -157,7 +155,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fClient.getActionKeyBindings().addWindowBindings(fDesktop, this);
 		fDesktop.add(layoutPanel, -1);
 		getContentPane().add(fDesktop, BorderLayout.CENTER);
-		fDesktop.setPreferredSize(layoutCalculator.defaultContentSize(layoutSettings));
+		fDesktop.setPreferredSize(LayoutAreas.forSettings(layoutSettings).defaultContentSize());
 		pack();
 		Dimension saved = windowSizing.restore(fClient.getProperty(CommonProperty.SETTING_WINDOW_SIZE), getSize());
 		setWindowSize(saved);
@@ -175,7 +173,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	public void reinitializeComponents() {
 		if (appliedLayout != layoutSettings.getLayout()) {
-			Dimension minimum = windowSizeFor(layoutCalculator.minimumContentSize(layoutSettings));
+			Dimension minimum = windowSizeFor(LayoutAreas.forSettings(layoutSettings).minimumContentSize());
 			if ((getWidth() < minimum.width || getHeight() < minimum.height)
 				&& getExtendedState() == JFrame.NORMAL) {
 				setWindowSize(getSize());
@@ -220,7 +218,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	private void applyClientLayout(boolean rebuildComponents) {
 		double previousGuiScale = uiDimensionProvider.effectiveScale();
-		ClientLayoutResult layoutResult = layoutCalculator.calculate(layoutSettings, availableClientContentSize());
+		ClientLayoutResult layoutResult = LayoutAreas.forSettings(layoutSettings).calculate(availableClientContentSize());
 		configureViewports(layoutResult);
 		if (rebuildComponents || previousGuiScale != uiDimensionProvider.effectiveScale()) {
 			UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
@@ -256,7 +254,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		if (fDesktop.getWidth() > 0 && fDesktop.getHeight() > 0) {
 			return fDesktop.getSize();
 		}
-		return layoutCalculator.defaultContentSize(layoutSettings);
+		return LayoutAreas.forSettings(layoutSettings).defaultContentSize();
 	}
 
 	public void previewGuiScale(double guiScale) {
@@ -283,13 +281,13 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			maximumViewportWidth = screen.width - (getWidth() - content.width);
 		}
 
-		ClientLayoutResult current = layoutCalculator.calculate(layoutSettings, content);
+		LayoutAreas layout = LayoutAreas.forSettings(layoutSettings);
+		ClientLayoutResult current = layout.calculate(content);
 
-		int targetPitchHeight = dividerScreenY - layoutPanel.getLocationOnScreen().y
-				- current.fieldBounds().y;
+		int targetPitchHeight = dividerScreenY - layoutPanel.getLocationOnScreen().y - current.fieldBounds().y;
 
-		ClientLayoutCalculator.DividerAdjustment adjustment = layoutCalculator.dividerAdjustment(
-				layoutSettings, current, targetPitchHeight, maximumViewportWidth);
+		LayoutAreas.DividerAdjustment adjustment = layout.dividerAdjustment(current, targetPitchHeight,
+				maximumViewportWidth);
 
 		if (adjustment == null) {
 			return;
@@ -320,7 +318,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		if (size.width <= 0 || size.height <= 0) {
 			return;
 		}
-		double scale = layoutCalculator.guiScale(layoutSettings, size);
+		double scale = LayoutAreas.forSettings(layoutSettings).guiScale(size);
 		if (scale == menuDimensionProvider.effectiveScale()) {
 			return;
 		}
@@ -340,7 +338,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	void resetWindowSize() {
-		resizeWindow(windowSizeFor(layoutCalculator.defaultContentSize(layoutSettings)));
+		resizeWindow(windowSizeFor(LayoutAreas.forSettings(layoutSettings).defaultContentSize()));
 	}
 
 	private void resizeWindow(Dimension desired) {
@@ -363,14 +361,14 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	private void updateMinimumWindowSize() {
 		Dimension screen = usableScreen().getSize();
-		Dimension minimum = windowSizeFor(layoutCalculator.minimumContentSize(layoutSettings));
+		Dimension minimum = windowSizeFor(LayoutAreas.forSettings(layoutSettings).minimumContentSize());
 		setMinimumSize(new Dimension(Math.min(getWidth(), Math.min(minimum.width, screen.width)),
 			Math.min(getHeight(), Math.min(minimum.height, screen.height))));
 	}
 
 	private void setWindowSize(Dimension desired) {
 		Rectangle screen = usableScreen();
-		Dimension minimum = windowSizeFor(layoutCalculator.minimumContentSize(layoutSettings));
+		Dimension minimum = windowSizeFor(LayoutAreas.forSettings(layoutSettings).minimumContentSize());
 
 		Dimension size = windowSizing.constrain(desired, minimum, screen.getSize());
 

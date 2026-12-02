@@ -2,7 +2,6 @@ package com.fumbbl.ffb.client.util;
 
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.client.ClientLayout;
-import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchViewport;
@@ -10,8 +9,8 @@ import com.fumbbl.ffb.client.ReserveBoxViewport;
 import com.fumbbl.ffb.client.SetupDragHitTester;
 import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.UserInterface;
-import com.fumbbl.ffb.client.layout.ClientLayoutCalculator;
 import com.fumbbl.ffb.client.layout.ClientLayoutResult;
+import com.fumbbl.ffb.client.layout.LayoutAreas;
 import com.fumbbl.ffb.client.ui.BoxComponent;
 import com.fumbbl.ffb.client.ui.SideBarComponent;
 import org.junit.jupiter.api.Test;
@@ -65,18 +64,25 @@ class UtilClientPlayerDragTest {
 
 	@Test
 	void fieldModeCrossesFromFieldToBoxForNegativeX() {
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 2), getFieldCoordinate(ClientLayout.LANDSCAPE, -1, 0, false));
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 0), getFieldCoordinate(ClientLayout.LANDSCAPE, -145, 0, false));
+		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 2),
+				getFieldCoordinate(ClientLayout.LANDSCAPE, -1, 0, false));
+		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 0),
+				getFieldCoordinate(ClientLayout.LANDSCAPE, -145, 0, false));
 		assertNull(getFieldCoordinate(ClientLayout.LANDSCAPE, -146, 0, false));
 	}
 
 	@Test
 	void boxModeMapsBoxPixelsToReserveCoordinates() {
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 0), getFieldCoordinate(ClientLayout.LANDSCAPE, 0, 0, true));
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 1), getFieldCoordinate(ClientLayout.LANDSCAPE, 48, 0, true));
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 2), getFieldCoordinate(ClientLayout.LANDSCAPE, 96, 0, true));
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 2), getFieldCoordinate(ClientLayout.LANDSCAPE, 144, 0, true));
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 3), getFieldCoordinate(ClientLayout.LANDSCAPE, 0, 48, true));
+		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 0),
+				getFieldCoordinate(ClientLayout.LANDSCAPE, 0, 0, true));
+		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 1),
+				getFieldCoordinate(ClientLayout.LANDSCAPE, 48, 0, true));
+		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 2),
+				getFieldCoordinate(ClientLayout.LANDSCAPE, 96, 0, true));
+		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 2),
+				getFieldCoordinate(ClientLayout.LANDSCAPE, 144, 0, true));
+		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 3),
+				getFieldCoordinate(ClientLayout.LANDSCAPE, 0, 48, true));
 	}
 
 	private FieldCoordinate getFieldCoordinate(ClientLayout layout, int x, int y, boolean boxMode) {
@@ -88,7 +94,8 @@ class UtilClientPlayerDragTest {
 		UiDimensionProvider uiDimensionProvider = new UiDimensionProvider(layoutSettings);
 		PitchViewport pitchViewport = new PitchViewport(layoutSettings);
 
-		ClientLayoutResult layoutResult = new ClientLayoutCalculator().calculate(layoutSettings, defaultLayoutSize(layout));
+		ClientLayoutResult layoutResult = LayoutAreas.forSettings(layoutSettings)
+				.calculate(defaultLayoutSize(layout));
 
 		pitchViewport.setRuntimePitchScale(layoutResult.pitchScale());
 		pitchViewport.setViewportBounds(layoutResult.fieldBounds());
@@ -97,8 +104,7 @@ class UtilClientPlayerDragTest {
 		reserveBoxViewport.setViewportBounds(layoutResult.homeReserveBoxBounds());
 
 		SetupDragHitTester setupDragHitTester = new SetupDragHitTester(
-			pitchViewport, reserveBoxViewport
-		);
+				pitchViewport, reserveBoxViewport);
 
 		FantasyFootballClient client = mock(FantasyFootballClient.class);
 		UserInterface userInterface = mock(UserInterface.class);
@@ -110,19 +116,21 @@ class UtilClientPlayerDragTest {
 		given(userInterface.getSideBarHome()).willReturn(sideBarHome);
 		given(sideBarHome.getBoxComponent()).willReturn(boxComponent);
 		given(boxComponent.getMaxTitleOffset()).willReturn(boxTitleOffset);
-		given(userInterface.toClientContentPoint(any(java.awt.Component.class), any(Point.class))).willAnswer(invocation -> {
-			java.awt.Component source = invocation.getArgument(0);
-			Point point = invocation.getArgument(1);
+		given(userInterface.toClientContentPoint(any(java.awt.Component.class), any(Point.class)))
+				.willAnswer(invocation -> {
+					java.awt.Component source = invocation.getArgument(0);
+					Point point = invocation.getArgument(1);
 
-			if (source == fieldSource) {
-				return new Point(layoutResult.fieldBounds().x + point.x, layoutResult.fieldBounds().y + point.y);
-			}
-			if (source == boxSource) {
-				return new Point(layoutResult.homeReserveBoxBounds().x + point.x, layoutResult.homeReserveBoxBounds().y + point.y);
-			}
+					if (source == fieldSource) {
+						return new Point(layoutResult.fieldBounds().x + point.x, layoutResult.fieldBounds().y + point.y);
+					}
+					if (source == boxSource) {
+						return new Point(layoutResult.homeReserveBoxBounds().x + point.x,
+								layoutResult.homeReserveBoxBounds().y + point.y);
+					}
 
-			return new Point(point);
-		});
+					return new Point(point);
+				});
 
 		return client;
 	}

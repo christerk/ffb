@@ -1,270 +1,171 @@
 package com.fumbbl.ffb.client.layout;
 
+import com.fumbbl.ffb.client.ClientLayout;
+import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.LayoutSettings;
 
 import java.awt.Dimension;
 import java.awt.Rectangle;
 
 /**
- * Arranges the final pitch, sidebar, and information bounds for each layout.
+ * Base class for client layout calculations.
+ *
+ * Handles common viewport scaling, GUI scaling, pitch fitting and content
+ * sizing.
+ * Each layout implementation defines its own reference dimensions,
+ * component arrangement and resizing constraints.
  */
-final class LayoutAreas {
 
-	private static final int LOG_CHAT_GAP = 2;
-	private static final int PANEL_BORDER = 1;
-	private static final int LOG_DIVIDER_WIDTH = 40;
-	private static final int LOG_DIVIDER_HEIGHT = 5;
-	private static final double MIN_LOG_HEIGHT_SCALE = 0.25;
+public abstract class LayoutAreas {
 
-	final Rectangle pitch;
-	final double pitchScale;
-	final Rectangle homeRail;
-	final Rectangle awayRail;
-	final Rectangle score;
-	final Rectangle log;
-	final Rectangle chat;
-	final Rectangle logDivider;
+	protected static final int PANEL_BORDER = 1;
+	protected static final int LOG_CHAT_GAP = 2;
 
-	private LayoutAreas(Rectangle pitch, double pitchScale, Rectangle homeRail,
-			Rectangle awayRail, Rectangle score, Rectangle log, Rectangle chat,
-			Rectangle logDivider) {
+	private static final double MINIMUM_VIEWPORT_FRACTION = 0.5;
 
-		this.pitch = pitch;
-		this.pitchScale = pitchScale;
-		this.homeRail = homeRail;
-		this.awayRail = awayRail;
-		this.score = score;
-		this.log = log;
-		this.chat = chat;
-		this.logDivider = logDivider;
+	protected final LayoutSettings settings;
+
+	protected final Dimension sidebar;
+	protected final Dimension pitchSize;
+	protected final Dimension score;
+	protected final Dimension log;
+	protected final Dimension chat;
+
+	protected LayoutAreas(LayoutSettings settings) {
+		this.settings = settings;
+
+		ClientLayout layout = settings.getLayout();
+
+		sidebar = Component.SIDEBAR.dimension(layout);
+		pitchSize = Component.FIELD.dimension(layout);
+		score = Component.SCORE_BOARD.dimension(layout);
+		log = Component.LOG.dimension(layout);
+		chat = Component.CHAT.dimension(layout);
 	}
 
-	static LayoutAreas arrange(LayoutSettings settings, Rectangle layoutBounds, double allocatedWidth, Dimension sidebar,
-			Dimension pitch, Dimension score, Dimension log, Dimension chat, double guiScale, double viewportScale) {
-
+	public static LayoutAreas forSettings(LayoutSettings settings) {
 		switch (settings.getLayout()) {
 			case LANDSCAPE:
 			case WIDE:
-				return landscape(settings, layoutBounds, allocatedWidth, sidebar, pitch, score, log, chat, guiScale,
-						viewportScale);
+				return new LandscapeLayout(settings);
 
 			case PORTRAIT:
-				return portrait(layoutBounds, sidebar, pitch, score, log, chat, guiScale);
+				return new PortraitLayout(settings);
 
 			case SQUARE:
-				return square(layoutBounds, sidebar, pitch, score, log, chat, guiScale);
+				return new SquareLayout(settings);
 
 			default:
 				throw new IllegalArgumentException("Unsupported client layout: " + settings.getLayout());
 		}
 	}
 
-	private static LayoutAreas landscape(LayoutSettings settings, Rectangle layoutBounds, double allocatedWidth,
-			Dimension sidebar, Dimension pitchSize, Dimension score, Dimension log, Dimension chat, double guiScale,
-			double viewportScale) {
+	public ClientLayoutResult calculate(Dimension availableSize) {
+		ReferenceSize reference = referenceContentSize();
 
-		double railWidth = sidebar.width * guiScale;
-		double scoreHeight = score.height * guiScale;
+		double viewportScale = viewportScale(availableSize, reference);
+		double guiScale = settings.getGuiScale() * viewportScale;
 
-		double availableWidth;
-		double availableHeight;
+		return arrange(availableSize, reference, viewportScale, guiScale);
+	}
 
-		if (settings.getDividerScale() == null) {
-			double textHeight = Math.max(log.height, chat.height) * guiScale;
-			double borderHeight = 2 * PANEL_BORDER * Math.max(1.0, guiScale);
+	protected abstract ReferenceSize referenceContentSize();
 
-			availableWidth = layoutBounds.width - 2 * railWidth;
-			availableHeight = layoutBounds.height - scoreHeight - textHeight - borderHeight;
-		} else {
-			double reservedRailWidth = manualRailReservation(settings, sidebar, viewportScale);
+	protected abstract ClientLayoutResult arrange(Dimension availableSize, ReferenceSize reference, double viewportScale,
+			double guiScale);
 
-			availableWidth = allocatedWidth - 2 * reservedRailWidth;
-			availableHeight = manualPitchHeightLimit(layoutBounds.height, score, log, chat, guiScale);
+	public double guiScale(Dimension availableSize) {
+		return settings.getGuiScale() * viewportScale(availableSize, referenceContentSize());
+	}
+
+	private double viewportScale(Dimension availableSize, ReferenceSize reference) {
+		return Math.min(
+				availableSize.width / reference.width,
+				availableSize.height / reference.height);
+	}
+
+	public Dimension minimumContentSize() {
+		ReferenceSize reference = referenceContentSize();
+
+		return new Dimension(
+				(int) (reference.width * MINIMUM_VIEWPORT_FRACTION),
+				(int) (reference.height * MINIMUM_VIEWPORT_FRACTION));
+	}
+
+	public Dimension defaultContentSize() {
+		ReferenceSize reference = referenceContentSize();
+
+		return new Dimension(
+				(int) Math.ceil(reference.width),
+				(int) Math.ceil(reference.height));
+	}
+
+	protected Rectangle proportionalBounds(Dimension availableSize, ReferenceSize reference, double viewportScale) {
+
+		int width = (int) Math.ceil(reference.width * viewportScale);
+		int height = (int) Math.ceil(reference.height * viewportScale);
+
+		int x = (availableSize.width - width) / 2;
+
+		return new Rectangle(x, 0, width, height);
+	}
+
+	protected PitchFit fitPitch(double availableWidth, double availableHeight) {
+		double scale = Math.min(
+				availableWidth / pitchSize.width,
+				availableHeight / pitchSize.height);
+
+		return new PitchFit(pitchSize, scale);
+	}
+
+	protected Rectangle homeReserveBox(Rectangle home, double guiScale) {
+		Dimension reserveBox = Component.BOX.dimension(settings.getLayout());
+
+		return new Rectangle(
+				home.x,
+				home.y,
+				(int) (reserveBox.width * guiScale),
+				(int) (reserveBox.height * guiScale));
+	}
+
+	public DividerAdjustment dividerAdjustment(ClientLayoutResult current, int targetPitchHeight,
+			int maximumViewportWidth) {
+
+		return null;
+	}
+
+	public static final class DividerAdjustment {
+
+		private final double dividerScale;
+		private final int viewportWidth;
+
+		DividerAdjustment(double dividerScale, int viewportWidth) {
+			this.dividerScale = dividerScale;
+			this.viewportWidth = viewportWidth;
 		}
 
-		PitchFit pitch = fitPitch(pitchSize, Math.max(1, availableWidth), Math.max(1, availableHeight));
+		public double dividerScale() {
+			return dividerScale;
+		}
 
-		// Pitch and sidebars.
-		int left = layoutBounds.x + (layoutBounds.width - pitch.width) / 2;
-		int sidebarWidth = (int) railWidth;
-		int bottom = layoutBounds.height;
-
-		Rectangle pitchBounds = new Rectangle(left, 0, pitch.width, pitch.height);
-		Rectangle home = new Rectangle(left - sidebarWidth, 0, sidebarWidth, bottom);
-		Rectangle away = new Rectangle(left + pitch.width, 0, sidebarWidth, bottom);
-
-		// Score.
-		Rectangle scoreBounds = new Rectangle(left, pitch.height, pitch.width, (int) scoreHeight);
-
-		// Divider between the pitch and score.
-		int dividerX = left + (pitch.width - LOG_DIVIDER_WIDTH) / 2;
-		int dividerY = pitch.height - LOG_DIVIDER_HEIGHT / 2;
-
-		Rectangle dividerBounds = new Rectangle(dividerX, dividerY, LOG_DIVIDER_WIDTH, LOG_DIVIDER_HEIGHT);
-
-		// Log and chat consume the remaining height.
-		int textY = scoreBounds.y + scoreBounds.height + PANEL_BORDER;
-		int textPanelHeight = bottom - textY - PANEL_BORDER;
-		int textWidth = Math.max(0, pitch.width - 2 * PANEL_BORDER - LOG_CHAT_GAP);
-
-		int logWidth = textWidth / 2;
-
-		Rectangle logBounds = new Rectangle(left + PANEL_BORDER, textY, logWidth, textPanelHeight);
-
-		Rectangle chatBounds = new Rectangle(logBounds.x + logWidth + LOG_CHAT_GAP, textY, textWidth - logWidth,
-				textPanelHeight);
-
-		return new LayoutAreas(pitchBounds, pitch.scale, home, away, scoreBounds, logBounds, chatBounds, dividerBounds);
-	}
-
-	private static LayoutAreas portrait(Rectangle layoutBounds, Dimension sidebar, Dimension pitchSize, Dimension score,
-			Dimension log, Dimension chat, double guiScale) {
-
-		// GUI dimensions before pixel rounding.
-		double railWidth = sidebar.width * guiScale;
-		double scoreHeight = score.height * guiScale;
-		double informationHeight = (score.height + Math.max(log.height, chat.height) + 2 * PANEL_BORDER) * guiScale;
-
-		// Fit the pitch.
-		PitchFit pitch = fitPitch(pitchSize,
-				Math.max(1, layoutBounds.width - 2 * railWidth),
-				Math.max(1, layoutBounds.height - informationHeight));
-
-		// Position pitch and sidebars.
-		int sidebarWidth = (int) railWidth;
-		int rowWidth = pitch.width + 2 * sidebarWidth;
-		int rowHeight = pitch.height;
-		int left = layoutBounds.x + (layoutBounds.width - rowWidth) / 2;
-
-		Rectangle home = new Rectangle(left, 0, sidebarWidth, rowHeight);
-		Rectangle pitchBounds = new Rectangle(left + sidebarWidth, 0, pitch.width, pitch.height);
-		Rectangle away = new Rectangle(pitchBounds.x + pitch.width, 0, sidebarWidth, rowHeight);
-
-		// Position score, log and chat.
-		Rectangle scoreBounds = new Rectangle(left, rowHeight, rowWidth, (int) scoreHeight);
-
-		int textY = scoreBounds.y + scoreBounds.height + PANEL_BORDER;
-		int textPanelHeight = layoutBounds.height - textY - PANEL_BORDER;
-		int textWidth = Math.max(0, rowWidth - 2 * PANEL_BORDER - LOG_CHAT_GAP);
-		int logWidth = textWidth / 2;
-
-		Rectangle logBounds = new Rectangle(left + PANEL_BORDER, textY, logWidth, textPanelHeight);
-		Rectangle chatBounds = new Rectangle(logBounds.x + logWidth + LOG_CHAT_GAP, textY, textWidth - logWidth,
-				textPanelHeight);
-
-		return new LayoutAreas(pitchBounds, pitch.scale, home, away, scoreBounds, logBounds, chatBounds, new Rectangle());
-	}
-
-	private static LayoutAreas square(Rectangle layoutBounds, Dimension sidebar, Dimension pitchSize, Dimension score,
-			Dimension log, Dimension chat, double guiScale) {
-
-		// GUI dimensions before pixel rounding.
-		double railWidth = sidebar.width * guiScale;
-		double informationWidth = (Math.max(score.width, Math.max(log.width, chat.width)) + 2 * PANEL_BORDER) * guiScale;
-
-		// Fit the pitch.
-		PitchFit pitch = fitPitch(pitchSize, Math.max(1, layoutBounds.width - 2 * railWidth - informationWidth),
-				layoutBounds.height);
-
-		// Position pitch and sidebars.
-		int sidebarWidth = (int) railWidth;
-		int left = layoutBounds.x;
-
-		Rectangle home = new Rectangle(left, 0, sidebarWidth, pitch.height);
-		Rectangle pitchBounds = new Rectangle(left + sidebarWidth, 0, pitch.width, pitch.height);
-		Rectangle away = new Rectangle(pitchBounds.x + pitch.width, 0, sidebarWidth, pitch.height);
-
-		// Information column consumes the remaining width.
-		int infoX = away.x + away.width + PANEL_BORDER;
-		int infoWidth = layoutBounds.x + layoutBounds.width - infoX - PANEL_BORDER;
-
-		// Center the score vertically and distribute the remaining height.
-		int scoreHeight = (int) (score.height * guiScale);
-		int textHeight = pitch.height - scoreHeight - 2 * PANEL_BORDER;
-		int logHeight = textHeight / 2;
-
-		Rectangle logBounds = new Rectangle(infoX, PANEL_BORDER, infoWidth, logHeight);
-		Rectangle scoreBounds = new Rectangle(infoX, logBounds.y + logHeight, infoWidth, scoreHeight);
-		Rectangle chatBounds = new Rectangle(infoX, scoreBounds.y + scoreHeight, infoWidth, textHeight - logHeight);
-
-		return new LayoutAreas(pitchBounds, pitch.scale, home, away, scoreBounds, logBounds, chatBounds, new Rectangle());
-	}
-
-	private static PitchFit fitPitch(Dimension pitch,
-			double availableWidth, double availableHeight) {
-
-		double scale = Math.min(availableWidth / pitch.width, availableHeight / pitch.height);
-
-		return new PitchFit(pitch, scale);
-	}
-
-	static ReferenceSize referenceContentSize(LayoutSettings settings, Dimension rail, Dimension pitch, Dimension score,
-			Dimension log, Dimension chat) {
-
-		int gameWidth = pitch.width + 2 * rail.width;
-		int gameHeight = Math.max(pitch.height, rail.height);
-
-		int bottomWidth = Math.max(score.width, log.width + chat.width + LOG_CHAT_GAP + 2 * PANEL_BORDER);
-
-		int bottomHeight = score.height + Math.max(log.height, chat.height) + 2 * PANEL_BORDER;
-
-		switch (settings.getLayout()) {
-			case LANDSCAPE:
-			case WIDE:
-				double centerWidth = Math.max(pitch.width, bottomWidth);
-
-				if (settings.getDividerScale() != null) {
-					centerWidth = pitch.width * settings.getDividerScale();
-				}
-
-				return new ReferenceSize(
-						centerWidth + 2 * rail.width,
-						Math.max(rail.height, pitch.height + bottomHeight));
-
-			case PORTRAIT:
-				return new ReferenceSize(Math.max(gameWidth, bottomWidth), gameHeight + bottomHeight);
-
-			case SQUARE:
-				int rightWidth = Math.max(score.width, Math.max(log.width, chat.width)) + 2 * PANEL_BORDER;
-
-				int rightHeight = score.height + log.height + chat.height + 2 * PANEL_BORDER;
-
-				return new ReferenceSize(gameWidth + rightWidth, Math.max(gameHeight, rightHeight));
-
-			default:
-				throw new IllegalArgumentException("Unsupported client layout: " + settings.getLayout());
+		public int viewportWidth() {
+			return viewportWidth;
 		}
 	}
 
-	static double manualPitchHeightLimit(int layoutHeight,
-			Dimension score, Dimension log, Dimension chat, double guiScale) {
+	protected static final class PitchFit {
+		final int width;
+		final int height;
+		final double scale;
 
-		double scoreHeight = score.height * guiScale;
-		double minimumTextHeight = Math.max(log.height, chat.height) * guiScale * MIN_LOG_HEIGHT_SCALE;
-
-		return layoutHeight - scoreHeight - minimumTextHeight - 2 * PANEL_BORDER;
-	}
-
-	static double manualRailReservation(LayoutSettings settings, Dimension sidebar, double viewportScale) {
-
-		double scale = settings.isPreservePitchSize() ? viewportScale : viewportScale * settings.getGuiScale();
-
-		return sidebar.width * scale;
-	}
-
-	private static final class PitchFit {
-		private final int width;
-		private final int height;
-		private final double scale;
-
-		private PitchFit(Dimension pitch, double scale) {
+		PitchFit(Dimension pitch, double scale) {
 			this.scale = scale;
 			this.width = Math.max(1, (int) (pitch.width * scale));
 			this.height = Math.max(1, (int) (pitch.height * scale));
 		}
 	}
 
-	static final class ReferenceSize {
+	protected static final class ReferenceSize {
 		final double width;
 		final double height;
 
