@@ -8,7 +8,6 @@ import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
 import com.fumbbl.ffb.client.PitchViewport;
-import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.mechanics.PassMechanic;
 
@@ -23,9 +22,9 @@ public class FieldLayerRangeGrid extends FieldLayer {
 
 	private FieldCoordinate fCenterCoordinate;
 
-	public FieldLayerRangeGrid(FantasyFootballClient pClient, UiDimensionProvider uiDimensionProvider, PitchDimensionProvider pitchDimensionProvider,
+	public FieldLayerRangeGrid(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
 														 PitchViewport pitchViewport, FontCache fontCache) {
-		super(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
+		super(pClient, pitchDimensionProvider, pitchViewport, fontCache);
 	}
 
 	public boolean drawRangeGrid(FieldCoordinate pCenterCoordinate, boolean pThrowTeamMate) {

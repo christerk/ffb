@@ -13,7 +13,6 @@ import com.fumbbl.ffb.util.StringTool;
 
 import javax.swing.JPanel;
 import javax.swing.ToolTipManager;
-import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -64,6 +63,7 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 	private boolean fCoachBannedAway;
 	private boolean fRefreshNecessary;
 	private BufferedImage fImage;
+	private double layoutScale;
 	private Font spectatorFont;
 	private final List<String> spectators = new ArrayList<>();
 
@@ -90,8 +90,7 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 			g2d.drawImage(background, 0, 0, fImage.getWidth(), fImage.getHeight(), null);
 		} else {
 			g2d.setColor(styleProvider.getFrameBackground());
-			Dimension dimension = dimensionProvider.dimension(Component.SCORE_BOARD);
-			g2d.fillRect(0, 0, dimension.width, dimension.height);
+			g2d.fillRect(0, 0, fImage.getWidth(), fImage.getHeight());
 		}
 		g2d.dispose();
 	}
@@ -109,14 +108,15 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 		FontMetrics fontMetrics = g2d.getFontMetrics();
 		Rectangle2D boundsHome = fontMetrics.getStringBounds(scoreHome, g2d);
 		int x;
-		x = ((getPreferredSize().width - (int) boundsHome.getWidth()) / 2) - dimensionProvider.scale(40);
+		int scoreOffset = dimensionProvider.scale(40);
+		x = ((fImage.getWidth() - (int) boundsHome.getWidth()) / 2) - scoreOffset;
 		int y = ((lineHeight() + fontMetrics.getHeight()) / 2) - fontMetrics.getDescent() - 1;
 		if (layoutSettings.getLayout() == ClientLayout.SQUARE) {
 			y += lineHeight();
 		}
 		UtilClientGraphics.drawShadowedText(g2d, scoreHome, x, y, styleProvider);
 		Rectangle2D boundsAway = fontMetrics.getStringBounds(scoreAway, g2d);
-		x = ((getPreferredSize().width - (int) boundsAway.getWidth()) / 2) + dimensionProvider.scale(40);
+		x = ((fImage.getWidth() - (int) boundsAway.getWidth()) / 2) + scoreOffset;
 		UtilClientGraphics.drawShadowedText(g2d, scoreAway, x, y, styleProvider);
 		g2d.dispose();
 	}
@@ -276,41 +276,37 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 	}
 
 	public void initLayout() {
-		Dimension size = dimensionProvider.dimension(Component.SCORE_BOARD);
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
-		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
+		layoutScale = dimensionProvider.effectiveScale();
+		fImage = new BufferedImage(getWidth(), getHeight(), BufferedImage.TYPE_INT_ARGB);
 
-		int unscaledWidth = dimensionProvider.unscaledDimension(Component.SCORE_BOARD).width;
+		int left = 0;
+		int center = getWidth() / 2;
+		int right = getWidth();
 
-		if (layoutSettings.getLayout() == ClientLayout.SQUARE) {
-			coachBannedHome = dimensionProvider.scale(new Rectangle(1, 0, 36, 32));
-			coachBannedAway = dimensionProvider.scale(new Rectangle(unscaledWidth - 37, 0, 36, 32));
-			spectatorLocation = dimensionProvider.scale(new Rectangle(1, 64, 66, 32));
-			cheeringFansHome = dimensionProvider.scale(new Rectangle(88, 64, 32, 32));
-			cheeringFansAway = dimensionProvider.scale(new Rectangle(unscaledWidth - 130, 64, 32, 32));
-			weatherLocation = dimensionProvider.scale(new Rectangle(unscaledWidth - 100, 64, 100, 32));
-		} else if (layoutSettings.getLayout() == ClientLayout.WIDE) {
-			cheeringFansHome = dimensionProvider.scale(new Rectangle((unscaledWidth / 2 - 395), 0, 32, 32));
-			coachBannedHome = dimensionProvider.scale(new Rectangle((unscaledWidth / 2 - 315), 0, 32, 32));
-			coachBannedAway = dimensionProvider.scale(new Rectangle((unscaledWidth / 2 + 247), 0, 32, 32));
-			cheeringFansAway = dimensionProvider.scale(new Rectangle((unscaledWidth / 2 + 327), 0, 32, 32));
-			spectatorLocation = dimensionProvider.scale(new Rectangle((unscaledWidth / 2 + 407), 0, 66, 32));
-			weatherLocation = dimensionProvider.scale(new Rectangle(unscaledWidth - 101, 0, 100, 32));
-		} else {
-			cheeringFansHome = dimensionProvider.scale(new Rectangle((unscaledWidth / 2 - 208), 0, 32, 32));
-			coachBannedHome = dimensionProvider.scale(new Rectangle((unscaledWidth / 2 - 166), 0, 32, 32));
-			coachBannedAway = dimensionProvider.scale(new Rectangle((unscaledWidth / 2 + 130), 0, 32, 32));
-			cheeringFansAway = dimensionProvider.scale(new Rectangle((unscaledWidth / 2 + 172), 0, 32, 32));
-			spectatorLocation = dimensionProvider.scale(new Rectangle((unscaledWidth / 2 + 214), 0, 66, 32));
-			weatherLocation = dimensionProvider.scale(new Rectangle(unscaledWidth - 101, 0, 100, 32));
+		switch (layoutSettings.getLayout()) {
+			case SQUARE:
+				coachBannedHome = anchoredBounds(left, 1, 0, 36, 32);
+				coachBannedAway = anchoredBounds(right, -37, 0, 36, 32);
+				spectatorLocation = anchoredBounds(left, 1, 64, 66, 32);
+				cheeringFansHome = anchoredBounds(center, -42, 64, 32, 32);
+				cheeringFansAway = anchoredBounds(center, 0, 64, 32, 32);
+				weatherLocation = anchoredBounds(right, -100, 64, 100, 32);
+				break;
+
+			default:
+				cheeringFansHome = anchoredBounds(center, -208, 0, 32, 32);
+				coachBannedHome = anchoredBounds(center, -166, 0, 32, 32);
+				coachBannedAway = anchoredBounds(center, 130, 0, 32, 32);
+				cheeringFansAway = anchoredBounds(center, 172, 0, 32, 32);
+				spectatorLocation = anchoredBounds(right, -177, 0, 66, 32);
+				weatherLocation = anchoredBounds(right, -101, 0, 100, 32);
+				break;
 		}
 	}
 
 	public boolean resizeIfNeeded() {
-		Dimension size = dimensionProvider.dimension(Component.SCORE_BOARD);
-		if (fImage != null && size.equals(getPreferredSize())) {
+		if (fImage != null && fImage.getWidth() == getWidth() && fImage.getHeight() == getHeight()
+			&& layoutScale == dimensionProvider.effectiveScale()) {
 			return false;
 		}
 
@@ -318,6 +314,12 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 		fRefreshNecessary = true;
 		refresh();
 		return true;
+	}
+
+	private Rectangle anchoredBounds(int anchorX, int x, int y, int width, int height) {
+		Rectangle bounds = dimensionProvider.scale(new Rectangle(x, y, width, height));
+		bounds.x += anchorX;
+		return bounds;
 	}
 
 	public void refresh() {

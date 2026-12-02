@@ -25,9 +25,9 @@ public class FieldLayerTeamLogo extends FieldLayer {
   private static final String[] LETTERS =
     new String[]{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"};
 
-  public FieldLayerTeamLogo(FantasyFootballClient pClient, UiDimensionProvider uiDimensionProvider, PitchDimensionProvider pitchDimensionProvider,
+  public FieldLayerTeamLogo(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
                             PitchViewport pitchViewport, FontCache fontCache) {
-    super(pClient, uiDimensionProvider, pitchDimensionProvider, pitchViewport, fontCache);
+    super(pClient, pitchDimensionProvider, pitchViewport, fontCache);
   }
 
   public void drawDistanceMarkers() {

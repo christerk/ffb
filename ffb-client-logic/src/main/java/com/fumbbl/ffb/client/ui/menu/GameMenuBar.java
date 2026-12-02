@@ -137,7 +137,7 @@ public class GameMenuBar extends JMenuBar implements ActionListener, IDialogClos
 		boolean reInit = subMenus.stream().map(FfbMenu::refresh).reduce((a, b) -> a || b).orElse(false);
 
 		if (fClient.getUserInterface() != null && reInit) {
-			fClient.getUserInterface().initComponents(true);
+			fClient.getUserInterface().reinitializeComponents();
 		}
 	}
 
@@ -148,24 +148,6 @@ public class GameMenuBar extends JMenuBar implements ActionListener, IDialogClos
 	public void dialogClosed(IDialog pDialog) {
 		fClient.getUserInterface().dialogClosed(pDialog);
 	}
-
-	private void updateScaleProperty(double scalingFactor) {
-		getClient().setProperty(CommonProperty.SETTING_SCALE_FACTOR, Double.toString(scalingFactor));
-		getClient().saveUserSettings(true);
-	}
-
-	public void increaseScaling() {
-		updateScaleProperty(layoutSettings.largerScale());
-	}
-
-	public void decreaseScaling() {
-		updateScaleProperty(layoutSettings.smallerScale());
-	}
-
-	public void resetScaling() {
-		updateScaleProperty(LayoutSettings.BASE_SCALE_FACTOR);
-	}
-
 
 	public void showDialog(IDialog pDialog) {
 		fClient.getUserInterface().showDialog(pDialog, this);

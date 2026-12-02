@@ -33,13 +33,13 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import static com.fumbbl.ffb.CommonProperty.SETTING_GUI_SCALE_FACTOR;
 import static com.fumbbl.ffb.CommonProperty.SETTING_LOCAL_ICON_CACHE;
 import static com.fumbbl.ffb.CommonProperty.SETTING_LOCAL_ICON_CACHE_PATH;
 import static com.fumbbl.ffb.CommonProperty.SETTING_LOG;
 import static com.fumbbl.ffb.CommonProperty.SETTING_LOG_DIR;
 import static com.fumbbl.ffb.CommonProperty.SETTING_LOG_MODE;
 import static com.fumbbl.ffb.CommonProperty.SETTING_PLAYER_MARKING_TYPE;
-import static com.fumbbl.ffb.CommonProperty.SETTING_SCALE_FACTOR;
 import static com.fumbbl.ffb.CommonProperty.SETTING_SOUND_MODE;
 import static com.fumbbl.ffb.CommonProperty.SETTING_SOUND_VOLUME;
 import static com.fumbbl.ffb.CommonProperty.SETTING_UI_LAYOUT;
@@ -137,7 +137,7 @@ public class ClientSettingsMenu extends FfbMenu {
 		String dialogKeyDelaySetting = dialogKeyDelaySetting();
 		dialogKeyDelayMenuItems.forEach((item, value) -> item.setSelected(value.equals(dialogKeyDelaySetting)));
 
-		boolean refreshUi = updateScaling();
+		boolean refreshUi = updateGuiScale();
 		refreshUi |= updateOrientation();
 
 		return refreshUi;
@@ -145,22 +145,24 @@ public class ClientSettingsMenu extends FfbMenu {
 
 	@Override
 	public void dialogClosed(IDialog dialog) {
-		super.dialogClosed(dialog);
 		switch (dialog.getId()) {
+			case SCALING_FACTOR:
+				Double guiScale = ((DialogScalingFactor) dialog).getConfirmedGuiScale();
+				if (guiScale != null) {
+					// Closing refreshes the menus from the saved GUI scale.
+					client.setProperty(SETTING_GUI_SCALE_FACTOR, Double.toString(guiScale));
+					client.saveUserSettings(false);
+				}
+				super.dialogClosed(dialog);
+				break;
 			case SOUND_VOLUME:
+				super.dialogClosed(dialog);
 				DialogSoundVolume volumeDialog = (DialogSoundVolume) dialog;
 				client.setProperty(CommonProperty.SETTING_SOUND_VOLUME, Integer.toString(volumeDialog.getVolume()));
 				client.saveUserSettings(true);
 				break;
-			case SCALING_FACTOR:
-				DialogScalingFactor scalingDialog = (DialogScalingFactor) dialog;
-				if (scalingDialog.getFactor() != null) {
-					client.setProperty(CommonProperty.SETTING_SCALE_FACTOR, Double.toString(scalingDialog.getFactor()));
-					client.setProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR, Double.toString(scalingDialog.getGuiRatio()));
-					client.saveUserSettings(true);
-				}
-				break;
 			default:
+				super.dialogClosed(dialog);
 				break;
 		}
 	}
@@ -422,31 +424,19 @@ public class ClientSettingsMenu extends FfbMenu {
 	}
 
 	private void createScaleItem() {
-		scalingItem = new JMenuItem(dimensionProvider, SETTING_SCALE_FACTOR.getValue());
+		scalingItem = new JMenuItem(dimensionProvider, SETTING_GUI_SCALE_FACTOR.getValue());
 		scalingItem.setMnemonic(KeyEvent.VK_E);
 		scalingItem.addActionListener(this);
 		add(scalingItem);
 	}
 
-	private boolean updateScaling() {
-		String factorValue = client.getProperty(CommonProperty.SETTING_SCALE_FACTOR);
-		try {
-			double factor = StringTool.isProvided(factorValue) ? Double.parseDouble(factorValue) : 1.0;
-			String guiValue = client.getProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR);
-			double guiRatio = StringTool.isProvided(guiValue) ? Double.parseDouble(guiValue) : 1.0;
-			if (layoutSettings.getScale() != factor || layoutSettings.getGuiRatio() != guiRatio) {
-				client.getUserInterface().prepareScaleChange(factor / layoutSettings.getScale());
-				layoutSettings.setScale(factor);
-				layoutSettings.setGuiRatio(guiRatio);
-				client.getUserInterface().getIconCache().clear();
-				FontCache fontCache = client.getUserInterface().getFontCache();
-				fontCache.clear();
-				UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, dimensionProvider));
-				return true;
-			}
-		} catch (NumberFormatException ignored) {
+	private boolean updateGuiScale() {
+		if (client.getUserInterface() != null && client.getUserInterface().isGuiScaleDialogOpen()) {
+			return false;
 		}
-		return false;
+		double previous = layoutSettings.getGuiScale();
+		layoutSettings.setGuiScale(LayoutSettings.parseGuiScale(client.getProperty(SETTING_GUI_SCALE_FACTOR)));
+		return previous != layoutSettings.getGuiScale();
 	}
 
 	private void createClientUiMenu() {

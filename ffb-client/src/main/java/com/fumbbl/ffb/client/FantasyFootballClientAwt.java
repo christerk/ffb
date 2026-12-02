@@ -70,7 +70,6 @@ public class FantasyFootballClientAwt extends FantasyFootballClient {
 
 		fUserInterface = new UserInterface(this);
 		fUserInterface.refreshSideBars();
-		fUserInterface.getScoreBar().refresh();
 		fUserInterface.getGameMenuBar().refresh();
 
 		setClientStateFactory();

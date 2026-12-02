@@ -75,7 +75,7 @@ public class ClientStateSynchronousMultiBlock extends ClientStateAwt<Synchronous
 					menuItemSelected(player, IPlayerPopupMenuKeys.KEY_END_MOVE);
 					break;
 				default:
-					actionHandled = handleResize(pActionKey);
+					actionHandled = handleMoreActionsKey(pActionKey);
 					break;
 			}
 			return actionHandled;
@@ -112,7 +112,7 @@ public class ClientStateSynchronousMultiBlock extends ClientStateAwt<Synchronous
 					menuItemSelected(player, IPlayerPopupMenuKeys.KEY_THEN_I_STARTED_BLASTIN);
 					return true;
 				default:
-					if (handleResize(pActionKey)) {
+					if (handleMoreActionsKey(pActionKey)) {
 						return true;
 					}
 					FieldCoordinate playerPosition = game.getFieldModel().getPlayerCoordinate(player);

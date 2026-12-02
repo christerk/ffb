@@ -29,10 +29,10 @@ public class PitchViewport {
 	private Rectangle viewportBounds;
 	private double runtimePitchScale;
 
-	public PitchViewport(UiDimensionProvider uiDimensionProvider, LayoutSettings layoutSettings) {
+	public PitchViewport(LayoutSettings layoutSettings) {
 		this.layoutSettings = layoutSettings;
-		this.runtimePitchScale = layoutSettings.getPitchScale();
-		Dimension fieldSize = uiDimensionProvider.dimension(Component.FIELD);
+		this.runtimePitchScale = 1.0;
+		Dimension fieldSize = Component.FIELD.dimension(layoutSettings.getLayout());
 		this.viewportBounds = new Rectangle(0, 0, fieldSize.width, fieldSize.height);
 	}
 
@@ -134,10 +134,11 @@ public class PitchViewport {
 				new Point2D.Double(localPoint.x + 0.5, localPoint.y + 0.5), null);
 			// Raster coverage includes the top/left edge and excludes bottom/right.
 			// Portrait reverses world X: its intervals are (left, right], not [left, right).
+			double column = squareIndex(world.getX());
+			double row = squareIndex(world.getY());
 			int x = layoutSettings.getLayout().isPortrait()
-				? (int) Math.ceil(world.getX() / BASE_SQUARE_SIZE) - 1
-				: (int) Math.floor(world.getX() / BASE_SQUARE_SIZE);
-			int y = (int) Math.floor(world.getY() / BASE_SQUARE_SIZE);
+				? (int) Math.ceil(column) - 1 : (int) Math.floor(column);
+			int y = (int) Math.floor(row);
 			if (x < 0 || y < 0 || x >= FieldCoordinate.FIELD_WIDTH
 				|| y >= FieldCoordinate.FIELD_HEIGHT) {
 				return null;
@@ -146,6 +147,13 @@ public class PitchViewport {
 		} catch (NoninvertibleTransformException exception) {
 			throw new IllegalStateException("Pitch scale must produce an invertible transform", exception);
 		}
+	}
+
+	private double squareIndex(double worldPosition) {
+		double index = worldPosition / BASE_SQUARE_SIZE;
+		double boundary = Math.rint(index);
+		// Inverting a fractional transform can put an exact boundary a few ulps on the wrong side.
+		return Math.abs(index - boundary) < 1e-12 ? boundary : index;
 	}
 
 	// Screen coordinates are currently client content coordinates, not OS/global monitor coordinates.

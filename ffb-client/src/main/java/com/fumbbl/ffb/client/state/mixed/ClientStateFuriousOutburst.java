@@ -74,7 +74,7 @@ public class ClientStateFuriousOutburst extends ClientStateAwt<FuriousOutburstLo
 			menuItemSelected(player, IPlayerPopupMenuKeys.KEY_END_MOVE);
 			return true;
 		}
-		return handleResize(pActionKey);
+		return handleMoreActionsKey(pActionKey);
 	}
 
 	@Override

@@ -13,8 +13,7 @@ class FontCacheTest {
 	@Test
 	void cachesFontsByDimensionProviderCacheKey() {
 		LayoutSettings layoutSettings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
-		UiDimensionProvider uiDimensionProvider = new UiDimensionProvider(layoutSettings);
-		PitchViewport pitchViewport = new PitchViewport(uiDimensionProvider, layoutSettings);
+		PitchViewport pitchViewport = new PitchViewport(layoutSettings);
 		PitchDimensionProvider pitchDimensionProvider = new PitchDimensionProvider(layoutSettings, pitchViewport);
 		FontCache fontCache = new FontCache();
 

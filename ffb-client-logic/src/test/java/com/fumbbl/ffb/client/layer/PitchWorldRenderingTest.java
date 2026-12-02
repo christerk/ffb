@@ -4,9 +4,9 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchViewport;
-import com.fumbbl.ffb.client.UiDimensionProvider;
-import com.fumbbl.ffb.client.layout.ClientLayoutCalculator;
 import com.fumbbl.ffb.client.layout.ClientLayoutResult;
+import com.fumbbl.ffb.client.layout.LayoutAreas;
+
 import org.junit.jupiter.api.Test;
 
 import java.awt.AlphaComposite;
@@ -29,7 +29,7 @@ class PitchWorldRenderingTest {
 	@Test
 	void adjacentTranslucentSquaresHaveNeitherGapsNorDoublePaintedEdges() {
 		for (ClientLayout layout : ClientLayout.values()) {
-			for (double scale : new double[]{0.55, 0.73, 1.0, 1.015, 1.25, 1.85}) {
+			for (double scale : new double[] { 0.55, 0.73, 1.0, 1.015, 1.25, 1.85 }) {
 				PitchViewport viewport = viewport(layout, scale);
 				TestLayer tiled = new TestLayer(viewport);
 				TestLayer solid = new TestLayer(viewport);
@@ -43,7 +43,7 @@ class PitchWorldRenderingTest {
 	@Test
 	void clearingSquareUsesItsPaintedFootprintWithoutErasingNeighbors() {
 		for (ClientLayout layout : ClientLayout.values()) {
-			for (double scale : new double[]{0.73, 1.015, 1.25}) {
+			for (double scale : new double[] { 0.73, 1.015, 1.25 }) {
 				PitchViewport viewport = viewport(layout, scale);
 				FieldCoordinate removed = new FieldCoordinate(12, 7);
 				TestLayer actual = new TestLayer(viewport);
@@ -64,7 +64,7 @@ class PitchWorldRenderingTest {
 	@Test
 	void projectedSquareFillsMatchWorldDrawingAndPixelHitTesting() {
 		for (ClientLayout layout : ClientLayout.values()) {
-			for (double scale : new double[]{0.73, 1.015, 1.25}) {
+			for (double scale : new double[] { 0.73, 1.015, 1.25 }) {
 				PitchViewport viewport = viewport(layout, scale);
 				TestLayer world = new TestLayer(viewport);
 				TestLayer projected = new TestLayer(viewport);
@@ -100,11 +100,12 @@ class PitchWorldRenderingTest {
 	}
 
 	private PitchViewport viewport(ClientLayout layout, double scale) {
-		LayoutSettings settings = new LayoutSettings(layout, scale);
-		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
-		Dimension size = calculator.referenceContentSize(settings);
-		ClientLayoutResult result = calculator.calculate(settings, size);
-		PitchViewport viewport = new PitchViewport(new UiDimensionProvider(settings), settings);
+		LayoutSettings settings = new LayoutSettings(layout, 0.5);
+		LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
+		Dimension defaults = layoutAreas.defaultContentSize();
+		Dimension size = new Dimension((int) (defaults.width * scale), (int) (defaults.height * scale));
+		ClientLayoutResult result = layoutAreas.calculate(size);
+		PitchViewport viewport = new PitchViewport(settings);
 		viewport.setRuntimePitchScale(result.pitchScale());
 		viewport.setViewportBounds(result.fieldBounds());
 		return viewport;
@@ -117,7 +118,7 @@ class PitchWorldRenderingTest {
 
 	private static class TestLayer extends FieldLayer {
 		TestLayer(PitchViewport viewport) {
-			super(null, null, null, viewport, null);
+			super(null, null, viewport, null);
 			initLayout();
 		}
 
@@ -126,7 +127,7 @@ class PitchWorldRenderingTest {
 			graphics.setColor(Color.RED);
 			graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.25f));
 			graphics.fill(new Path2D.Double(new Rectangle2D.Double(0, 0,
-				PitchViewport.WORLD_WIDTH, PitchViewport.WORLD_HEIGHT)));
+					PitchViewport.WORLD_WIDTH, PitchViewport.WORLD_HEIGHT)));
 			graphics.dispose();
 		}
 

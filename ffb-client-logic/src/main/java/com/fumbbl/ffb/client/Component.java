@@ -15,8 +15,8 @@ public enum Component {
 
 	FIELD_SQUARE(new Dimension(BASE_SQUARE_SIZE, BASE_SQUARE_SIZE)),
 	FIELD(fieldDimension(ClientLayout.LANDSCAPE), fieldDimension(ClientLayout.PORTRAIT), fieldDimension(ClientLayout.WIDE)),
-	CHAT(new Dimension(389, 226), new Dimension(389, 153), new Dimension(260, 343), new Dimension(741, 139)),
-	LOG(new Dimension(389, 226), new Dimension(389, 153), new Dimension(260, 343), new Dimension(741, 139)),
+	CHAT(new Dimension(389, 226), new Dimension(389, 153), new Dimension(260, 342), new Dimension(741, 139)),
+	LOG(new Dimension(389, 226), new Dimension(389, 153), new Dimension(260, 342), new Dimension(741, 139)),
 	REPLAY_CONTROL(new Dimension(389, 26), new Dimension(389, 26), new Dimension(260, 26), new Dimension(389, 26)),
 	TURN_DICE_STATUS(new Dimension(SIDEBAR_WIDTH_L, 92), new Dimension(SIDEBAR_WIDTH_P, 101), new Dimension(SIDEBAR_WIDTH_L, 92)),
 	RESOURCE(new Dimension(SIDEBAR_WIDTH_L, 168), new Dimension(SIDEBAR_WIDTH_P, 185), new Dimension(SIDEBAR_WIDTH_L, 484)),
@@ -74,9 +74,14 @@ public enum Component {
 		this(landscape, landscape, landscape, landscape);
 	}
 
+	public static Component[] sidebarSections() {
+		return new Component[] { BOX, BUTTON_BOX, TURN_DICE_STATUS, RESOURCE };
+	}
+
 	private static int sidebarHeight(ClientLayout layout) {
-		return (int) Arrays.stream(new Component[]{Component.TURN_DICE_STATUS, Component.RESOURCE, Component.BOX, Component.BUTTON_BOX})
-			.map(comp -> comp.dimension(layout)).mapToDouble(Dimension::getHeight).sum();
+		return Arrays.stream(sidebarSections())
+				.mapToInt(component -> component.dimension(layout).height)
+				.sum();
 	}
 
 	private static int fieldLongSide(ClientLayout layout) {

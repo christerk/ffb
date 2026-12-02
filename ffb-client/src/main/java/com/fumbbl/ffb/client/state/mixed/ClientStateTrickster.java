@@ -89,7 +89,7 @@ public class ClientStateTrickster extends ClientStateAwt<TricksterLogicModule> {
 			menuItemSelected(player, IPlayerPopupMenuKeys.KEY_END_MOVE);
 			return true;
 		}
-		return handleResize(pActionKey);
+		return handleMoreActionsKey(pActionKey);
 	}
 
 }

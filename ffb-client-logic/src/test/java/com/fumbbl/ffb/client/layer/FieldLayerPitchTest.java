@@ -4,8 +4,7 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchViewport;
-import com.fumbbl.ffb.client.UiDimensionProvider;
-import com.fumbbl.ffb.client.layout.ClientLayoutCalculator;
+import com.fumbbl.ffb.client.layout.LayoutAreas;
 import com.fumbbl.ffb.client.layout.ClientLayoutResult;
 import org.junit.jupiter.api.Test;
 
@@ -21,14 +20,16 @@ class FieldLayerPitchTest {
 	@Test
 	void artworkAndInputUseTheSameGridInEveryLayoutAndAtDifferentSourceResolutions() {
 		for (ClientLayout layout : ClientLayout.values()) {
-			for (double scale : new double[]{0.73, 1.0, 1.25}) {
-				LayoutSettings settings = new LayoutSettings(layout, scale);
-				ClientLayoutCalculator calculator = new ClientLayoutCalculator();
-				ClientLayoutResult result = calculator.calculate(settings, calculator.referenceContentSize(settings));
-				PitchViewport viewport = new PitchViewport(new UiDimensionProvider(settings), settings);
+			for (double scale : new double[] { 0.73, 1.0, 1.25 }) {
+				LayoutSettings settings = new LayoutSettings(layout, 0.5);
+				LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
+				Dimension defaults = layoutAreas.defaultContentSize();
+				Dimension size = new Dimension((int) (defaults.width * scale), (int) (defaults.height * scale));
+				ClientLayoutResult result = layoutAreas.calculate(size);
+				PitchViewport viewport = new PitchViewport(settings);
 				viewport.setRuntimePitchScale(result.pitchScale());
 				viewport.setViewportBounds(result.fieldBounds());
-				for (int resolution : new int[]{1, 2}) {
+				for (int resolution : new int[] { 1, 2 }) {
 					BufferedImage artwork = new BufferedImage(782 * resolution, 452 * resolution, BufferedImage.TYPE_INT_ARGB);
 					Graphics2D graphics = artwork.createGraphics();
 					graphics.scale(resolution, resolution);
@@ -39,7 +40,7 @@ class FieldLayerPitchTest {
 						}
 					}
 					graphics.dispose();
-					FieldLayerPitch layer = new FieldLayerPitch(null, null, null, viewport, null);
+					FieldLayerPitch layer = new FieldLayerPitch(null, null, viewport, null);
 					layer.initLayout();
 					layer.drawPitch(artwork);
 					for (int y = 0; y < 15; y++) {
@@ -47,7 +48,7 @@ class FieldLayerPitchTest {
 							FieldCoordinate coordinate = new FieldCoordinate(x, y);
 							Dimension center = viewport.toLocal(coordinate, true);
 							assertEquals(color(x, y).getRGB(), layer.getImage().getRGB(center.width, center.height),
-								layout + " " + scale + " " + coordinate);
+									layout + " " + scale + " " + coordinate);
 							assertEquals(coordinate, viewport.toFieldCoordinate(new Point(center.width, center.height)));
 						}
 					}

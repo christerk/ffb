@@ -38,6 +38,16 @@ public abstract class DimensionProvider {
 		return new Dimension(scale(dimension.width, scale), scale(dimension.height, scale));
 	}
 
+	public int heightRoundingRemainder(Component parent, Component... sections) {
+		int height = dimension(parent).height;
+
+		for (Component section : sections) {
+			height -= dimension(section).height;
+		}
+
+		return height;
+	}
+
 	public Dimension unscaledDimension(Component component) {
 		return component.dimension(layoutSettings.getLayout());
 	}
