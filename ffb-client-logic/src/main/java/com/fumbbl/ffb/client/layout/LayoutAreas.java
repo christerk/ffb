@@ -52,7 +52,7 @@ final class LayoutAreas {
 				return portrait(layoutBounds, sidebar, pitch, score, log, chat, guiScale);
 
 			case SQUARE:
-				return square(layoutBounds.getSize(), sidebar, pitch, score, log, chat, guiScale);
+				return square(layoutBounds, sidebar, pitch, score, log, chat, guiScale);
 
 			default:
 				throw new IllegalArgumentException("Unsupported client layout: " + settings.getLayout());
@@ -126,9 +126,9 @@ final class LayoutAreas {
 		double informationHeight = (score.height + Math.max(log.height, chat.height) + 2 * PANEL_BORDER) * guiScale;
 
 		// Fit the pitch.
-PitchFit pitch = fitPitch(pitchSize,
-        Math.max(1, layoutBounds.width - 2 * railWidth),
-        Math.max(1, layoutBounds.height - informationHeight));
+		PitchFit pitch = fitPitch(pitchSize,
+				Math.max(1, layoutBounds.width - 2 * railWidth),
+				Math.max(1, layoutBounds.height - informationHeight));
 
 		// Position pitch and sidebars.
 		int sidebarWidth = (int) railWidth;
@@ -155,7 +155,7 @@ PitchFit pitch = fitPitch(pitchSize,
 		return new LayoutAreas(pitchBounds, pitch.scale, home, away, scoreBounds, logBounds, chatBounds, new Rectangle());
 	}
 
-	private static LayoutAreas square(Dimension content, Dimension sidebar, Dimension pitchSize, Dimension score,
+	private static LayoutAreas square(Rectangle layoutBounds, Dimension sidebar, Dimension pitchSize, Dimension score,
 			Dimension log, Dimension chat, double guiScale) {
 
 		// GUI dimensions before pixel rounding.
@@ -163,20 +163,22 @@ PitchFit pitch = fitPitch(pitchSize,
 		double informationWidth = (Math.max(score.width, Math.max(log.width, chat.width)) + 2 * PANEL_BORDER) * guiScale;
 
 		// Fit the pitch.
-		PitchFit pitch = fitPitch(pitchSize, Math.max(1, content.width - 2 * railWidth - informationWidth), content.height);
+		PitchFit pitch = fitPitch(pitchSize, Math.max(1, layoutBounds.width - 2 * railWidth - informationWidth),
+				layoutBounds.height);
 
 		// Position pitch and sidebars.
 		int sidebarWidth = (int) railWidth;
-		int infoWidth = (int) informationWidth - 2 * PANEL_BORDER;
-		int rowWidth = pitch.width + 2 * sidebarWidth + (int) informationWidth;
-		int left = (content.width - rowWidth) / 2;
+		int left = layoutBounds.x;
 
 		Rectangle home = new Rectangle(left, 0, sidebarWidth, pitch.height);
 		Rectangle pitchBounds = new Rectangle(left + sidebarWidth, 0, pitch.width, pitch.height);
 		Rectangle away = new Rectangle(pitchBounds.x + pitch.width, 0, sidebarWidth, pitch.height);
 
-		// Center the score vertically and distribute the remaining height.
+		// Information column consumes the remaining width.
 		int infoX = away.x + away.width + PANEL_BORDER;
+		int infoWidth = layoutBounds.x + layoutBounds.width - infoX - PANEL_BORDER;
+
+		// Center the score vertically and distribute the remaining height.
 		int scoreHeight = (int) (score.height * guiScale);
 		int textHeight = pitch.height - scoreHeight - 2 * PANEL_BORDER;
 		int logHeight = textHeight / 2;

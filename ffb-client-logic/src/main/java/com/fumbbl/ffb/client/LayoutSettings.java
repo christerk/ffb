@@ -14,8 +14,9 @@ public class LayoutSettings {
 	private double guiScale;
 	private ClientLayout layout;
 	private final EnumMap<ClientLayout, Double> dividerScales = new EnumMap<>(ClientLayout.class);
-	private boolean preservePitchSize = true; //TODO: add settings to menu
-	private boolean flexiblePortraitResize = false; //TODO: add settings to menu
+	private boolean preservePitchSize = true; // TODO: add settings to menu
+	private boolean flexiblePortraitResize = false; // TODO: add settings to menu
+	private boolean flexibleSquareResize = false; // TODO: add settings to menu
 
 	public LayoutSettings(ClientLayout layout, double guiScale) {
 		this.layout = layout;
@@ -91,6 +92,14 @@ public class LayoutSettings {
 
 	public void setFlexiblePortraitResize(boolean flexiblePortraitResize) {
 		this.flexiblePortraitResize = flexiblePortraitResize;
+	}
+
+	public boolean isFlexibleSquareResize() {
+		return flexibleSquareResize;
+	}
+
+	public void setFlexibleSquareResize(boolean flexibleSquareResize) {
+		this.flexibleSquareResize = flexibleSquareResize;
 	}
 
 }

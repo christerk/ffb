@@ -243,6 +243,7 @@ class ClientLayoutCalculatorTest {
 		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
 		for (ClientLayout layout : new ClientLayout[] { ClientLayout.PORTRAIT, ClientLayout.SQUARE }) {
 			LayoutSettings settings = new LayoutSettings(layout, 0.8);
+			settings.setFlexibleSquareResize(false);
 			Dimension defaults = calculator.defaultContentSize(settings);
 			Dimension size = new Dimension(defaults.width + 500, defaults.height);
 			ClientLayoutResult result = calculator.calculate(settings, size);
@@ -352,6 +353,11 @@ class ClientLayoutCalculatorTest {
 			assertEquals(field.height - 1, chat.y + chat.height);
 
 			assertEquals(log.height, chat.height, 1);
+
+			assertEquals(result.layoutBounds().x, home.x);
+
+			assertEquals(result.layoutBounds().x + result.layoutBounds().width - 1,
+					score.x + score.width);
 		}
 
 		if (layout == ClientLayout.PORTRAIT) {
@@ -536,4 +542,30 @@ class ClientLayoutCalculatorTest {
 		assertValidLayout(ClientLayout.PORTRAIT, viewport, proportional);
 	}
 
+	@Test
+	void squareSupportsBothResizePolicies() {
+		ClientLayoutCalculator calculator = new ClientLayoutCalculator();
+		LayoutSettings settings = new LayoutSettings(ClientLayout.SQUARE, 1.0);
+
+		Dimension reference = calculator.defaultContentSize(settings);
+		Dimension viewport = new Dimension(reference.width + 500, reference.height);
+
+		settings.setFlexibleSquareResize(false);
+		ClientLayoutResult proportional = calculator.calculate(settings, viewport);
+
+		settings.setFlexibleSquareResize(true);
+		ClientLayoutResult flexible = calculator.calculate(settings, viewport);
+
+		assertEquals(new Rectangle(viewport), flexible.layoutBounds());
+
+		assertEquals(proportional.viewportScale(), flexible.viewportScale());
+		assertEquals(proportional.runtimeGuiScale(), flexible.runtimeGuiScale());
+		assertEquals(proportional.pitchScale(), flexible.pitchScale());
+
+		assertEquals(proportional.fieldBounds().getSize(), flexible.fieldBounds().getSize());
+		assertEquals(proportional.scoreBarBounds().width + 500, flexible.scoreBarBounds().width);
+
+		assertValidLayout(ClientLayout.SQUARE, viewport, proportional);
+		assertValidLayout(ClientLayout.SQUARE, viewport, flexible);
+	}
 }

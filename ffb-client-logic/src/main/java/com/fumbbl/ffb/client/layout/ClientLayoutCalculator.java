@@ -78,8 +78,8 @@ public class ClientLayoutCalculator {
 	private Rectangle calculateLayoutBounds(LayoutSettings settings,
 			Dimension content, double allocatedWidth, double allocatedHeight) {
 
-		int width;
-		int height;
+		int width = (int) Math.ceil(allocatedWidth);
+		int height = (int) Math.ceil(allocatedHeight);
 
 		switch (settings.getLayout()) {
 			case LANDSCAPE:
@@ -96,9 +96,12 @@ public class ClientLayoutCalculator {
 				if (settings.isFlexiblePortraitResize()) {
 					return new Rectangle(content);
 				}
+				break;
 
-				width = (int) Math.ceil(allocatedWidth);
-				height = (int) Math.ceil(allocatedHeight);
+			case SQUARE:
+				if (settings.isFlexibleSquareResize()) {
+					return new Rectangle(content);
+				}
 				break;
 
 			default:
