@@ -259,21 +259,31 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	private void dragLogDivider(int dividerScreenY) {
-		if (getExtendedState() != JFrame.NORMAL) {
+		int windowState = getExtendedState();
+		boolean maximized = windowState == JFrame.MAXIMIZED_BOTH;
+
+		if (windowState != JFrame.NORMAL && !maximized) {
 			return;
 		}
 
 		Dimension content = availableClientContentSize();
 		Rectangle screen = usableScreen();
 
-		int maximumViewportWidth = screen.width - (getWidth() - content.width);
+		int maximumViewportWidth;
+
+		if (maximized) {
+			maximumViewportWidth = content.width;
+		} else {
+			maximumViewportWidth = screen.width - (getWidth() - content.width);
+		}
 
 		ClientLayoutResult current = layoutCalculator.calculate(layoutSettings, content);
 
-		int targetPitchHeight = dividerScreenY - layoutPanel.getLocationOnScreen().y - current.fieldBounds().y;
+		int targetPitchHeight = dividerScreenY - layoutPanel.getLocationOnScreen().y
+				- current.fieldBounds().y;
 
-		ClientLayoutCalculator.DividerAdjustment adjustment = layoutCalculator.dividerAdjustment(layoutSettings, 
-			current, targetPitchHeight, maximumViewportWidth);
+		ClientLayoutCalculator.DividerAdjustment adjustment = layoutCalculator.dividerAdjustment(
+				layoutSettings, current, targetPitchHeight, maximumViewportWidth);
 
 		if (adjustment == null) {
 			return;
@@ -281,12 +291,14 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 		layoutSettings.setDividerScale(adjustment.dividerScale());
 
-		if (adjustment.viewportWidth() != content.width) {
-			Dimension size = windowSizeFor(new Dimension(adjustment.viewportWidth(), content.height));
+		if (!maximized) {
+			if (adjustment.viewportWidth() != content.width) {
+				Dimension size = windowSizeFor(new Dimension(adjustment.viewportWidth(), content.height));
 
-			applyWindowSize(size, screen);
-		} else {
-			updateMinimumWindowSize();
+				applyWindowSize(size, screen);
+			} else {
+				updateMinimumWindowSize();
+			}
 		}
 
 		resizeClient();
