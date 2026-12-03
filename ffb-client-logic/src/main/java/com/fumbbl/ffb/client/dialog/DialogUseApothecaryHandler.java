@@ -30,7 +30,11 @@ public class DialogUseApothecaryHandler extends DialogHandler {
 			Player<?> player = game.getPlayerById(dialogUseApothecaryParameter.getPlayerId());
 
 			if ((ClientMode.PLAYER == getClient().getMode()) && getClient().getGame().getTeamHome().hasPlayer(player)) {
-				setDialog(DialogUseApothecary.create(getClient(), dialogUseApothecaryParameter));
+				if (dialogUseApothecaryParameter.getKnockoutReserveInducement() != null) {
+					setDialog(new DialogUseApothecaryOrPastries(getClient(), dialogUseApothecaryParameter));
+				} else {
+					setDialog(DialogUseApothecary.create(getClient(), dialogUseApothecaryParameter));
+				}
 				getDialog().showDialog(this);
 
 			} else {
@@ -43,7 +47,17 @@ public class DialogUseApothecaryHandler extends DialogHandler {
 
 	public void dialogClosed(IDialog pDialog) {
 		hideDialog();
-		if (testDialogHasId(pDialog, DialogId.USE_APOTHECARY)) {
+		if (pDialog instanceof DialogUseApothecaryOrPastries) {
+			DialogUseApothecaryOrPastries dialog = (DialogUseApothecaryOrPastries) pDialog;
+			DialogUseApothecaryParameter parameter = dialog.getDialogParameter();
+			if (dialog.isPastriesChosen()) {
+				getClient().getCommunication().sendUseInducement(parameter.getKnockoutReserveInducement(),
+					new String[]{parameter.getPlayerId()});
+			} else {
+				getClient().getCommunication().sendUseApothecary(parameter.getPlayerId(), dialog.getApothecaryType() != null,
+					dialog.getApothecaryType(), null);
+			}
+		} else if (testDialogHasId(pDialog, DialogId.USE_APOTHECARY)) {
 			DialogUseApothecary apothecaryDialog = (DialogUseApothecary) pDialog;
 			DialogUseApothecaryParameter parameter = apothecaryDialog.getDialogParameter();
 			ApothecaryType apothecaryType = null;

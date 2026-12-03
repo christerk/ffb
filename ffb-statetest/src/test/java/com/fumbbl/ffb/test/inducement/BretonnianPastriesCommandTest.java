@@ -10,13 +10,15 @@ import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.dialog.DialogId;
-import com.fumbbl.ffb.dialog.DialogUseInducementParameter;
+import com.fumbbl.ffb.dialog.DialogUseApothecariesParameter;
+import com.fumbbl.ffb.dialog.DialogUseApothecaryParameter;
 import com.fumbbl.ffb.factory.InducementTypeFactory;
 import com.fumbbl.ffb.inducement.Inducement;
 import com.fumbbl.ffb.inducement.InducementType;
 import com.fumbbl.ffb.injury.Block;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.InducementSet;
+import com.fumbbl.ffb.net.commands.ClientCommandUseApothecary;
 import com.fumbbl.ffb.net.commands.ClientCommandUseInducement;
 import com.fumbbl.ffb.net.commands.ServerCommandModelSync;
 import com.fumbbl.ffb.server.GameState;
@@ -55,8 +57,8 @@ import static org.mockito.Mockito.mock;
 
 /**
  * Command handling scenarios for Bretonnian Pastries: stray and
- * misaddressed use inducement commands, a full game state save and reload while the single step pastries dialog is
- * open, and the injured player's team (not the acting team) owning the offer in the single step.
+ * misaddressed use inducement commands, a full game state save and reload while the apothecary dialog offers the
+ * pastries, and the injured player's team (not the acting team) owning the offer in the single step.
  */
 public class BretonnianPastriesCommandTest {
 
@@ -89,16 +91,17 @@ public class BretonnianPastriesCommandTest {
 	}
 
 	@Test
-	public void pastriesSentWhileTheApothecaryDialogIsOpenAreIgnored() {
+	public void pastriesChosenInTheApothecaryDialogKeepTheApothecary() {
 		GameState state = singleBlockGame(1, 1);
 		knockOutAway1(state, null);
 		assertEquals(DialogId.USE_APOTHECARY, dialogId(state));
+		assertPastriesOffered(state, "away1");
 
+		TestRolls.on(state).general(2);
 		StepEngine.respond(state, new ClientCommandUseInducement(pastries(state), new String[]{"away1"}));
 
-		assertEquals(DialogId.USE_APOTHECARY, dialogId(state));
-		assertTrue(awayInducements(state).hasUsesLeft(pastries(state)));
-		assertTrue(pastriesReports(state).isEmpty());
+		assertEquals(PlayerState.RESERVE, playerState(state, "away1"));
+		assertFalse(awayInducements(state).hasUsesLeft(pastries(state)));
 		assertEquals(1, state.getGame().getTurnDataAway().getApothecaries());
 	}
 
@@ -128,11 +131,11 @@ public class BretonnianPastriesCommandTest {
 		knockOutAway1(state, null);
 
 		GameState reloaded = reload(state);
-		StepEngine.respond(reloaded, new ClientCommandUseInducement((InducementType) null));
+		StepEngine.respond(reloaded, new ClientCommandUseApothecary("away1", false, null, null));
 
 		assertEquals(PlayerState.KNOCKED_OUT, playerState(reloaded, "away1"));
 		assertTrue(awayInducements(reloaded).hasUsesLeft(pastries(reloaded)));
-		assertNotEquals(DialogId.USE_INDUCEMENT, dialogId(reloaded));
+		assertNotEquals(DialogId.USE_APOTHECARY, dialogId(reloaded));
 	}
 
 	// duplicated offer/handle logic drifted on the report team: the single step must use the injured player's team
@@ -162,9 +165,7 @@ public class BretonnianPastriesCommandTest {
 			StepEngine.respond(state, Commands.followup(false));
 		}
 
-		IDialogParameter dialogParameter = game.getDialogParameter();
-		assertTrue(dialogParameter instanceof DialogUseInducementParameter, "Expected the pastries offer, was " + dialogParameter);
-		assertEquals(game.getTeamHome().getId(), ((DialogUseInducementParameter) dialogParameter).getTeamId());
+		assertPastriesOffered(state, "home1");
 
 		TestRolls.on(state).general(4);
 		StepEngine.respond(state, new ClientCommandUseInducement(pastries(state), new String[]{"home1"}));
@@ -184,8 +185,10 @@ public class BretonnianPastriesCommandTest {
 		knockOutAway1(state, homeSession);
 		assertPastriesOffered(state, "away1");
 
-		StepEngine.respond(state, new ClientCommandUseInducement((InducementType) null), homeSession);
+		StepEngine.respond(state, new ClientCommandUseApothecary("away1", false, null, null), homeSession);
+		assertPastriesOffered(state, "away1");
 
+		StepEngine.respond(state, new ClientCommandUseInducement(pastries(state), new String[]{"away1"}), homeSession);
 		assertPastriesOffered(state, "away1");
 		assertTrue(awayInducements(state).hasUsesLeft(pastries(state)));
 	}
@@ -198,31 +201,53 @@ public class BretonnianPastriesCommandTest {
 		step.start();
 		assertPastriesOffered(state, "away1");
 
-		step.handleCommand(new ReceivedCommand(new ClientCommandUseInducement((InducementType) null), homeSession));
+		step.handleCommand(new ReceivedCommand(new ClientCommandUseInducement(pastries(state), new String[]{"away1"}),
+			homeSession));
 
 		assertPastriesOffered(state, "away1");
 		assertTrue(awayInducements(state).hasUsesLeft(pastries(state)));
 	}
 
 	@Test
-	public void acceptNamingAnotherPlayerDoesNotResolveThePendingMultiBlockOffer() {
+	public void acceptNamingAPlayerWithoutOfferIsIgnoredInTheMultiBlockStep() {
 		GameState state = multiBlockGame(2);
-		StepApothecaryMultiple step = multiStep(state, false, knockedOut(state, "away1"), knockedOut(state, "away2"));
+		StepApothecaryMultiple step = multiStep(state, false, knockedOut(state, "away1"));
 		step.start();
 		assertPastriesOffered(state, "away1");
-		step.handleCommand(new ReceivedCommand(new ClientCommandUseInducement((InducementType) null), null));
-		assertPastriesOffered(state, "away2");
 
-		// a late duplicate of an accept for away1
-		step.handleCommand(new ReceivedCommand(new ClientCommandUseInducement(pastries(state), new String[]{"away1"}),
+		// away2 is not injured, so nothing is offered for that player
+		step.handleCommand(new ReceivedCommand(new ClientCommandUseInducement(pastries(state), new String[]{"away2"}),
 			null));
 
-		assertPastriesOffered(state, "away2");
+		assertPastriesOffered(state, "away1");
 		assertEquals(0, awayInducements(state).getInducementMapping().get(pastries(state)).getUses());
 	}
 
 	@Test
-	public void strayPastriesWithoutAPendingOfferAreNotSpentByTheRegenerationBranch() {
+	public void strayPastriesAreIgnoredWhenTheApothecaryDialogOffersNone() {
+		GameState state = multiBlockGame(0);
+		Inducement usedPastries = new Inducement(pastries(state), 1);
+		usedPastries.setUses(1);
+		awayInducements(state).addInducement(usedPastries);
+		state.getGame().getTurnDataAway().setApothecaries(1);
+		InjuryResult knockedOut = knockedOut(state, "away1");
+		knockedOut.injuryContext().setApothecaryStatus(ApothecaryStatus.DO_REQUEST);
+		StepApothecaryMultiple step = multiStep(state, false, knockedOut);
+		step.start();
+		assertEquals(DialogId.USE_APOTHECARIES, dialogId(state));
+		assertTrue(((DialogUseApothecariesParameter) state.getGame().getDialogParameter()).getInjuryDescriptions().stream()
+			.allMatch(description -> description.getKnockoutReserveInducement() == null));
+
+		step.handleCommand(new ReceivedCommand(new ClientCommandUseInducement(pastries(state), new String[]{"away1"}),
+			null));
+
+		assertEquals(DialogId.USE_APOTHECARIES, dialogId(state));
+		assertEquals(1, awayInducements(state).getInducementMapping().get(pastries(state)).getUses());
+		assertTrue(pastriesReports(state).isEmpty());
+	}
+
+	@Test
+	public void pastriesChosenInTheMultiBlockApothecaryDialogResolveTheKnockout() {
 		GameState state = multiBlockGame(1);
 		state.getGame().getTurnDataAway().setApothecaries(1);
 		InjuryResult knockedOut = knockedOut(state, "away1");
@@ -230,13 +255,15 @@ public class BretonnianPastriesCommandTest {
 		StepApothecaryMultiple step = multiStep(state, false, knockedOut);
 		step.start();
 		assertEquals(DialogId.USE_APOTHECARIES, dialogId(state));
+		assertPastriesOffered(state, "away1");
 
-		// the apothecary dialog is open, no pastries offer is pending
+		TestRolls.on(state).general(2);
 		step.handleCommand(new ReceivedCommand(new ClientCommandUseInducement(pastries(state), new String[]{"away1"}),
 			null));
 
-		assertEquals(0, awayInducements(state).getInducementMapping().get(pastries(state)).getUses());
-		assertTrue(pastriesReports(state).isEmpty());
+		assertEquals(PlayerState.RESERVE, playerState(state, "away1"));
+		assertEquals(1, state.getGame().getTurnDataAway().getApothecaries());
+		assertEquals(Collections.singletonList("roll:away1:2"), lastRoll(state));
 	}
 
 	// helpers
@@ -333,8 +360,18 @@ public class BretonnianPastriesCommandTest {
 
 	private void assertPastriesOffered(GameState state, String playerId) {
 		IDialogParameter dialogParameter = state.getGame().getDialogParameter();
-		assertTrue(dialogParameter instanceof DialogUseInducementParameter, "Expected the pastries offer, was " + dialogParameter);
-		assertEquals(playerId, ((DialogUseInducementParameter) dialogParameter).getPlayerId());
+		boolean offered;
+		if (dialogParameter instanceof DialogUseApothecaryParameter) {
+			DialogUseApothecaryParameter parameter = (DialogUseApothecaryParameter) dialogParameter;
+			offered = playerId.equals(parameter.getPlayerId()) && (parameter.getKnockoutReserveInducement() != null);
+		} else if (dialogParameter instanceof DialogUseApothecariesParameter) {
+			offered = ((DialogUseApothecariesParameter) dialogParameter).getInjuryDescriptions().stream()
+				.anyMatch(description -> playerId.equals(description.getPlayerId())
+					&& (description.getKnockoutReserveInducement() != null));
+		} else {
+			offered = false;
+		}
+		assertTrue(offered, "Expected the pastries offer for " + playerId + ", was " + dialogParameter);
 	}
 
 	private DialogId dialogId(GameState state) {

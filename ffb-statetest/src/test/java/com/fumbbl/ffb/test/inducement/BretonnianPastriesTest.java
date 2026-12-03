@@ -5,7 +5,7 @@ import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.dialog.DialogId;
-import com.fumbbl.ffb.dialog.DialogUseInducementParameter;
+import com.fumbbl.ffb.dialog.DialogUseApothecaryParameter;
 import com.fumbbl.ffb.factory.InducementTypeFactory;
 import com.fumbbl.ffb.inducement.Inducement;
 import com.fumbbl.ffb.inducement.InducementType;
@@ -34,11 +34,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class BretonnianPastriesTest {
@@ -57,7 +56,7 @@ public class BretonnianPastriesTest {
 		GameState state = setUpGame(0, 1, 0);
 
 		knockOutDefender(state);
-		assertPastriesOffered(state);
+		assertPastriesOffered(state, false);
 
 		TestRolls.on(state).general(2);
 		StepEngine.respond(state, new ClientCommandUseInducement(pastries(state), new String[]{DEFENDER}));
@@ -72,7 +71,7 @@ public class BretonnianPastriesTest {
 		GameState state = setUpGame(0, 1, 0);
 
 		knockOutDefender(state);
-		assertPastriesOffered(state);
+		assertPastriesOffered(state, false);
 
 		TestRolls.on(state).general(1);
 		StepEngine.respond(state, new ClientCommandUseInducement(pastries(state), new String[]{DEFENDER}));
@@ -87,13 +86,13 @@ public class BretonnianPastriesTest {
 		GameState state = setUpGame(0, 1, 0);
 
 		knockOutDefender(state);
-		assertPastriesOffered(state);
+		assertPastriesOffered(state, false);
 
-		StepEngine.respond(state, new ClientCommandUseInducement((InducementType) null));
+		StepEngine.respond(state, new ClientCommandUseApothecary(DEFENDER, false, null, null));
 
 		assertEquals(PlayerState.KNOCKED_OUT, defenderState(state));
 		assertTrue(inducementSet(state).hasUsesLeft(pastries(state)));
-		assertFalse(isUseInducementDialog(state.getGame().getDialogParameter()));
+		assertFalse(isPastriesOffered(state.getGame().getDialogParameter()));
 		assertTrue(pastriesReports(state).isEmpty());
 	}
 
@@ -103,7 +102,7 @@ public class BretonnianPastriesTest {
 
 		knockOutDefender(state);
 
-		assertFalse(isUseInducementDialog(state.getGame().getDialogParameter()));
+		assertFalse(isPastriesOffered(state.getGame().getDialogParameter()));
 		assertEquals(PlayerState.KNOCKED_OUT, defenderState(state));
 	}
 
@@ -113,28 +112,64 @@ public class BretonnianPastriesTest {
 
 		knockOutDefender(state);
 
-		assertFalse(isUseInducementDialog(state.getGame().getDialogParameter()));
+		assertFalse(isPastriesOffered(state.getGame().getDialogParameter()));
 		assertEquals(PlayerState.KNOCKED_OUT, defenderState(state));
 	}
 
 	@Test
-	public void pastriesAreOfferedAfterApothecaryIsDeclined() {
+	public void pastriesAreOfferedInTheApothecaryDialog() {
 		GameState state = setUpGame(1, 1, 0);
 
 		knockOutDefender(state);
-		IDialogParameter dialogParameter = state.getGame().getDialogParameter();
-		assertNotNull(dialogParameter);
-		assertEquals(DialogId.USE_APOTHECARY, dialogParameter.getId());
-
-		StepEngine.respond(state, new ClientCommandUseApothecary(DEFENDER, false, null, null));
-		assertPastriesOffered(state);
+		assertPastriesOffered(state, true);
 
 		TestRolls.on(state).general(5);
 		StepEngine.respond(state, new ClientCommandUseInducement(pastries(state), new String[]{DEFENDER}));
 
+		assertNoApothecaryDialog(state);
 		assertEquals(PlayerState.RESERVE, defenderState(state));
 		assertEquals(1, state.getGame().getTurnDataAway().getApothecaries());
 		assertFalse(inducementSet(state).hasUsesLeft(pastries(state)));
+	}
+
+	@Test
+	public void decliningTheApothecaryDialogDoesNotOfferPastriesAgain() {
+		GameState state = setUpGame(1, 1, 0);
+
+		knockOutDefender(state);
+		assertPastriesOffered(state, true);
+
+		StepEngine.respond(state, new ClientCommandUseApothecary(DEFENDER, false, null, null));
+
+		assertNoApothecaryDialog(state);
+		assertEquals(PlayerState.KNOCKED_OUT, defenderState(state));
+		assertEquals(1, state.getGame().getTurnDataAway().getApothecaries());
+		assertTrue(inducementSet(state).hasUsesLeft(pastries(state)));
+		assertTrue(pastriesReports(state).isEmpty());
+	}
+
+	@Test
+	public void apothecaryDialogOffersNoPastriesWithoutUsesLeft() {
+		GameState state = setUpGame(1, 1, 1);
+
+		knockOutDefender(state);
+
+		IDialogParameter dialogParameter = state.getGame().getDialogParameter();
+		assertEquals(DialogId.USE_APOTHECARY, dialogParameter.getId());
+		assertNull(((DialogUseApothecaryParameter) dialogParameter).getKnockoutReserveInducement());
+	}
+
+	@Test
+	public void pastriesAreNotUsedForAnApothecaryAnswerWhenOnlyPastriesAreOffered() {
+		GameState state = setUpGame(0, 1, 0);
+
+		knockOutDefender(state);
+		assertPastriesOffered(state, false);
+
+		StepEngine.respond(state, new ClientCommandUseApothecary(DEFENDER, true, null, null));
+
+		assertPastriesOffered(state, false);
+		assertTrue(inducementSet(state).hasUsesLeft(pastries(state)));
 	}
 
 	@Test
@@ -144,24 +179,22 @@ public class BretonnianPastriesTest {
 		knockOutDefender(state);
 		assertEquals(DialogId.USE_APOTHECARY, state.getGame().getDialogParameter().getId());
 
+		assertPastriesOffered(state, true);
 		StepEngine.respond(state, new ClientCommandUseApothecary(DEFENDER, true, null, null));
 
-		assertFalse(isUseInducementDialog(state.getGame().getDialogParameter()));
+		assertFalse(isPastriesOffered(state.getGame().getDialogParameter()));
 		assertEquals(PlayerState.RESERVE, defenderState(state));
 		assertEquals(0, state.getGame().getTurnDataAway().getApothecaries());
 		assertTrue(inducementSet(state).hasUsesLeft(pastries(state)));
 	}
 
 	@Test
-	public void turnTimerIsStoppedWhileTheOpponentDecidesAfterDecliningTheApothecary() {
-		GameState state = setUpGame(1, 1, 0);
+	public void turnTimerIsStoppedWhileTheOpponentDecidesAboutThePastries() {
+		GameState state = setUpGame(0, 1, 0);
 		state.getGame().setStarted(new Date());
 
 		knockOutDefender(state);
-		assertEquals(DialogId.USE_APOTHECARY, state.getGame().getDialogParameter().getId());
-
-		StepEngine.respond(state, new ClientCommandUseApothecary(DEFENDER, false, null, null));
-		assertPastriesOffered(state);
+		assertPastriesOffered(state, false);
 		assertTrue(state.getGame().isWaitingForOpponent());
 		assertEquals(0, state.getTurnTimeStarted());
 
@@ -206,18 +239,25 @@ public class BretonnianPastriesTest {
 		}
 	}
 
-	private void assertPastriesOffered(GameState state) {
+	private void assertPastriesOffered(GameState state, boolean withApothecary) {
 		IDialogParameter dialogParameter = state.getGame().getDialogParameter();
-		assertTrue(isUseInducementDialog(dialogParameter), "Expected use inducement dialog, was " + dialogParameter);
-		DialogUseInducementParameter parameter = (DialogUseInducementParameter) dialogParameter;
-		assertEquals(state.getGame().getTeamAway().getId(), parameter.getTeamId());
+		assertTrue(isPastriesOffered(dialogParameter), "Expected apothecary dialog with pastries, was " + dialogParameter);
+		DialogUseApothecaryParameter parameter = (DialogUseApothecaryParameter) dialogParameter;
 		assertEquals(DEFENDER, parameter.getPlayerId());
-		assertArrayEquals(new InducementType[]{pastries(state)}, parameter.getInducementTypes());
+		assertEquals(pastries(state).getName(), parameter.getKnockoutReserveInducement().getName());
+		assertEquals(withApothecary, !parameter.getApothecaryTypes().isEmpty());
 		assertEquals(StepId.APOTHECARY, state.getCurrentStep().getId());
 	}
 
-	private boolean isUseInducementDialog(IDialogParameter dialogParameter) {
-		return dialogParameter != null && dialogParameter.getId() == DialogId.USE_INDUCEMENT;
+	private void assertNoApothecaryDialog(GameState state) {
+		IDialogParameter dialogParameter = state.getGame().getDialogParameter();
+		assertTrue((dialogParameter == null) || (dialogParameter.getId() != DialogId.USE_APOTHECARY),
+			"Expected no apothecary dialog, was " + dialogParameter);
+	}
+
+	private boolean isPastriesOffered(IDialogParameter dialogParameter) {
+		return (dialogParameter instanceof DialogUseApothecaryParameter)
+			&& (((DialogUseApothecaryParameter) dialogParameter).getKnockoutReserveInducement() != null);
 	}
 
 	private int defenderState(GameState state) {

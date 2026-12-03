@@ -10,6 +10,7 @@ import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
 import com.fumbbl.ffb.dialog.DialogUseApothecariesParameter;
 import com.fumbbl.ffb.dialog.DialogUseApothecaryParameter;
+import com.fumbbl.ffb.inducement.InducementType;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.util.StringTool;
 
@@ -34,10 +35,14 @@ public class DialogUseApothecariesHandler extends DialogHandler {
 
 				if (dialogParameter.getInjuryDescriptions().size() == 1) {
 					InjuryDescription description = dialogParameter.getInjuryDescriptions().get(0);
-					setDialog(DialogUseApothecary.create(getClient(),
-						new DialogUseApothecaryParameter(description.getPlayerId(), description.getPlayerState(),
-							description.getSeriousInjury(),
-							description.getApothecaryTypes())));
+					DialogUseApothecaryParameter parameter = new DialogUseApothecaryParameter(description.getPlayerId(),
+						description.getPlayerState(), description.getSeriousInjury(), description.getApothecaryTypes(),
+						description.getKnockoutReserveInducement());
+					if (parameter.getKnockoutReserveInducement() != null) {
+						setDialog(new DialogUseApothecaryOrPastries(getClient(), parameter));
+					} else {
+						setDialog(DialogUseApothecary.create(getClient(), parameter));
+					}
 
 				} else {
 					setDialog(new DialogUseApothecaries(getClient(), dialogParameter));
@@ -63,7 +68,21 @@ public class DialogUseApothecariesHandler extends DialogHandler {
 		SeriousInjury seriousInjury = null;
 		PlayerState playerState = null;
 
-		if (testDialogHasId(pDialog, DialogId.USE_APOTHECARY)) {
+		InducementType knockoutReserveInducement = null;
+
+		if (pDialog instanceof DialogUseApothecaryOrPastries) {
+			DialogUseApothecaryOrPastries dialog = (DialogUseApothecaryOrPastries) pDialog;
+			InjuryDescription injuryDescription = allInjuries.get(0);
+			if (dialog.isPastriesChosen()) {
+				playerId = injuryDescription.getPlayerId();
+				knockoutReserveInducement = injuryDescription.getKnockoutReserveInducement();
+			} else if (dialog.getApothecaryType() != null) {
+				playerId = injuryDescription.getPlayerId();
+				apothecaryType = dialog.getApothecaryType();
+				seriousInjury = injuryDescription.getSeriousInjury();
+			}
+			playerState = injuryDescription.getPlayerState();
+		} else if (testDialogHasId(pDialog, DialogId.USE_APOTHECARY)) {
 			DialogUseApothecary dialog = (DialogUseApothecary) pDialog;
 			InjuryDescription injuryDescription = allInjuries.get(0);
 			if (dialog.isChoiceOne()) {
@@ -82,8 +101,11 @@ public class DialogUseApothecariesHandler extends DialogHandler {
 			apothecaryType = useApothecaries.getApothecaryType();
 			seriousInjury = useApothecaries.getSeriousInjury();
 			playerState = useApothecaries.getSelectedPlayerState();
+			knockoutReserveInducement = useApothecaries.getKnockoutReserveInducement();
 		}
-		if (StringTool.isProvided(playerId)) {
+		if (StringTool.isProvided(playerId) && (knockoutReserveInducement != null)) {
+			getClient().getCommunication().sendUseInducement(knockoutReserveInducement, new String[]{playerId});
+		} else if (StringTool.isProvided(playerId)) {
 			getClient().getCommunication().sendUseApothecary(playerId, true, apothecaryType, seriousInjury, playerState);
 		} else {
 			getClient().getCommunication().sendUseApothecaries(Collections.emptyList());

@@ -147,12 +147,15 @@ public class StepApothecaryMultiple extends AbstractStep {
 				case CLIENT_USE_INDUCEMENT:
 					ClientCommandUseInducement clientCommandUseInducement =
 						(ClientCommandUseInducement) pReceivedCommand.getCommand();
-					Optional<InjuryResult> knockoutReserveResult = injuryWaitingForKnockoutReserve();
 					InducementType usedInducement = clientCommandUseInducement.getInducementType();
 					boolean regenerationAnswer = (usedInducement == null) || usedInducement.hasUsage(Usage.REGENERATION);
-					if (knockoutReserveResult.isPresent()) {
-						InjuryResult result = knockoutReserveResult.get();
-						if (new KnockoutReserveService().isAnswer(getGameState(), pReceivedCommand, injuredPlayer(result, game))) {
+					if ((usedInducement != null) && usedInducement.hasUsage(Usage.KNOCKOUT_RESERVE)) {
+						Optional<InjuryResult> knockoutReserveResult =
+							knockoutReserveOfferedFor(clientCommandUseInducement.getPlayerIds());
+						if (knockoutReserveResult.isPresent() && new KnockoutReserveService().isAnswer(getGameState(),
+							pReceivedCommand, injuredPlayer(knockoutReserveResult.get(), game))) {
+							InjuryResult result = knockoutReserveResult.get();
+							resetUnansweredOffers(result);
 							handleKnockoutReserve(result, usedInducement);
 							commandStatus = StepCommandStatus.EXECUTE_STEP;
 						}
@@ -271,6 +274,10 @@ public class StepApothecaryMultiple extends AbstractStep {
 							ApothecaryStatus.WAIT_FOR_APOTHECARY_USE)
 						.forEach(
 							injuryResult -> injuryResult.injuryContext().setApothecaryStatus(ApothecaryStatus.DO_NOT_USE_APOTHECARY));
+					injuryResults.stream()
+						.filter(injuryResult -> injuryResult.injuryContext().fApothecaryStatus ==
+							ApothecaryStatus.WAIT_FOR_PASTRIES_USE)
+						.forEach(injuryResult -> new KnockoutReserveService().decline(injuryResult));
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_USE_APOTHECARY:
@@ -306,9 +313,7 @@ public class StepApothecaryMultiple extends AbstractStep {
 							injuryResult.injuryContext().setApothecaryStatus(newStatus);
 
 						});
-					injuryResults.stream()
-						.filter(result -> result.injuryContext().getApothecaryStatus() == ApothecaryStatus.WAIT_FOR_APOTHECARY_USE)
-						.forEach(result -> result.injuryContext().setApothecaryStatus(ApothecaryStatus.DO_REQUEST));
+					resetUnansweredOffers(null);
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 
 					break;
@@ -444,9 +449,10 @@ public class StepApothecaryMultiple extends AbstractStep {
 		Map<ApothecaryStatus, List<InjuryResult>> groupedInjuries = regenerationFailedResults.stream()
 			.collect(Collectors.groupingBy(injuryResult -> injuryResult.injuryContext().getApothecaryStatus()));
 
+		List<InjuryDescription> injuryDescriptions = new ArrayList<>();
+		Set<String> knockoutReserveDefenders = new HashSet<>();
 		List<InjuryResult> doRequest = groupedInjuries.get(ApothecaryStatus.DO_REQUEST);
 		if (doRequest != null && !doRequest.isEmpty()) {
-			List<InjuryDescription> injuryDescriptions = new ArrayList<>();
 			int remainingApos = remainingApos();
 			doRequest.forEach(injuryResult -> {
 				injuryResult.report(this);
@@ -455,21 +461,27 @@ public class StepApothecaryMultiple extends AbstractStep {
 				List<ApothecaryType> apothecaryTypes =
 					ApothecaryType.forPlayer(game, game.getPlayerById(injuryContext.fDefenderId),
 						injuryContext.getPlayerState());
+				// a knocked out player can be given the pastries instead, they are offered in the same dialog
+				InducementType knockoutReserveInducement = knockoutReserveInducement(injuryResult, knockoutReserveDefenders);
 				if (remainingApos > 0 && !apothecaryTypes.isEmpty()) {
 					injuryContext.setApothecaryStatus(ApothecaryStatus.WAIT_FOR_APOTHECARY_USE);
 					injuryDescriptions.add(new InjuryDescription(injuryContext.getDefenderId(), injuryContext.getPlayerState(),
-						injuryContext.fSeriousInjury, apothecaryTypes));
+						injuryContext.fSeriousInjury, apothecaryTypes, knockoutReserveInducement));
+				} else if (knockoutReserveInducement != null) {
+					injuryContext.setApothecaryStatus(ApothecaryStatus.WAIT_FOR_PASTRIES_USE);
+					injuryDescriptions.add(new InjuryDescription(injuryContext.getDefenderId(), injuryContext.getPlayerState(),
+						injuryContext.fSeriousInjury, Collections.emptyList(), knockoutReserveInducement));
 				} else {
 					injuryContext.setApothecaryStatus(ApothecaryStatus.DO_NOT_USE_APOTHECARY);
 				}
 			});
+		}
 
-			if (!injuryDescriptions.isEmpty()) {
-				UtilServerDialog.showDialog(getGameState(), new DialogUseApothecariesParameter(teamId, injuryDescriptions),
-					true);
-				getResult().setNextAction(StepAction.CONTINUE);
-				return;
-			}
+		List<InjuryResult> noApothecary = groupedInjuries.get(ApothecaryStatus.NO_APOTHECARY);
+		if (!injuryDescriptions.isEmpty()) {
+			addKnockoutReserveOffers(noApothecary, injuryDescriptions, knockoutReserveDefenders);
+			showApothecariesDialog(injuryDescriptions);
+			return;
 		}
 
 		List<InjuryResult> useApo = groupedInjuries.get(ApothecaryStatus.USE_APOTHECARY);
@@ -486,8 +498,10 @@ public class StepApothecaryMultiple extends AbstractStep {
 			}
 		}
 
-
-		if (offerKnockoutReserve()) {
+		// once the chosen apothecaries are rolled, the remaining knocked out players are offered the pastries on their own
+		addKnockoutReserveOffers(noApothecary, injuryDescriptions, knockoutReserveDefenders);
+		if (!injuryDescriptions.isEmpty()) {
+			showApothecariesDialog(injuryDescriptions);
 			return;
 		}
 
@@ -606,33 +620,85 @@ public class StepApothecaryMultiple extends AbstractStep {
 		}
 	}
 
-	private boolean offerKnockoutReserve() {
-		KnockoutReserveService knockoutReserveService = new KnockoutReserveService();
-		Optional<InducementType> inducementType =
-			knockoutReserveService.availableInducement(getTurnData().getInducementSet());
-		if (!inducementType.isPresent()) {
-			return false;
+	/**
+	 * Adds an offer of the pastries on their own for each knocked out player the coach is not asked about
+	 * apothecaries for.
+	 */
+	private void addKnockoutReserveOffers(List<InjuryResult> noApothecary, List<InjuryDescription> injuryDescriptions,
+		Set<String> knockoutReserveDefenders) {
+		if (noApothecary == null) {
+			return;
 		}
-		Optional<InjuryResult> knockedOutResult = regenerationFailedResults.stream()
-			.filter(result -> knockoutReserveService.isEligible(result)
-				&& canBeMovedToReserves(result))
-			.findFirst();
-		if (knockedOutResult.isPresent()) {
-			InjuryResult result = knockedOutResult.get();
-			knockoutReserveService.offer(this, result, injuredPlayer(result, getGameState().getGame()),
-				inducementType.get());
-			return true;
-		}
-		return false;
+		noApothecary.forEach(injuryResult -> {
+			InducementType knockoutReserveInducement = knockoutReserveInducement(injuryResult, knockoutReserveDefenders);
+			if (knockoutReserveInducement != null) {
+				InjuryContext injuryContext = injuryResult.injuryContext();
+				injuryContext.setApothecaryStatus(ApothecaryStatus.WAIT_FOR_PASTRIES_USE);
+				injuryDescriptions.add(new InjuryDescription(injuryContext.getDefenderId(), injuryContext.getPlayerState(),
+					injuryContext.fSeriousInjury, Collections.emptyList(), knockoutReserveInducement));
+			}
+		});
 	}
 
-	private Optional<InjuryResult> injuryWaitingForKnockoutReserve() {
-		if (regenerationFailedResults == null) {
+	private void showApothecariesDialog(List<InjuryDescription> injuryDescriptions) {
+		UtilServerDialog.showDialog(getGameState(), new DialogUseApothecariesParameter(teamId, injuryDescriptions), true);
+		getResult().setNextAction(StepAction.CONTINUE);
+	}
+
+	/**
+	 * @param knockoutReserveDefenders the players the pastries are already offered for in the dialog being built, the
+	 *                                 player of the injury is added if they are offered for it
+	 * @return the pastries to offer for the injury, null if none are offered
+	 */
+	private InducementType knockoutReserveInducement(InjuryResult injuryResult, Set<String> knockoutReserveDefenders) {
+		Optional<InducementType> inducementType =
+			new KnockoutReserveService().inducementFor(injuryResult, getTurnData().getInducementSet());
+		if (inducementType.isPresent() && canBeMovedToReserves(injuryResult)
+			&& knockoutReserveDefenders.add(injuryResult.injuryContext().getDefenderId())) {
+			return inducementType.get();
+		}
+		return null;
+	}
+
+	/**
+	 * @return the injury waiting in the apothecary dialog for which the pastries were offered for the given player
+	 */
+	private Optional<InjuryResult> knockoutReserveOfferedFor(String[] playerIds) {
+		Game game = getGameState().getGame();
+		if (!ArrayTool.isProvided(playerIds) || (regenerationFailedResults == null)
+			|| !(game.getDialogParameter() instanceof DialogUseApothecariesParameter)) {
+			return Optional.empty();
+		}
+		String playerId = playerIds[0];
+		boolean offered = ((DialogUseApothecariesParameter) game.getDialogParameter()).getInjuryDescriptions().stream()
+			.anyMatch(description -> playerId.equals(description.getPlayerId())
+				&& (description.getKnockoutReserveInducement() != null));
+		if (!offered) {
 			return Optional.empty();
 		}
 		return regenerationFailedResults.stream()
-			.filter(result -> result.injuryContext().getApothecaryStatus() == ApothecaryStatus.WAIT_FOR_PASTRIES_USE)
+			.filter(result -> playerId.equals(result.injuryContext().getDefenderId())
+				&& new KnockoutReserveService().isEligible(result)
+				&& ((result.injuryContext().getApothecaryStatus() == ApothecaryStatus.WAIT_FOR_PASTRIES_USE)
+				|| (result.injuryContext().getApothecaryStatus() == ApothecaryStatus.WAIT_FOR_APOTHECARY_USE)))
 			.findFirst();
+	}
+
+	/**
+	 * Puts the injuries still waiting in the apothecary dialog back to their state before it, so they are offered
+	 * again once the answered injury is handled.
+	 *
+	 * @param answered the injury the coach chose an option for, null if none of them is waiting any longer
+	 */
+	private void resetUnansweredOffers(InjuryResult answered) {
+		injuryResults.stream().filter(result -> result != answered).forEach(result -> {
+			ApothecaryStatus status = result.injuryContext().getApothecaryStatus();
+			if (status == ApothecaryStatus.WAIT_FOR_APOTHECARY_USE) {
+				result.injuryContext().setApothecaryStatus(ApothecaryStatus.DO_REQUEST);
+			} else if (status == ApothecaryStatus.WAIT_FOR_PASTRIES_USE) {
+				result.injuryContext().setApothecaryStatus(ApothecaryStatus.NO_APOTHECARY);
+			}
+		});
 	}
 
 	private void handleKnockoutReserve(InjuryResult result, InducementType inducementType) {

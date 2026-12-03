@@ -2,7 +2,7 @@ package com.fumbbl.ffb.server.util.bb2025;
 
 import com.fumbbl.ffb.ApothecaryStatus;
 import com.fumbbl.ffb.PlayerState;
-import com.fumbbl.ffb.dialog.DialogUseInducementParameter;
+import com.fumbbl.ffb.dialog.DialogUseApothecaryParameter;
 import com.fumbbl.ffb.inducement.InducementType;
 import com.fumbbl.ffb.inducement.Usage;
 import com.fumbbl.ffb.injury.context.InjuryContext;
@@ -21,12 +21,14 @@ import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerInducementUse;
 import com.fumbbl.ffb.util.ArrayTool;
 
+import java.util.Collections;
 import java.util.Optional;
 
 /**
  * Offers and resolves inducements with {@link Usage#KNOCKOUT_RESERVE} (Bretonnian Pastries): once a player is
- * Knocked Out and the apothecary was not used, the coach of the player's team may use the inducement to move the
- * player to the Reserves box on a successful roll.
+ * Knocked Out, the coach of the player's team may use the inducement to move the player to the Reserves box on a
+ * successful roll. The inducement is offered in the apothecary dialog, together with the apothecaries if the coach
+ * is asked about them, or on its own if not.
  */
 public class KnockoutReserveService {
 
@@ -38,47 +40,57 @@ public class KnockoutReserveService {
 	}
 
 	/**
-	 * @return true if the injury is a knock out that the apothecary did not treat, a missing apothecary status means no
-	 * apothecary was involved
+	 * @return true if the injury is a knock out
 	 */
 	public boolean isEligible(InjuryResult injuryResult) {
-		InjuryContext injuryContext = injuryResult.injuryContext();
-		ApothecaryStatus apothecaryStatus = injuryContext.getApothecaryStatus();
-		return injuryContext.isKnockedOut() && ((apothecaryStatus == null)
-			|| (apothecaryStatus == ApothecaryStatus.NO_APOTHECARY)
-			|| (apothecaryStatus == ApothecaryStatus.DO_NOT_USE_APOTHECARY));
+		return injuryResult.injuryContext().isKnockedOut();
 	}
 
 	/**
-	 * Shows the use inducement dialog to the coach of the injured player and waits for the answer.
+	 * @return the inducement to offer for the injury, empty if it is no knock out or no inducement has uses left
 	 */
-	public void offer(IStep step, InjuryResult injuryResult, Player<?> injuredPlayer, InducementType inducementType) {
-		UtilServerDialog.showDialog(step.getGameState(), new DialogUseInducementParameter(injuredPlayer.getTeam().getId(),
-			new InducementType[]{inducementType}, injuredPlayer.getId()), true);
-		injuryResult.injuryContext().setApothecaryStatus(ApothecaryStatus.WAIT_FOR_PASTRIES_USE);
+	public Optional<InducementType> inducementFor(InjuryResult injuryResult, InducementSet inducementSet) {
+		return isEligible(injuryResult) ? availableInducement(inducementSet) : Optional.empty();
+	}
+
+	/**
+	 * Shows the apothecary dialog with the inducement as the only option to the coach of the injured player, for an
+	 * injury the coach is not asked about apothecaries for, and waits for the answer.
+	 */
+	public void offerWithoutApothecary(IStep step, InjuryResult injuryResult, InducementType inducementType) {
+		InjuryContext injuryContext = injuryResult.injuryContext();
+		UtilServerDialog.showDialog(step.getGameState(), new DialogUseApothecaryParameter(injuryContext.getDefenderId(),
+			injuryContext.getPlayerState(), injuryContext.getSeriousInjury(), Collections.emptyList(), inducementType), true);
+		injuryContext.setApothecaryStatus(ApothecaryStatus.WAIT_FOR_PASTRIES_USE);
 		step.getResult().setNextAction(StepAction.CONTINUE);
 	}
 
 	/**
 	 * @param receivedCommand a CLIENT_USE_INDUCEMENT command
-	 * @return true if the command answers the offer made for the injured player: it comes from the coach of the
-	 * player's team and either declines or uses a knockout reserve inducement for that player
+	 * @return true if the command uses a knockout reserve inducement for the injured player and comes from the coach
+	 * of the player's team
 	 */
 	public boolean isAnswer(GameState gameState, ReceivedCommand receivedCommand, Player<?> injuredPlayer) {
 		ClientCommandUseInducement command = (ClientCommandUseInducement) receivedCommand.getCommand();
 		InducementType inducementType = command.getInducementType();
 		String[] playerIds = command.getPlayerIds();
-		boolean forInjuredPlayer = ArrayTool.isProvided(playerIds) ? injuredPlayer.getId().equals(playerIds[0])
-			: inducementType == null;
-		return forInjuredPlayer && ((inducementType == null) || inducementType.hasUsage(Usage.KNOCKOUT_RESERVE))
+		return ArrayTool.isProvided(playerIds) && injuredPlayer.getId().equals(playerIds[0])
+			&& (inducementType != null) && inducementType.hasUsage(Usage.KNOCKOUT_RESERVE)
 			&& UtilServerSteps.checkCommandIsFromPlayerTeam(gameState, receivedCommand, injuredPlayer);
 	}
 
 	/**
-	 * Handles the coach's answer. If the inducement is used it is consumed and rolled for; on a successful roll the
-	 * injury is changed to {@link PlayerState#RESERVE}.
+	 * Records that the coach declined the inducement offered on its own.
+	 */
+	public void decline(InjuryResult injuryResult) {
+		injuryResult.injuryContext().setApothecaryStatus(ApothecaryStatus.DO_NOT_USE_PASTRIES);
+	}
+
+	/**
+	 * Uses the inducement for the injury: it is consumed and rolled for; on a successful roll the injury is changed to
+	 * {@link PlayerState#RESERVE}. The apothecary is not used for the injury.
 	 *
-	 * @param inducementType the inducement sent by the client, null if declined
+	 * @param inducementType the inducement sent by the client
 	 * @return true if the roll was successful and the player goes to the Reserves box
 	 */
 	public boolean use(IStep step, InjuryResult injuryResult, Player<?> injuredPlayer, InducementType inducementType,

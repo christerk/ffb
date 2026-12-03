@@ -7,7 +7,9 @@ import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.bb2020.InjuryDescription;
 import com.fumbbl.ffb.dialog.DialogId;
+import com.fumbbl.ffb.dialog.DialogUseApothecariesParameter;
 import com.fumbbl.ffb.dialog.DialogUseInducementParameter;
 import com.fumbbl.ffb.factory.InducementTypeFactory;
 import com.fumbbl.ffb.inducement.Inducement;
@@ -45,6 +47,7 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -80,7 +83,7 @@ public class StepApothecaryMultipleLegacySaveTest {
 		StepApothecaryMultiple step = defenderStep(injury("away1", PlayerState.KNOCKED_OUT),
 			injury("away2", PlayerState.KNOCKED_OUT));
 		step.start();
-		assertEquals("away1", ((DialogUseInducementParameter) dialog()).getPlayerId());
+		assertEquals(Arrays.asList("away1", "away2"), pastriesOfferedFor());
 
 		StepApothecaryMultiple restored = legacyRoundTrip(step, new int[]{0, 1}, new int[0], new int[0]);
 
@@ -199,7 +202,7 @@ public class StepApothecaryMultipleLegacySaveTest {
 
 		// the coach keeps the Seriously Injured result of the apothecary roll, then the pastries are offered for away2
 		step.handleCommand(new ReceivedCommand(new ClientCommandApothecaryChoice("away1", true), null));
-		assertEquals("away2", ((DialogUseInducementParameter) dialog()).getPlayerId());
+		assertEquals(Collections.singletonList("away2"), pastriesOfferedFor());
 		assertEquals(0, game.getTurnDataAway().getApothecaries());
 
 		// an older server lost the shared objects on a reload, so its save still lists the stale copy
@@ -446,5 +449,13 @@ public class StepApothecaryMultipleLegacySaveTest {
 		Game game = state.getGame();
 		Player<?> player = game.getPlayerById(playerId);
 		return game.getFieldModel().getPlayerCoordinate(player);
+	}
+
+	private List<String> pastriesOfferedFor() {
+		assertEquals(DialogId.USE_APOTHECARIES, dialog().getId());
+		return ((DialogUseApothecariesParameter) dialog()).getInjuryDescriptions().stream()
+			.filter(description -> description.getKnockoutReserveInducement() != null)
+			.map(InjuryDescription::getPlayerId)
+			.collect(Collectors.toList());
 	}
 }

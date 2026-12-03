@@ -9,8 +9,9 @@ import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.bb2020.InjuryDescription;
 import com.fumbbl.ffb.dialog.DialogId;
-import com.fumbbl.ffb.dialog.DialogUseInducementParameter;
+import com.fumbbl.ffb.dialog.DialogUseApothecariesParameter;
 import com.fumbbl.ffb.factory.InducementTypeFactory;
 import com.fumbbl.ffb.inducement.Inducement;
 import com.fumbbl.ffb.inducement.InducementType;
@@ -18,6 +19,7 @@ import com.fumbbl.ffb.injury.Block;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.InducementSet;
 import com.fumbbl.ffb.model.Player;
+import com.fumbbl.ffb.net.commands.ClientCommandUseApothecaries;
 import com.fumbbl.ffb.net.commands.ClientCommandUseApothecary;
 import com.fumbbl.ffb.net.commands.ClientCommandUseInducement;
 import com.fumbbl.ffb.net.commands.ServerCommandModelSync;
@@ -36,6 +38,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
@@ -69,14 +72,16 @@ public class BretonnianPastriesMultipleTest {
 	}
 
 	@Test
-	public void pastriesAreOfferedForTheFirstKnockedOutPlayer() {
+	public void pastriesAreOfferedForAllKnockedOutPlayersInOneDialog() {
 		StepApothecaryMultiple step = defenderStep(knockedOut("away1"), knockedOut("away2"));
 		step.start();
 
-		DialogUseInducementParameter parameter = pastriesDialog();
+		DialogUseApothecariesParameter parameter = pastriesDialog();
 		assertEquals("awayTeam", parameter.getTeamId());
-		assertEquals(pastries(), parameter.getInducementTypes()[0]);
-		assertEquals("away1", parameter.getPlayerId());
+		assertEquals(Arrays.asList("away1", "away2"), pastriesOfferedFor());
+		assertTrue(parameter.getInjuryDescriptions().stream()
+			.allMatch(description -> description.getApothecaryTypes().isEmpty()
+				&& pastries().getName().equals(description.getKnockoutReserveInducement().getName())));
 	}
 
 	@Test
@@ -94,20 +99,37 @@ public class BretonnianPastriesMultipleTest {
 	}
 
 	@Test
-	public void decliningOffersPastriesForTheNextKnockedOutPlayer() {
+	public void decliningTheDialogOffersNoFurtherPastries() {
 		StepApothecaryMultiple step = defenderStep(knockedOut("away1"), knockedOut("away2"));
 		step.start();
 
 		decline(step);
 
-		assertEquals("away2", pastriesDialog().getPlayerId());
-
-		TestRolls.on(state).general(1);
-		accept(step, "away2");
-
-		assertEquals(Arrays.asList("used:awayTeam:1", "roll:away2:1"), pastriesReports());
+		assertNoPastriesOffered();
+		assertTrue(pastriesReports().isEmpty());
 		assertEquals(PlayerState.KNOCKED_OUT, playerState("away1"));
 		assertEquals(PlayerState.KNOCKED_OUT, playerState("away2"));
+		assertTrue(awayInducements().hasUsesLeft(pastries()));
+	}
+
+	@Test
+	public void pastriesAreOfferedAgainForTheOtherPlayerWhileUsesRemain() {
+		addPastries(awayInducements());
+		StepApothecaryMultiple step = defenderStep(knockedOut("away1"), knockedOut("away2"));
+		step.start();
+
+		TestRolls.on(state).general(1);
+		accept(step, "away1");
+
+		assertEquals(Collections.singletonList("away2"), pastriesOfferedFor());
+
+		TestRolls.on(state).general(4);
+		accept(step, "away2");
+
+		assertEquals(Arrays.asList("used:awayTeam:1", "roll:away1:1", "used:awayTeam:1", "roll:away2:4"),
+			pastriesReports());
+		assertEquals(PlayerState.KNOCKED_OUT, playerState("away1"));
+		assertInReserves("away2");
 		assertFalse(awayInducements().hasUsesLeft(pastries()));
 	}
 
@@ -192,10 +214,10 @@ public class BretonnianPastriesMultipleTest {
 		StepApothecaryMultiple step = attackerStep(knockedOut("home1"), knockedOut("home1"));
 		step.start();
 
-		assertEquals("home1", pastriesDialog().getPlayerId());
+		assertEquals(Collections.singletonList("home1"), pastriesOfferedFor());
 		decline(step);
 
-		assertNotEquals(DialogId.USE_INDUCEMENT, dialogId());
+		assertNoPastriesOffered();
 		assertTrue(pastriesReports().isEmpty());
 		assertEquals(PlayerState.KNOCKED_OUT, playerState("home1"));
 		assertEquals(0, homeInducements().get(pastries()).getUses());
@@ -211,7 +233,7 @@ public class BretonnianPastriesMultipleTest {
 		TestRolls.on(state).general(1);
 		accept(step, "home1");
 
-		assertNotEquals(DialogId.USE_INDUCEMENT, dialogId());
+		assertNoPastriesOffered();
 		assertEquals(Arrays.asList("used:homeTeam:1", "roll:home1:1"), pastriesReports());
 		assertEquals(PlayerState.KNOCKED_OUT, playerState("home1"));
 		assertTrue(homeInducements().hasUsesLeft(pastries()));
@@ -246,7 +268,7 @@ public class BretonnianPastriesMultipleTest {
 
 		useApothecary(step, "home1");
 
-		assertNotEquals(DialogId.USE_INDUCEMENT, dialogId());
+		assertNoPastriesOffered();
 		assertTrue(pastriesReports().isEmpty());
 		assertEquals(0, homeInducements().getInducementMapping().get(pastries()).getUses());
 	}
@@ -258,9 +280,11 @@ public class BretonnianPastriesMultipleTest {
 			requestApothecary(knockedOut("away2")));
 		step.start();
 
+		assertEquals(Arrays.asList("away1", "away2"), pastriesOfferedFor());
 		useApothecary(step, "away1");
 
-		assertEquals("away2", pastriesDialog().getPlayerId());
+		assertEquals(Collections.singletonList("away2"), pastriesOfferedFor());
+		assertTrue(pastriesDialog().getInjuryDescriptions().get(0).getApothecaryTypes().isEmpty());
 	}
 
 	@Test
@@ -332,7 +356,7 @@ public class BretonnianPastriesMultipleTest {
 
 	private void assertCasualtyWithoutPastries() {
 		Game game = state.getGame();
-		assertNotEquals(DialogId.USE_INDUCEMENT, dialogId());
+		assertNoPastriesOffered();
 		assertEquals(PlayerState.BADLY_HURT, playerState("home1"));
 		assertEquals(FieldCoordinate.BH_HOME_X, game.getFieldModel().getPlayerCoordinate(game.getPlayerById("home1")).getX());
 		assertTrue(pastriesReports().isEmpty());
@@ -341,7 +365,7 @@ public class BretonnianPastriesMultipleTest {
 
 	private StepApothecaryMultiple reload(StepApothecaryMultiple step) {
 		step.start();
-		assertEquals(DialogId.USE_INDUCEMENT, dialogId());
+		assertEquals(DialogId.USE_APOTHECARIES, dialogId());
 		JsonObject saved = step.toJsonValue();
 		StepApothecaryMultiple restored = new StepApothecaryMultiple(state)
 			.initFrom(state.getGame().getRules(), Json.parse(saved.toString()));
@@ -383,13 +407,28 @@ public class BretonnianPastriesMultipleTest {
 	}
 
 	private void decline(IStep step) {
-		step.handleCommand(new ReceivedCommand(new ClientCommandUseInducement((InducementType) null), null));
+		step.handleCommand(new ReceivedCommand(new ClientCommandUseApothecaries(Collections.emptyList()), null));
 	}
 
-	private DialogUseInducementParameter pastriesDialog() {
+	private DialogUseApothecariesParameter pastriesDialog() {
 		IDialogParameter dialogParameter = state.getGame().getDialogParameter();
-		assertEquals(DialogId.USE_INDUCEMENT, dialogParameter.getId());
-		return (DialogUseInducementParameter) dialogParameter;
+		assertEquals(DialogId.USE_APOTHECARIES, dialogParameter.getId());
+		return (DialogUseApothecariesParameter) dialogParameter;
+	}
+
+	private List<String> pastriesOfferedFor() {
+		return pastriesDialog().getInjuryDescriptions().stream()
+			.filter(description -> description.getKnockoutReserveInducement() != null)
+			.map(InjuryDescription::getPlayerId)
+			.collect(Collectors.toList());
+	}
+
+	private void assertNoPastriesOffered() {
+		IDialogParameter dialogParameter = state.getGame().getDialogParameter();
+		assertFalse((dialogParameter instanceof DialogUseApothecariesParameter)
+				&& ((DialogUseApothecariesParameter) dialogParameter).getInjuryDescriptions().stream()
+				.anyMatch(description -> description.getKnockoutReserveInducement() != null),
+			"Expected no pastries offer, was " + dialogParameter);
 	}
 
 	private InjuryResult knockedOut(String playerId) {
