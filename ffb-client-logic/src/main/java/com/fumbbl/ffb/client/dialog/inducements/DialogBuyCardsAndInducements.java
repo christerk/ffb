@@ -1,7 +1,6 @@
 package com.fumbbl.ffb.client.dialog.inducements;
 
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
 import com.fumbbl.ffb.dialog.DialogBuyCardsAndInducementsParameter;
@@ -54,10 +53,8 @@ public class DialogBuyCardsAndInducements extends AbstractBuyInducementsDialog {
 		labelAvailableGold = new JLabel(dimensionProvider());
 		typeLabel = new JLabel(dimensionProvider());
 
-		FontCache fontCache = pClient.getUserInterface().getFontCache();
-
-		boldFont = fontCache.font(Font.BOLD, 12, dimensionProvider());
-		regularFont = fontCache.font(Font.PLAIN, 11, dimensionProvider());
+		boldFont = fontCache().referenceFont(Font.BOLD, 12);
+		regularFont = fontCache().referenceFont(Font.PLAIN, 11);
 
 
 		GameOptions gameOptions = pClient.getGame().getOptions();
@@ -137,9 +134,8 @@ public class DialogBuyCardsAndInducements extends AbstractBuyInducementsDialog {
 	}
 
 	private JLabel label(String text, Font font) {
-		JLabel label = new JLabel(dimensionProvider());
-		label.setText(text);
-		label.setFont(font);
+		JLabel label = new JLabel(dimensionProvider(), text);
+		label.setReferenceFont(font);
 		return label;
 	}
 
@@ -166,7 +162,7 @@ public class DialogBuyCardsAndInducements extends AbstractBuyInducementsDialog {
 		JPanel panelGold = new JPanel();
 		panelGold.setLayout(new BoxLayout(panelGold, BoxLayout.X_AXIS));
 
-		labelAvailableGold.setFont(boldFont);
+		labelAvailableGold.setReferenceFont(boldFont);
 
 		panelGold.add(Box.createHorizontalGlue());
 		panelGold.add(labelAvailableGold);

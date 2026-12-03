@@ -63,6 +63,7 @@ public class DialogBuyCards extends Dialog implements ActionListener, KeyListene
 
 		fAvailableGold = pParameter.getAvailableGold();
 		fLabelAvailableGold = new JLabel(dimensionProvider());
+		fLabelAvailableGold.setReferenceFont(fontCache().referenceFont(Font.BOLD, 12));
 		updateAvailableGoldLabel();
 
 		JPanel panelGold = new JPanel();
@@ -74,6 +75,7 @@ public class DialogBuyCards extends Dialog implements ActionListener, KeyListene
 
 		fAvailableCards = pParameter.getAvailableCards();
 		fLabelAvailableCards = new JLabel(dimensionProvider());
+		fLabelAvailableCards.setReferenceFont(fontCache().referenceFont(Font.BOLD, 12));
 		updateAvailableCardsLabel();
 
 		JPanel panelCards = new JPanel();
@@ -178,17 +180,11 @@ public class DialogBuyCards extends Dialog implements ActionListener, KeyListene
 	}
 
 	private void updateAvailableGoldLabel() {
-
 		fLabelAvailableGold.setText("Available Gold: " + StringTool.formatThousands(fAvailableGold));
-		fLabelAvailableGold.setFont(fontCache().font(Font.BOLD, 12, dimensionProvider()));
-
 	}
 
 	private void updateAvailableCardsLabel() {
-
 		fLabelAvailableCards.setText("Available Cards: " + fAvailableCards);
-		fLabelAvailableCards.setFont(fontCache().font(Font.BOLD, 12, dimensionProvider()));
-
 	}
 
 	private JButton updateDeckButton(CardType pType) {

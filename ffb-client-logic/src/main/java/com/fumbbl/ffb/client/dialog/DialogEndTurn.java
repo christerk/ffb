@@ -43,7 +43,7 @@ public class DialogEndTurn extends Dialog implements ActionListener, KeyListener
 		JPanel messagePanel = new JPanel();
 		messagePanel.setLayout(new BoxLayout(messagePanel, BoxLayout.X_AXIS));
 		JLabel messageLabel = new JLabel(dimensionProvider(), "Do you really want to end your turn?");
-		messageLabel.setFont(new Font(messageLabel.getFont().getName(), Font.BOLD, messageLabel.getFont().getSize()));
+		messageLabel.setReferenceFont(messageLabel.getReferenceFont().deriveFont(Font.BOLD));
 		messagePanel.add(Box.createHorizontalGlue());
 		messagePanel.add(messageLabel);
 		messagePanel.add(Box.createHorizontalGlue());
@@ -55,7 +55,8 @@ public class DialogEndTurn extends Dialog implements ActionListener, KeyListener
 			forGoPanel.setLayout(new BoxLayout(forGoPanel, BoxLayout.X_AXIS));
 			JLabel forGoLabel = new JLabel(dimensionProvider(), "Remaining players forgo their activation (stalling check " +
 				"still applies)");
-			forGoLabel.setFont(new Font(forGoLabel.getFont().getName(), Font.PLAIN, forGoLabel.getFont().getSize() - 2));
+			forGoLabel.setReferenceFont(
+					forGoLabel.getReferenceFont().deriveFont(Font.PLAIN, forGoLabel.getReferenceFont().getSize2D() - 2));
 			forGoLabel.add(Box.createHorizontalGlue());
 			forGoPanel.add(forGoLabel);
 			forGoLabel.add(Box.createHorizontalGlue());

@@ -77,7 +77,7 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 		cancelButton.setMnemonic((int) 'C');
 
 		JLabel sectionLabel = new JLabel(dimensionProvider(), "Re-Roll settings");
-		sectionLabel.setFont(new Font(sectionLabel.getFont().getName(), Font.BOLD, sectionLabel.getFont().getSize()));
+		sectionLabel.setReferenceFont(sectionLabel.getReferenceFont().deriveFont(Font.BOLD));
 		sectionLabel.setHorizontalAlignment(JLabel.CENTER);
 
 		for (Map.Entry<CommonProperty, Map<String, String>> entry : this.settingEntries.entrySet()) {

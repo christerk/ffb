@@ -36,8 +36,7 @@ public abstract class AbstractDialogBlock extends Dialog {
 		textPanel.setOpaque(false);
 		textPanel.setLayout(new BoxLayout(textPanel, BoxLayout.X_AXIS));
 		JLabel label = new JLabel(dimensionProvider(), text);
-		label.setFont(
-			new Font(label.getFont().getName(), Font.BOLD, label.getFont().getSize()));
+		label.setReferenceFont(label.getReferenceFont().deriveFont(Font.BOLD));
 		textPanel.add(label);
 		textPanel.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));
 		return textPanel;

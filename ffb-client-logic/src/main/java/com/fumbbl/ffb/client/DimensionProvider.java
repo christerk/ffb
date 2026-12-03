@@ -134,10 +134,13 @@ public abstract class DimensionProvider {
 	public void scaleFont(java.awt.Component component) {
 		Font font = component.getFont();
 		if (font != null) {
-			component.setFont(new Font(font.getFamily(), font.getStyle(), scale(font.getSize())));
+			component.setFont(scaleFont(font));
 		}
 	}
 
+	public Font scaleFont(Font font) {
+		return new Font(font.getFamily(), font.getStyle(), scale(font.getSize()));
+	}
 
 	public TitledBorder scaleFont(TitledBorder border) {
 		Font font = border.getTitleFont();
