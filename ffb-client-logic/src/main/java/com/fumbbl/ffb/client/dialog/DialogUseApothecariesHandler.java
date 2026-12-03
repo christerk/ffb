@@ -38,11 +38,7 @@ public class DialogUseApothecariesHandler extends DialogHandler {
 					DialogUseApothecaryParameter parameter = new DialogUseApothecaryParameter(description.getPlayerId(),
 						description.getPlayerState(), description.getSeriousInjury(), description.getApothecaryTypes(),
 						description.getKnockoutReserveInducement());
-					if (parameter.getKnockoutReserveInducement() != null) {
-						setDialog(new DialogUseApothecaryOrPastries(getClient(), parameter));
-					} else {
-						setDialog(DialogUseApothecary.create(getClient(), parameter));
-					}
+					setDialog(DialogUseApothecary.create(getClient(), parameter));
 
 				} else {
 					setDialog(new DialogUseApothecaries(getClient(), dialogParameter));
@@ -70,28 +66,15 @@ public class DialogUseApothecariesHandler extends DialogHandler {
 
 		InducementType knockoutReserveInducement = null;
 
-		if (pDialog instanceof DialogUseApothecaryOrPastries) {
-			DialogUseApothecaryOrPastries dialog = (DialogUseApothecaryOrPastries) pDialog;
+		if (testDialogHasId(pDialog, DialogId.USE_APOTHECARY)) {
+			DialogUseApothecary dialog = (DialogUseApothecary) pDialog;
 			InjuryDescription injuryDescription = allInjuries.get(0);
 			if (dialog.isPastriesChosen()) {
 				playerId = injuryDescription.getPlayerId();
 				knockoutReserveInducement = injuryDescription.getKnockoutReserveInducement();
-			} else if (dialog.getApothecaryType() != null) {
+			} else if (dialog.isApothecaryUsed()) {
 				playerId = injuryDescription.getPlayerId();
-				apothecaryType = dialog.getApothecaryType();
-				seriousInjury = injuryDescription.getSeriousInjury();
-			}
-			playerState = injuryDescription.getPlayerState();
-		} else if (testDialogHasId(pDialog, DialogId.USE_APOTHECARY)) {
-			DialogUseApothecary dialog = (DialogUseApothecary) pDialog;
-			InjuryDescription injuryDescription = allInjuries.get(0);
-			if (dialog.isChoiceOne()) {
-				playerId = injuryDescription.getPlayerId();
-				apothecaryType = injuryDescription.getApothecaryTypes().get(0);
-				seriousInjury = injuryDescription.getSeriousInjury();
-			} else if (dialog.isChoiceTwo()) {
-				playerId = injuryDescription.getPlayerId();
-				apothecaryType = injuryDescription.getApothecaryTypes().get(1);
+				apothecaryType = dialog.getChosenApothecaryType();
 				seriousInjury = injuryDescription.getSeriousInjury();
 			}
 			playerState = injuryDescription.getPlayerState();

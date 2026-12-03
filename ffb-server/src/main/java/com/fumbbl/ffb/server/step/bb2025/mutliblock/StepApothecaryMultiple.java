@@ -159,6 +159,8 @@ public class StepApothecaryMultiple extends AbstractStep {
 							handleKnockoutReserve(result, usedInducement);
 							commandStatus = StepCommandStatus.EXECUTE_STEP;
 						}
+					} else if (!isFromHandledTeam(pReceivedCommand)) {
+						break;
 					} else if (regenerationAnswer && ArrayTool.isProvided(clientCommandUseInducement.getPlayerIds())) {
 						regenerationFailedResults.stream().filter(
 								result -> result.injuryContext().getDefenderId().equals(clientCommandUseInducement.getPlayerIds()[0]))
@@ -269,6 +271,9 @@ public class StepApothecaryMultiple extends AbstractStep {
 					}
 					break;
 				case CLIENT_USE_APOTHECARIES:
+					if (!isFromHandledTeam(pReceivedCommand)) {
+						break;
+					}
 					injuryResults.stream()
 						.filter(injuryResult -> injuryResult.injuryContext().fApothecaryStatus ==
 							ApothecaryStatus.WAIT_FOR_APOTHECARY_USE)
@@ -282,6 +287,9 @@ public class StepApothecaryMultiple extends AbstractStep {
 					break;
 				case CLIENT_USE_APOTHECARY:
 					ClientCommandUseApothecary useApothecaryCommand = (ClientCommandUseApothecary) pReceivedCommand.getCommand();
+					if (!isFromHandledTeam(pReceivedCommand)) {
+						break;
+					}
 					injuryResults.stream()
 						.filter(injuryResult ->
 							injuryResult.injuryContext().fApothecaryStatus == ApothecaryStatus.WAIT_FOR_APOTHECARY_USE
@@ -618,6 +626,16 @@ public class StepApothecaryMultiple extends AbstractStep {
 			}
 			checkRaiseDead();
 		}
+	}
+
+	/**
+	 * @return true if the command comes from the coach of the team whose injuries this step handles
+	 */
+	private boolean isFromHandledTeam(ReceivedCommand receivedCommand) {
+		Game game = getGameState().getGame();
+		return game.getTeamHome().getId().equals(teamId)
+			? UtilServerSteps.checkCommandIsFromHomePlayer(getGameState(), receivedCommand)
+			: UtilServerSteps.checkCommandIsFromAwayPlayer(getGameState(), receivedCommand);
 	}
 
 	/**

@@ -4,6 +4,7 @@ import com.eclipsesource.json.Json;
 import com.eclipsesource.json.JsonObject;
 import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.ApothecaryStatus;
+import com.fumbbl.ffb.ApothecaryType;
 import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.IDialogParameter;
@@ -18,6 +19,7 @@ import com.fumbbl.ffb.inducement.InducementType;
 import com.fumbbl.ffb.injury.Block;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.InducementSet;
+import com.fumbbl.ffb.net.commands.ClientCommandUseApothecaries;
 import com.fumbbl.ffb.net.commands.ClientCommandUseApothecary;
 import com.fumbbl.ffb.net.commands.ClientCommandUseInducement;
 import com.fumbbl.ffb.net.commands.ServerCommandModelSync;
@@ -205,6 +207,49 @@ public class BretonnianPastriesCommandTest {
 			homeSession));
 
 		assertPastriesOffered(state, "away1");
+		assertTrue(awayInducements(state).hasUsesLeft(pastries(state)));
+	}
+
+	@Test
+	public void opponentCannotAnswerTheApothecaryDialogInTheSingleStep() {
+		GameState state = singleBlockGame(1, 1);
+		registerSessions(state);
+		knockOutAway1(state, homeSession);
+		assertPastriesOffered(state, "away1");
+
+		StepEngine.respond(state, new ClientCommandUseApothecary("away1", false, null, null), homeSession);
+		StepEngine.respond(state, new ClientCommandUseApothecary("away1", true, ApothecaryType.TEAM, null), homeSession);
+
+		assertPastriesOffered(state, "away1");
+		assertEquals(1, state.getGame().getTurnDataAway().getApothecaries());
+
+		StepEngine.respond(state, new ClientCommandUseApothecary("away1", false, null, null), awaySession);
+
+		assertNotEquals(DialogId.USE_APOTHECARY, dialogId(state));
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1"));
+	}
+
+	@Test
+	public void opponentCannotAnswerTheApothecaryDialogInTheMultiBlockStep() {
+		GameState state = multiBlockGame(1);
+		state.getGame().getTurnDataAway().setApothecaries(1);
+		registerSessions(state);
+		InjuryResult knockedOut = knockedOut(state, "away1");
+		knockedOut.injuryContext().setApothecaryStatus(ApothecaryStatus.DO_REQUEST);
+		StepApothecaryMultiple step = multiStep(state, false, knockedOut);
+		step.start();
+		assertPastriesOffered(state, "away1");
+
+		step.handleCommand(new ReceivedCommand(new ClientCommandUseApothecaries(Collections.emptyList()), homeSession));
+		step.handleCommand(new ReceivedCommand(new ClientCommandUseApothecary("away1", true, ApothecaryType.TEAM, null,
+			new PlayerState(PlayerState.KNOCKED_OUT)), homeSession));
+
+		assertPastriesOffered(state, "away1");
+		assertEquals(1, state.getGame().getTurnDataAway().getApothecaries());
+
+		step.handleCommand(new ReceivedCommand(new ClientCommandUseApothecaries(Collections.emptyList()), awaySession));
+
+		assertNotEquals(DialogId.USE_APOTHECARIES, dialogId(state));
 		assertTrue(awayInducements(state).hasUsesLeft(pastries(state)));
 	}
 

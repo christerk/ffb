@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ApothecaryType;
 import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
@@ -30,11 +29,7 @@ public class DialogUseApothecaryHandler extends DialogHandler {
 			Player<?> player = game.getPlayerById(dialogUseApothecaryParameter.getPlayerId());
 
 			if ((ClientMode.PLAYER == getClient().getMode()) && getClient().getGame().getTeamHome().hasPlayer(player)) {
-				if (dialogUseApothecaryParameter.getKnockoutReserveInducement() != null) {
-					setDialog(new DialogUseApothecaryOrPastries(getClient(), dialogUseApothecaryParameter));
-				} else {
-					setDialog(DialogUseApothecary.create(getClient(), dialogUseApothecaryParameter));
-				}
+				setDialog(DialogUseApothecary.create(getClient(), dialogUseApothecaryParameter));
 				getDialog().showDialog(this);
 
 			} else {
@@ -47,34 +42,16 @@ public class DialogUseApothecaryHandler extends DialogHandler {
 
 	public void dialogClosed(IDialog pDialog) {
 		hideDialog();
-		if (pDialog instanceof DialogUseApothecaryOrPastries) {
-			DialogUseApothecaryOrPastries dialog = (DialogUseApothecaryOrPastries) pDialog;
-			DialogUseApothecaryParameter parameter = dialog.getDialogParameter();
-			if (dialog.isPastriesChosen()) {
-				getClient().getCommunication().sendUseInducement(parameter.getKnockoutReserveInducement(),
-					new String[]{parameter.getPlayerId()});
-			} else {
-				getClient().getCommunication().sendUseApothecary(parameter.getPlayerId(), dialog.getApothecaryType() != null,
-					dialog.getApothecaryType(), null);
-			}
-		} else if (testDialogHasId(pDialog, DialogId.USE_APOTHECARY)) {
+		if (testDialogHasId(pDialog, DialogId.USE_APOTHECARY)) {
 			DialogUseApothecary apothecaryDialog = (DialogUseApothecary) pDialog;
 			DialogUseApothecaryParameter parameter = apothecaryDialog.getDialogParameter();
-			ApothecaryType apothecaryType = null;
-			boolean used = false;
-			if (apothecaryDialog.isChoiceOne()) {
-				if (!parameter.getApothecaryTypes().isEmpty()) {
-					apothecaryType = parameter.getApothecaryTypes().get(0);
-				}
-				used = true;
-			} else if (apothecaryDialog.isChoiceTwo()) {
-				if (!parameter.getApothecaryTypes().isEmpty()) {
-					apothecaryType = parameter.getApothecaryTypes().get(1);
-				}
-				used = true;
+			if (apothecaryDialog.isPastriesChosen()) {
+				getClient().getCommunication().sendUseInducement(parameter.getKnockoutReserveInducement(),
+					new String[]{apothecaryDialog.getPlayerId()});
+			} else {
+				getClient().getCommunication().sendUseApothecary(apothecaryDialog.getPlayerId(),
+					apothecaryDialog.isApothecaryUsed(), apothecaryDialog.getChosenApothecaryType(), null);
 			}
-
-			getClient().getCommunication().sendUseApothecary(apothecaryDialog.getPlayerId(), used, apothecaryType, null);
 		}
 	}
 

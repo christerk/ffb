@@ -163,7 +163,8 @@ public class StepApothecary extends AbstractStep {
 							commandStatus = StepCommandStatus.EXECUTE_STEP;
 						}
 					} else if ((fInjuryResult != null)
-						&& StringTool.isEqual(useApothecaryCommand.getPlayerId(), fInjuryResult.injuryContext().getDefenderId())) {
+						&& StringTool.isEqual(useApothecaryCommand.getPlayerId(), fInjuryResult.injuryContext().getDefenderId())
+						&& UtilServerSteps.checkCommandIsFromPlayerTeam(getGameState(), pReceivedCommand, injuredPlayer())) {
 						fInjuryResult.injuryContext()
 							.setApothecaryStatus(useApothecaryCommand.isApothecaryUsed() ? ApothecaryStatus.USE_APOTHECARY
 								: ApothecaryStatus.DO_NOT_USE_APOTHECARY);
@@ -175,7 +176,8 @@ public class StepApothecary extends AbstractStep {
 					ClientCommandUseInducement clientCommandUseInducement =
 						(ClientCommandUseInducement) pReceivedCommand.getCommand();
 					if ((fInjuryResult != null)
-						&& (fInjuryResult.injuryContext().getApothecaryStatus() == ApothecaryStatus.WAIT_FOR_IGOR_USE)) {
+						&& (fInjuryResult.injuryContext().getApothecaryStatus() == ApothecaryStatus.WAIT_FOR_IGOR_USE)
+						&& UtilServerSteps.checkCommandIsFromPlayerTeam(getGameState(), pReceivedCommand, injuredPlayer())) {
 						InducementType inducementType = clientCommandUseInducement.getInducementType();
 						Player<?> player = injuredPlayer();
 						if (inducementType != null && inducementType.hasUsage(Usage.REGENERATION)) {
