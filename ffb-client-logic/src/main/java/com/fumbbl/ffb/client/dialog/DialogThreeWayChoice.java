@@ -21,9 +21,11 @@ import java.awt.image.BufferedImage;
 public abstract class DialogThreeWayChoice extends Dialog implements ActionListener, KeyListener {
 
 	private final JButton buttonChoiceOne;
-	private final int choiceOneMnemonic, choiceTwoMnemonic, choiceThreeMnemonic, extraChoiceMnemonic;
-	private JButton buttonChoiceTwo, buttonExtraChoice;
-	private boolean choiceOne, choiceTwo, extraChoice;
+	private final int choiceOneMnemonic, choiceTwoMnemonic, choiceThreeMnemonic;
+	private final JButton buttonChoiceThree;
+	private final JPanel buttonPanel;
+	private JButton buttonChoiceTwo;
+	private boolean choiceOne, choiceTwo;
 
 	public DialogThreeWayChoice(FantasyFootballClient pClient, String pTitle, String pMessageLine) {
 		this(pClient, pTitle, new String[]{pMessageLine}, null);
@@ -49,17 +51,6 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 	public DialogThreeWayChoice(FantasyFootballClient pClient, String pTitle, String[] pMessages, String pIconProperty,
 															String choiceOneText, int choiceOneMnemonic, String choiceTwoText, int choiceTwoMnemonic,
 															String choiceThreeText, int choiceThreeMnemonic, CommonProperty menuProperty, String defaultValueKey) {
-		this(pClient, pTitle, pMessages, pIconProperty, choiceOneText, choiceOneMnemonic, choiceTwoText, choiceTwoMnemonic,
-			null, 0, choiceThreeText, choiceThreeMnemonic, menuProperty, defaultValueKey);
-	}
-
-	/**
-	 * @param extraChoiceText text of an optional button placed before choice three, null for none
-	 */
-	public DialogThreeWayChoice(FantasyFootballClient pClient, String pTitle, String[] pMessages, String pIconProperty,
-															String choiceOneText, int choiceOneMnemonic, String choiceTwoText, int choiceTwoMnemonic,
-															String extraChoiceText, int extraChoiceMnemonic, String choiceThreeText, int choiceThreeMnemonic,
-															CommonProperty menuProperty, String defaultValueKey) {
 
 		super(pClient, pTitle, false);
 
@@ -67,7 +58,6 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 		this.choiceOneMnemonic = choiceOneMnemonic;
 		this.choiceTwoMnemonic = choiceTwoMnemonic;
 		this.choiceThreeMnemonic = choiceThreeMnemonic;
-		this.extraChoiceMnemonic = extraChoiceMnemonic;
 
 		buttonChoiceOne = new JButton(dimensionProvider(), choiceOneText);
 		buttonChoiceOne.addActionListener(this);
@@ -81,14 +71,7 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 			buttonChoiceTwo.setMnemonic(choiceTwoMnemonic);
 		}
 
-		if (StringTool.isProvided(extraChoiceText)) {
-			buttonExtraChoice = new JButton(dimensionProvider(), extraChoiceText);
-			buttonExtraChoice.addActionListener(this);
-			buttonExtraChoice.addKeyListener(this);
-			buttonExtraChoice.setMnemonic(extraChoiceMnemonic);
-		}
-
-		JButton buttonChoiceThree = new JButton(dimensionProvider(), choiceThreeText);
+		buttonChoiceThree = new JButton(dimensionProvider(), choiceThreeText);
 		buttonChoiceThree.addActionListener(this);
 		buttonChoiceThree.addKeyListener(this);
 		buttonChoiceThree.setMnemonic(choiceThreeMnemonic);
@@ -124,16 +107,12 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 		infoPanel.add(textPanel);
 		infoPanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
 
-		JPanel buttonPanel = new JPanel();
+		buttonPanel = new JPanel();
 		buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.X_AXIS));
 		buttonPanel.add(buttonChoiceOne);
 		buttonPanel.add(Box.createHorizontalStrut(5));
 		if (buttonChoiceTwo != null) {
 			buttonPanel.add(buttonChoiceTwo);
-			buttonPanel.add(Box.createHorizontalStrut(5));
-		}
-		if (buttonExtraChoice != null) {
-			buttonPanel.add(buttonExtraChoice);
 			buttonPanel.add(Box.createHorizontalStrut(5));
 		}
 		buttonPanel.add(buttonChoiceThree);
@@ -149,10 +128,21 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 
 	}
 
+	/**
+	 * Lets a subclass offer a choice of its own: the button is placed before choice three. The subclass handles the
+	 * button by overriding {@link #actionPerformed(ActionEvent)} and {@link #keyReleased(KeyEvent)}.
+	 */
+	protected void addChoiceButton(JButton button) {
+		int index = buttonPanel.getComponentZOrder(buttonChoiceThree);
+		buttonPanel.add(button, index);
+		buttonPanel.add(Box.createHorizontalStrut(5), index + 1);
+		pack();
+		setLocationToCenter();
+	}
+
 	public void actionPerformed(ActionEvent pActionEvent) {
 		choiceOne = (pActionEvent.getSource() == buttonChoiceOne);
 		choiceTwo = (pActionEvent.getSource() == buttonChoiceTwo);
-		extraChoice = (buttonExtraChoice != null) && (pActionEvent.getSource() == buttonExtraChoice);
 		if (getCloseListener() != null) {
 			getCloseListener().dialogClosed(this);
 		}
@@ -170,10 +160,6 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 		return choiceTwo;
 	}
 
-	public boolean isExtraChoice() {
-		return extraChoice;
-	}
-
 	public DialogId getId() {
 		return DialogId.YES_OR_NO_QUESTION;
 	}
@@ -186,19 +172,12 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 		if (pKeyEvent.getKeyCode() == choiceOneMnemonic) {
 			choiceOne = true;
 			choiceTwo = false;
-			extraChoice = false;
 		} else if (buttonChoiceTwo != null && pKeyEvent.getKeyCode() == choiceTwoMnemonic) {
 			choiceOne = false;
 			choiceTwo = true;
-			extraChoice = false;
-		} else if (buttonExtraChoice != null && pKeyEvent.getKeyCode() == extraChoiceMnemonic) {
-			choiceOne = false;
-			choiceTwo = false;
-			extraChoice = true;
 		} else if (pKeyEvent.getKeyCode() == choiceThreeMnemonic) {
 			choiceOne = false;
 			choiceTwo = false;
-			extraChoice = false;
 		} else {
 			keyHandled = false;
 		}

@@ -3,6 +3,7 @@ package com.fumbbl.ffb.client.dialog;
 import com.fumbbl.ffb.ApothecaryType;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.client.FantasyFootballClient;
+import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.dialog.DialogId;
 import com.fumbbl.ffb.dialog.DialogUseApothecaryParameter;
 import com.fumbbl.ffb.inducement.InducementType;
@@ -10,6 +11,8 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.report.bb2025.ReportBretonnianPastriesRoll;
 
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.util.List;
 
 /**
@@ -20,6 +23,8 @@ public class DialogUseApothecary extends DialogThreeWayChoice {
 	private static final int PASTRIES_MNEMONIC = 'B';
 
 	private final DialogUseApothecaryParameter fDialogParameter;
+	private JButton pastriesButton;
+	private boolean pastriesChosen;
 
 	private DialogUseApothecary(FantasyFootballClient pClient, DialogUseApothecaryParameter pDialogParameter) {
 		super(pClient, "Use Apothecary", createMessages(pClient, pDialogParameter), IIconProperty.RESOURCE_APOTHECARY);
@@ -33,38 +38,69 @@ public class DialogUseApothecary extends DialogThreeWayChoice {
 		fDialogParameter = pDialogParameter;
 	}
 
+	public static DialogUseApothecary create(FantasyFootballClient pClient, DialogUseApothecaryParameter pDialogParameter) {
+		List<ApothecaryType> types = pDialogParameter.getApothecaryTypes();
+		DialogUseApothecary dialog;
+		if (pDialogParameter.getKnockoutReserveInducement() != null && types.size() == 1) {
+			// name the apothecary on its button, Yes would be unclear next to the pastries
+			dialog = new DialogUseApothecary(pClient, pDialogParameter, types.get(0).getName(),
+				types.get(0).getName().charAt(0));
+		} else if (pDialogParameter.getKnockoutReserveInducement() != null && types.isEmpty()) {
+			dialog = new DialogUseApothecary(pClient, pDialogParameter, null, 0);
+		} else if (types.size() < 2) {
+			dialog = new DialogUseApothecary(pClient, pDialogParameter);
+		} else {
+			dialog = new DialogUseApothecary(pClient, pDialogParameter, types.get(0), types.get(1));
+		}
+		dialog.addPastriesButton();
+		return dialog;
+	}
+
 	/**
-	 * Offers the knockout reserve inducement (Bretonnian Pastries) after the apothecaries, which can be none.
+	 * @param apothecaryText text of the button for the only apothecary type, null if the dialog offers the pastries
+	 *                       on their own
 	 */
 	private DialogUseApothecary(FantasyFootballClient pClient, DialogUseApothecaryParameter pDialogParameter,
-		String choiceOneText, int choiceOneMnemonic, String choiceTwoText, int choiceTwoMnemonic, String extraChoiceText,
-		int extraChoiceMnemonic) {
+		String apothecaryText, int apothecaryMnemonic) {
 		super(pClient, "Use Apothecary", createMessages(pClient, pDialogParameter), IIconProperty.RESOURCE_APOTHECARY,
-			choiceOneText, choiceOneMnemonic, choiceTwoText, choiceTwoMnemonic, extraChoiceText, extraChoiceMnemonic,
-			"None", 'N', null, null);
+			apothecaryText != null ? apothecaryText : pDialogParameter.getKnockoutReserveInducement().getDescription(),
+			apothecaryText != null ? apothecaryMnemonic : PASTRIES_MNEMONIC, "None", 'N');
 		fDialogParameter = pDialogParameter;
 	}
 
-	public static DialogUseApothecary create(FantasyFootballClient pClient, DialogUseApothecaryParameter pDialogParameter) {
-		List<ApothecaryType> types = pDialogParameter.getApothecaryTypes();
-		InducementType pastries = pDialogParameter.getKnockoutReserveInducement();
-		if (pastries != null) {
-			String pastriesText = pastries.getDescription();
-			if (types.isEmpty()) {
-				return new DialogUseApothecary(pClient, pDialogParameter, pastriesText, PASTRIES_MNEMONIC, null, 0, null, 0);
-			}
-			if (types.size() == 1) {
-				return new DialogUseApothecary(pClient, pDialogParameter, types.get(0).getName(),
-					types.get(0).getName().charAt(0), pastriesText, PASTRIES_MNEMONIC, null, 0);
-			}
-			return new DialogUseApothecary(pClient, pDialogParameter, types.get(0).getName(),
-				types.get(0).getName().charAt(0), types.get(1).getName(), types.get(1).getName().charAt(0), pastriesText,
-				PASTRIES_MNEMONIC);
+	/**
+	 * Adds a button for the knockout reserve inducement (Bretonnian Pastries) before None, unless the dialog offers
+	 * no pastries or they are its first choice already.
+	 */
+	private void addPastriesButton() {
+		InducementType pastries = fDialogParameter.getKnockoutReserveInducement();
+		if ((pastries == null) || fDialogParameter.getApothecaryTypes().isEmpty()) {
+			return;
 		}
-		if (types.size() < 2) {
-			return new DialogUseApothecary(pClient, pDialogParameter);
+		pastriesButton = new JButton(dimensionProvider(), pastries.getDescription());
+		pastriesButton.addActionListener(this);
+		pastriesButton.addKeyListener(this);
+		pastriesButton.setMnemonic(PASTRIES_MNEMONIC);
+		addChoiceButton(pastriesButton);
+	}
+
+	@Override
+	public void actionPerformed(ActionEvent actionEvent) {
+		pastriesChosen = (pastriesButton != null) && (actionEvent.getSource() == pastriesButton);
+		super.actionPerformed(actionEvent);
+	}
+
+	@Override
+	public void keyReleased(KeyEvent keyEvent) {
+		if ((pastriesButton != null) && (keyEvent.getKeyCode() == PASTRIES_MNEMONIC)) {
+			pastriesChosen = true;
+			if (getCloseListener() != null) {
+				getCloseListener().dialogClosed(this);
+			}
+		} else {
+			pastriesChosen = false;
+			super.keyReleased(keyEvent);
 		}
-		return new DialogUseApothecary(pClient, pDialogParameter, types.get(0), types.get(1));
 	}
 
 	/**
@@ -74,20 +110,17 @@ public class DialogUseApothecary extends DialogThreeWayChoice {
 		if (fDialogParameter.getKnockoutReserveInducement() == null) {
 			return false;
 		}
-		switch (fDialogParameter.getApothecaryTypes().size()) {
-			case 0:
-				return isChoiceOne();
-			case 1:
-				return isChoiceTwo();
-			default:
-				return isExtraChoice();
-		}
+		// offered on their own, the pastries are the first choice
+		return fDialogParameter.getApothecaryTypes().isEmpty() ? isChoiceOne() : pastriesChosen;
 	}
 
 	/**
 	 * @return true if an apothecary was chosen
 	 */
 	public boolean isApothecaryUsed() {
+		if (isPastriesChosen()) {
+			return false;
+		}
 		if (fDialogParameter.getKnockoutReserveInducement() == null) {
 			return isChoiceOne() || isChoiceTwo();
 		}
