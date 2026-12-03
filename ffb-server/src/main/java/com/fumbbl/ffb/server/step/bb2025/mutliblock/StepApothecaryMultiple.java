@@ -200,7 +200,8 @@ public class StepApothecaryMultiple extends AbstractStep {
 					break;
 				case CLIENT_USE_RE_ROLL:
 					ClientCommandUseReRoll clientCommandUseReRoll = (ClientCommandUseReRoll) pReceivedCommand.getCommand();
-					if (clientCommandUseReRoll.getReRolledAction() == ReRolledActions.REGENERATION
+					if (isFromHandledTeam(pReceivedCommand)
+						&& clientCommandUseReRoll.getReRolledAction() == ReRolledActions.REGENERATION
 						&& isReRollSourceOffered(ReRolledActions.REGENERATION, clientCommandUseReRoll.getReRollSource(), null)) {
 						ReRollSource reRollSource = clientCommandUseReRoll.getReRollSource();
 
@@ -217,7 +218,8 @@ public class StepApothecaryMultiple extends AbstractStep {
 				case CLIENT_USE_RE_ROLL_FOR_TARGET:
 					ClientCommandUseReRollForTarget clientCommandUseReRollForTarget =
 						(ClientCommandUseReRollForTarget) pReceivedCommand.getCommand();
-					if (clientCommandUseReRollForTarget.getReRolledAction() == ReRolledActions.REGENERATION
+					if (isFromHandledTeam(pReceivedCommand)
+						&& clientCommandUseReRollForTarget.getReRolledAction() == ReRolledActions.REGENERATION
 						&& isReRollSourceOffered(ReRolledActions.REGENERATION, clientCommandUseReRollForTarget.getReRollSource(),
 						clientCommandUseReRollForTarget.getTargetId())) {
 						String targetId = clientCommandUseReRollForTarget.getTargetId();
@@ -237,7 +239,8 @@ public class StepApothecaryMultiple extends AbstractStep {
 					break;
 				case CLIENT_USE_SKILL:
 					ClientCommandUseSkill commandUseSkill = (ClientCommandUseSkill) pReceivedCommand.getCommand();
-					if (commandUseSkill.getSkill().hasSkillProperty(NamedProperties.canRerollSingleDieOncePerPeriod)) {
+					if (isFromHandledTeam(pReceivedCommand)
+						&& commandUseSkill.getSkill().hasSkillProperty(NamedProperties.canRerollSingleDieOncePerPeriod)) {
 						Optional<InjuryResult> preRegen =
 							regenerationFailedResults.stream().filter(InjuryResult::isPreRegeneration).filter(
 								injuryResult -> injuryResult.injuryContext().fDefenderId.equalsIgnoreCase(

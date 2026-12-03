@@ -220,14 +220,16 @@ public class StepApothecary extends AbstractStep {
 					break;
 				case CLIENT_USE_RE_ROLL:
 					ClientCommandUseReRoll clientCommandUseReRoll = (ClientCommandUseReRoll) pReceivedCommand.getCommand();
-					if (clientCommandUseReRoll.getReRolledAction() == ReRolledActions.REGENERATION
+					if (isFromInjuredPlayerTeam(pReceivedCommand)
+						&& clientCommandUseReRoll.getReRolledAction() == ReRolledActions.REGENERATION
 						&& isReRollSourceOffered(ReRolledActions.REGENERATION, clientCommandUseReRoll.getReRollSource(), null)) {
 						commandStatus = rerollRegen(clientCommandUseReRoll.getReRollSource(), game);
 					}
 					break;
 				case CLIENT_USE_SKILL:
 					ClientCommandUseSkill commandUseSkill = (ClientCommandUseSkill) pReceivedCommand.getCommand();
-					if (commandUseSkill.getSkill().hasSkillProperty(NamedProperties.canRerollSingleDieOncePerPeriod)) {
+					if (isFromInjuredPlayerTeam(pReceivedCommand)
+						&& commandUseSkill.getSkill().hasSkillProperty(NamedProperties.canRerollSingleDieOncePerPeriod)) {
 						if (commandUseSkill.isSkillUsed()) {
 							commandStatus = rerollRegen(commandUseSkill.getSkill().getRerollSource(ReRolledActions.SINGLE_DIE), game);
 						} else {
@@ -483,6 +485,14 @@ public class StepApothecary extends AbstractStep {
 		return inducementSet.getInducementMapping().keySet().stream()
 			.filter(type -> type.hasUsage(Usage.REGENERATION) && inducementSet.hasUsesLeft(type))
 			.sorted(Comparator.comparingInt(InducementType::getPriority)).collect(Collectors.toList());
+	}
+
+	/**
+	 * @return true if an injury is handled and the command comes from the coach of the injured player's team
+	 */
+	private boolean isFromInjuredPlayerTeam(ReceivedCommand receivedCommand) {
+		return (fInjuryResult != null)
+			&& UtilServerSteps.checkCommandIsFromPlayerTeam(getGameState(), receivedCommand, injuredPlayer());
 	}
 
 	private void reportApothecaryNotUsed(String defenderId) {
