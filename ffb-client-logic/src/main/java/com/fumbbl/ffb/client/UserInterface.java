@@ -191,8 +191,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			|| getClient().getReplayer() != null && getClient().getReplayer().hasControl();
 		getChat().getReplayControl().setActive(activeReplay);
 		getChat().getReplayControl().refresh();
-		fDialogManager.setShownDialogParameter(null);
-		fDialogManager.updateDialog();
 	}
 
 	private void configureViewports(ClientLayoutResult layoutResult) {
