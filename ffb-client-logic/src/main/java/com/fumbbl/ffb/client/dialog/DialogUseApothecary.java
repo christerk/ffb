@@ -11,6 +11,8 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.report.bb2025.ReportBretonnianPastriesRoll;
 
+import javax.swing.Box;
+import javax.swing.JPanel;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.util.List;
@@ -81,7 +83,12 @@ public class DialogUseApothecary extends DialogThreeWayChoice {
 		pastriesButton.addActionListener(this);
 		pastriesButton.addKeyListener(this);
 		pastriesButton.setMnemonic(PASTRIES_MNEMONIC);
-		addChoiceButton(pastriesButton);
+		JPanel buttonPanel = getButtonPanel();
+		int noneIndex = buttonPanel.getComponentCount() - 1;
+		buttonPanel.add(pastriesButton, noneIndex);
+		buttonPanel.add(Box.createHorizontalStrut(5), noneIndex + 1);
+		pack();
+		setLocationToCenter();
 	}
 
 	@Override

@@ -22,7 +22,6 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 
 	private final JButton buttonChoiceOne;
 	private final int choiceOneMnemonic, choiceTwoMnemonic, choiceThreeMnemonic;
-	private final JButton buttonChoiceThree;
 	private final JPanel buttonPanel;
 	private JButton buttonChoiceTwo;
 	private boolean choiceOne, choiceTwo;
@@ -71,7 +70,7 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 			buttonChoiceTwo.setMnemonic(choiceTwoMnemonic);
 		}
 
-		buttonChoiceThree = new JButton(dimensionProvider(), choiceThreeText);
+		JButton buttonChoiceThree = new JButton(dimensionProvider(), choiceThreeText);
 		buttonChoiceThree.addActionListener(this);
 		buttonChoiceThree.addKeyListener(this);
 		buttonChoiceThree.setMnemonic(choiceThreeMnemonic);
@@ -129,15 +128,11 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 	}
 
 	/**
-	 * Lets a subclass offer a choice of its own: the button is placed before choice three. The subclass handles the
-	 * button by overriding {@link #actionPerformed(ActionEvent)} and {@link #keyReleased(KeyEvent)}.
+	 * @return the panel holding the choice buttons, separated by horizontal struts, so a subclass can add a button of
+	 * its own at the index it chooses
 	 */
-	protected void addChoiceButton(JButton button) {
-		int index = buttonPanel.getComponentZOrder(buttonChoiceThree);
-		buttonPanel.add(button, index);
-		buttonPanel.add(Box.createHorizontalStrut(5), index + 1);
-		pack();
-		setLocationToCenter();
+	protected JPanel getButtonPanel() {
+		return buttonPanel;
 	}
 
 	public void actionPerformed(ActionEvent pActionEvent) {
