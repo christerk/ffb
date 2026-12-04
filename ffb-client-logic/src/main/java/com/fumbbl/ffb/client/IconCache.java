@@ -57,6 +57,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
@@ -78,21 +79,16 @@ public class IconCache {
 	private final Map<String, Integer> fCurrentIndexPerKey;
 
 	private final FantasyFootballClient fClient;
-	private final Map<String, String> localCacheMap = new HashMap<>();
-	private MessageDigest digest;
+	// icons are downloaded in parallel, so all maps written during loading must be thread safe
+	private final Map<String, String> localCacheMap = new ConcurrentHashMap<>();
 	private String localCacheFolder;
 	private final HttpClient httpClient;
 
 	public IconCache(FantasyFootballClient pClient) {
 		fClient = pClient;
 		fIconByKey = new BaseImageMap();
-		scaledIcons = new HashMap<>();
+		scaledIcons = new ConcurrentHashMap<>();
 		fCurrentIndexPerKey = new HashMap<>();
-		try {
-			digest = MessageDigest.getInstance("MD5");
-		} catch (NoSuchAlgorithmException e) {
-			pClient.logWithOutGameId(e);
-		}
 
 		if (IClientPropertyValue.SETTING_LOCAL_ICON_CACHE_ON
 			.equals(pClient.getProperty(CommonProperty.SETTING_LOCAL_ICON_CACHE))) {
@@ -167,7 +163,11 @@ public class IconCache {
 			     BufferedReader reader = new BufferedReader(fileReader)) {
 
 				@SuppressWarnings("deprecation") JsonObject jsonObject = JsonObject.readFrom(reader);
-				localCacheMap.putAll(JSON_OPTION.getFrom(getClient(), jsonObject));
+				JSON_OPTION.getFrom(getClient(), jsonObject).forEach((url, filename) -> {
+					if (StringTool.isProvided(filename)) {
+						localCacheMap.put(url, filename);
+					}
+				});
 
 			} catch (Exception e) {
 				getClient().logWithOutGameId(e);
@@ -346,6 +346,9 @@ public class IconCache {
 							String contentType = header != null ? header.getValue() : "";
 							BufferedImage icon = ImageIO.read(entity.getContent());
 							EntityUtils.consumeQuietly(entity);
+							if (icon == null) {
+								throw new IOException("Unsupported image format for " + pUrl);
+							}
 							fIconByKey.put(pUrl, icon);
 							addLocalCacheEntry(pUrl, icon, getFormat(contentType));
 						}
@@ -366,23 +369,22 @@ public class IconCache {
 	}
 
 	private void addLocalCacheEntry(String iconUrl, BufferedImage icon, String format) {
-		if (digest == null ||
-			!IClientPropertyValue.SETTING_LOCAL_ICON_CACHE_ON
-				.equals(getClient().getProperty(CommonProperty.SETTING_LOCAL_ICON_CACHE))) {
+		if (!IClientPropertyValue.SETTING_LOCAL_ICON_CACHE_ON
+			.equals(getClient().getProperty(CommonProperty.SETTING_LOCAL_ICON_CACHE))) {
 			return;
 		}
 
-		digest.reset();
-		digest.update(iconUrl.getBytes());
 		try {
-			String hash = DatatypeConverter.printHexBinary(digest.digest()) + "." + format;
+			// MessageDigest is not thread safe, so each (possibly parallel) download uses its own instance
+			MessageDigest digest = MessageDigest.getInstance("MD5");
+			String hash = DatatypeConverter.printHexBinary(digest.digest(iconUrl.getBytes())) + "." + format;
 			File newFile = new File(localCacheFolder + hash);
 			if (newFile.canWrite() || newFile.createNewFile()) {
 				ImageIO.write(icon, format, newFile);
 				localCacheMap.put(iconUrl, hash);
 				updateMapFile();
 			}
-		} catch (IOException e) {
+		} catch (IOException | NoSuchAlgorithmException e) {
 			getClient().logWithOutGameId(e);
 		}
 
@@ -399,7 +401,7 @@ public class IconCache {
 		return readers.next().getFormatName();
 	}
 
-	private void updateMapFile() {
+	private synchronized void updateMapFile() {
 		JsonObject jsonObject = new JsonObject();
 		JSON_OPTION.addTo(jsonObject, localCacheMap);
 		String json = jsonObject.toString();
@@ -721,10 +723,13 @@ public class IconCache {
 		scaledIcons.clear();
 	}
 
-	private class BaseImageMap extends HashMap<String, BufferedImage> {
+	private class BaseImageMap extends ConcurrentHashMap<String, BufferedImage> {
 
 		@Override
 		public BufferedImage get(Object key) {
+			if (key == null) {
+				return null;
+			}
 			String url = (String) key;
 
 			BufferedImage image = super.get(url);
@@ -738,7 +743,9 @@ public class IconCache {
 					return null;
 				}
 				image = ImageIO.read(new File(localCacheFolder + filename));
-				put(url, image);
+				if (image != null) {
+					put(url, image);
+				}
 			} catch (IOException e) {
 				localCacheMap.remove(url);
 				updateMapFile();
