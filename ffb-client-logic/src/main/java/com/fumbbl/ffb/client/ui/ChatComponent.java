@@ -13,7 +13,6 @@ import com.fumbbl.ffb.util.StringTool;
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
-import javax.swing.UIManager;
 import javax.swing.border.Border;
 
 import java.awt.BorderLayout;
@@ -169,9 +168,7 @@ public class ChatComponent extends JPanel implements MouseMotionListener {
 		fChatInputField.setBackground(styleProvider.getChatBackground());
 		fChatInputField.setForeground(styleProvider.getInput());
 
-		// maybe a hacky solution but couldnt get fChatInputField to resize after client rescale.
-		fChatInputField.setFont(UIManager.getFont("TextField.font"));
-		dimensionProvider.scaleFont(fChatInputField);
+		fChatInputField.updateScale();
 	  
 		fChatTextPane.setEditorKit(new WrappingEditorKit());
 		fChatTextPane.attachDocument();

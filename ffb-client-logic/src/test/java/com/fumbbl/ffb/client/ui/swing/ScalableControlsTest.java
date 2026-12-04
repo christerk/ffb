@@ -5,7 +5,14 @@ import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UiDimensionProvider;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.DefaultListModel;
+import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
+import javax.swing.table.DefaultTableModel;
+
+import java.util.Arrays;
+import java.util.List;
+
 import java.awt.Font;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -64,6 +71,89 @@ class ScalableControlsTest {
 			assertEquals(reference.getFamily(), label.getFont().getFamily());
 			assertEquals(reference, label.getReferenceFont());
 			assertEquals("Available Gold", label.getText());
+		});
+	}
+
+	@Test
+	void controlsScaleWithoutAccumulation() throws Exception {
+		SwingUtilities.invokeAndWait(() -> {
+			UiDimensionProvider provider = new UiDimensionProvider(
+					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+
+			List<JComponent> controls = Arrays.asList(
+					new JCheckBox(provider, "Check"),
+					new JComboBox<>(provider, new String[] { "Option" }),
+					new JList<>(provider, new DefaultListModel<String>()),
+					new JMenu(provider, "Menu"),
+					new JMenuItem(provider, "Item"),
+					new JPasswordField(provider, 20),
+					new JProgressBar(provider, 0, 100),
+					new JRadioButton(provider, "Radio"),
+					new JRadioButtonMenuItem(provider, "Option"),
+					new JTabbedPane(provider),
+					new JTable(provider, new DefaultTableModel()),
+					new JTextField(provider, 20));
+
+			for (JComponent control : controls) {
+				Scalable scalable = (Scalable) control;
+				Font reference = control.getFont();
+				String name = control.getClass().getSimpleName();
+
+				for (double scale : new double[] { 0.5, 0.5, 1.5, 1.5, 1.0 }) {
+					provider.setRuntimeGuiScale(scale);
+					scalable.updateScale();
+
+					assertEquals(provider.scale(reference.getSize()),
+							control.getFont().getSize(), name);
+					assertEquals(reference.getStyle(),
+							control.getFont().getStyle(), name);
+					assertEquals(reference.getFamily(),
+							control.getFont().getFamily(), name);
+				}
+
+				assertEquals(reference, control.getFont(), name);
+			}
+		});
+	}
+
+	@Test
+	void tableHeaderScalingDoesNotAccumulate() throws Exception {
+		SwingUtilities.invokeAndWait(() -> {
+			UiDimensionProvider provider = new UiDimensionProvider(
+					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+
+			JTable table = new JTable(provider, new DefaultTableModel());
+			Font reference = table.getTableHeader().getFont();
+
+			for (double scale : new double[] { 0.5, 0.5, 1.5, 1.5, 1.0 }) {
+				provider.setRuntimeGuiScale(scale);
+				table.updateScale();
+
+				assertEquals(provider.scale(reference.getSize()),
+						table.getTableHeader().getFont().getSize());
+			}
+
+			assertEquals(reference, table.getTableHeader().getFont());
+		});
+	}
+
+	@Test
+	void textFieldPreservesStateDuringScaling() throws Exception {
+		SwingUtilities.invokeAndWait(() -> {
+			UiDimensionProvider provider = new UiDimensionProvider(
+					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+
+			JTextField field = new JTextField(provider, "Hello world");
+			field.select(2, 7);
+
+			for (double scale : new double[] { 0.5, 1.5, 1.0 }) {
+				provider.setRuntimeGuiScale(scale);
+				field.updateScale();
+
+				assertEquals("Hello world", field.getText());
+				assertEquals(2, field.getSelectionStart());
+				assertEquals(7, field.getSelectionEnd());
+			}
 		});
 	}
 }

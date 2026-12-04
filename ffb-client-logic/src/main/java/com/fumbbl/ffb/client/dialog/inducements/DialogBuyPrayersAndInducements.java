@@ -1,7 +1,6 @@
 package com.fumbbl.ffb.client.dialog.inducements;
 
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.dialog.IDialog;
 import com.fumbbl.ffb.client.dialog.IDialogCloseListener;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
@@ -42,16 +41,14 @@ public class DialogBuyPrayersAndInducements extends AbstractBuyInducementsDialog
 		treasury = pParameter.getTreasury();
 		pettyCash = pParameter.getPettyCash();
 
-		FontCache fontCache = pClient.getUserInterface().getFontCache();
-
-		boldFont = fontCache.font(Font.BOLD, 12, dimensionProvider());
+		boldFont = fontCache().referenceFont(Font.BOLD, 12);
 
 		hintPanel = hintPanel();
 
 		labelAvailableTreasury = new JLabel(dimensionProvider());
 		labelAvailablePettyCash = new JLabel(dimensionProvider());
-		labelAvailableTreasury.setFont(boldFont);
-		labelAvailablePettyCash.setFont(boldFont);
+		labelAvailableTreasury.setReferenceFont(boldFont);
+		labelAvailablePettyCash.setReferenceFont(boldFont);
 		labelAvailableTreasury.setForeground(Color.RED);
 
 		GameOptions gameOptions = pClient.getGame().getOptions();
@@ -85,8 +82,7 @@ public class DialogBuyPrayersAndInducements extends AbstractBuyInducementsDialog
 		JTabbedPane tabbedPane = new JTabbedPane(dimensionProvider());
 		int border = dimensionProvider().scale(10);
 		tabbedPane.setBorder(BorderFactory.createEmptyBorder(border, border, border, border));
-		Font oldFont = tabbedPane.getFont();
-		tabbedPane.setFont(fontCache().font(Font.BOLD, oldFont.getSize(), dimensionProvider()));
+		tabbedPane.setReferenceFont(fontCache().referenceFont(Font.BOLD, tabbedPane.getReferenceFont().getSize()));
 		tabbedPane.setForeground(new Color(89, 89, 89));
 		tabbedPane.addTab("Inducements", buildLeftPanel(gameOptions, false));
 		tabbedPane.addTab("Stars/Mercs", buildRightPanel(gameOptions, true));
@@ -99,7 +95,7 @@ public class DialogBuyPrayersAndInducements extends AbstractBuyInducementsDialog
 		panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 		panel.add(Box.createVerticalStrut(dimensionProvider().scale(5)));
 		labelHint = new JLabel(dimensionProvider());
-		labelHint.setFont(boldFont);
+		labelHint.setReferenceFont(boldFont);
 		labelHint.setForeground(Color.RED);
 		JPanel labelPanel = new JPanel();
 		labelPanel.setLayout(new BoxLayout(labelPanel, BoxLayout.X_AXIS));
