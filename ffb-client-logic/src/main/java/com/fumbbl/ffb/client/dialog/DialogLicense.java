@@ -24,22 +24,16 @@ import java.util.stream.Collectors;
  */
 public class DialogLicense extends Dialog {
 
+	private final JTextArea textArea;
+	private final JScrollPane scrollPane;
+
 	public DialogLicense(FantasyFootballClient client, CreditEntry entry) {
 		super(client, entry.name + " License", true);
 
-		DimensionProvider dimensionProvider = client.getUserInterface().getUiDimensionProvider();
-
-		String licenseText = loadLicense(entry.licenseResource);
-
-		JTextArea textArea = new JTextArea(licenseText);
+		textArea = new JTextArea(loadLicense(entry.licenseResource));
 		textArea.setEditable(false);
-		textArea.setFont(new Font("Monospaced", Font.PLAIN, dimensionProvider.scale(10)));
 
-		JScrollPane scrollPane = new JScrollPane(textArea);
-		scrollPane.setPreferredSize(new Dimension(
-			dimensionProvider.scale(500),
-			dimensionProvider.scale(400))
-		);
+		scrollPane = new JScrollPane(textArea);
 
 		getContentPane().setLayout(new BorderLayout());
 		getContentPane().add(scrollPane, BorderLayout.CENTER);
@@ -70,5 +64,23 @@ public class DialogLicense extends Dialog {
 		if (getCloseListener() != null) {
 			getCloseListener().dialogClosed(this);
 		}
+	}
+
+	@Override
+	protected boolean centerOnLayout() {
+		return true;
+	}
+
+	@Override
+	public void pack() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+
+		textArea.setFont(new Font("Monospaced", Font.PLAIN, dimensionProvider.scale(10)));
+
+		scrollPane.setPreferredSize(new Dimension(
+				dimensionProvider.scale(500),
+				dimensionProvider.scale(400)));
+
+		super.pack();
 	}
 }

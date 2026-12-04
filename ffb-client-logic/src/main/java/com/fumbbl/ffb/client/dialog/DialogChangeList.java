@@ -126,13 +126,8 @@ public class DialogChangeList extends Dialog {
 	}
 
 	@Override
-	protected void positionDialog() {
-		Dimension dialogSize = getSize();
-		Rectangle layoutBounds = getClient().getUserInterface().getLayoutBounds();
-
-		setLocation(
-				layoutBounds.x + (layoutBounds.width - dialogSize.width) / 2,
-				layoutBounds.y + (layoutBounds.height - dialogSize.height) / 2);
+	protected boolean centerOnLayout() {
+		return true;
 	}
 
 	@Override

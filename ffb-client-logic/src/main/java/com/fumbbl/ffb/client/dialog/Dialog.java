@@ -188,11 +188,14 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 		UserInterface userInterface = getClient().getUserInterface();
 		Dimension dialogSize = getSize();
 		Rectangle layoutBounds = userInterface.getLayoutBounds();
-		Rectangle pitchBounds = userInterface.getPitchViewport().viewportBounds();
+
+		Rectangle verticalBounds = centerOnLayout()
+				? layoutBounds
+				: userInterface.getPitchViewport().viewportBounds();
 
 		setLocation(
 				layoutBounds.x + (layoutBounds.width - dialogSize.width) / 2,
-				Math.max(layoutBounds.y, pitchBounds.y + (pitchBounds.height - dialogSize.height) / 2));
+				Math.max(layoutBounds.y, verticalBounds.y + (verticalBounds.height - dialogSize.height) / 2));
 	}
 
 	public void mouseEntered(MouseEvent pMouseEvent) {
@@ -284,6 +287,10 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 
 	protected FontCache fontCache() {
 		return getClient().getUserInterface().getFontCache();
+	}
+
+	protected boolean centerOnLayout() {
+		return false;
 	}
 
 	@Override
