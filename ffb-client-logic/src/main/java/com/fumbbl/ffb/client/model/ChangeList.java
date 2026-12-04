@@ -13,6 +13,7 @@ public class ChangeList {
 			.addImprovement("Injury: Skills modifying armour or injury rolls (e.g. Crushing Blow, Dwarfen Grit, Savage Mauling) are now offered one after another as long as they can change the result, with a selection dialog when several can be combined")
 			.addFeature("Game options to make Mighty Blow, Claws, Dirty Player, A Sneaky Pair, Lethal Flight and Arm Bar optional, offering them only when they change the result")
 			.addBugfix("Crushing Blow: Declining Crushing Blow after an armour break logged the armour roll a second time after the injury roll")
+			.addBugfix("Mighty Blow: The bombardier's Mighty Blow was added to the injury roll of a bomb")
 		);
 
 		versions.add(new VersionChangeList("3.5.0")
