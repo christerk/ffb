@@ -145,6 +145,9 @@ public class StepApothecaryMultiple extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_USE_INDUCEMENT:
+					if (!isFromHandledTeam(pReceivedCommand)) {
+						break;
+					}
 					ClientCommandUseInducement clientCommandUseInducement =
 						(ClientCommandUseInducement) pReceivedCommand.getCommand();
 					InducementType usedInducement = clientCommandUseInducement.getInducementType();
@@ -159,8 +162,6 @@ public class StepApothecaryMultiple extends AbstractStep {
 							handleKnockoutReserve(result, usedInducement);
 							commandStatus = StepCommandStatus.EXECUTE_STEP;
 						}
-					} else if (!isFromHandledTeam(pReceivedCommand)) {
-						break;
 					} else if (regenerationAnswer && ArrayTool.isProvided(clientCommandUseInducement.getPlayerIds())) {
 						regenerationFailedResults.stream().filter(
 								result -> result.injuryContext().getDefenderId().equals(clientCommandUseInducement.getPlayerIds()[0]))
