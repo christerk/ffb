@@ -6,6 +6,7 @@ import com.fumbbl.ffb.client.PlayerIconFactory;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JCheckBox;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.Scalable;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.util.ArrayTool;
@@ -24,13 +25,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-public class PlayerCheckList extends JList<PlayerCheckListItem> {
+public class PlayerCheckList extends com.fumbbl.ffb.client.ui.swing.JList<PlayerCheckListItem> {
 
 	// Handles rendering cells in the list using a checkbox
 	private final Consumer<Integer> callback;
 
 	public PlayerCheckList(FantasyFootballClient client, String[] playerIds, String[] descriptions, int minSelects,
 	                       int maxSelects, boolean preSelected, JButton selectButton, Consumer<Integer> callback) {
+		super(client.getUserInterface().getPitchDimensionProvider());
 
 		if (!ArrayTool.isProvided(playerIds)) {
 			throw new IllegalArgumentException("Argument players must not be empty or null.");
@@ -71,7 +73,7 @@ public class PlayerCheckList extends JList<PlayerCheckListItem> {
 		callback.accept(findNrOfSelectedItems());
 	}
 
-	private static class PlayerCheckListRenderer extends JPanel implements ListCellRenderer<PlayerCheckListItem> {
+	private static class PlayerCheckListRenderer extends JPanel implements ListCellRenderer<PlayerCheckListItem>, Scalable {
 
 		private final JCheckBox fCheckBox;
 		private final JLabel fLabel;
@@ -83,6 +85,13 @@ public class PlayerCheckList extends JList<PlayerCheckListItem> {
 			add(fCheckBox);
 			fLabel = new JLabel(dimensionProvider);
 			add(fLabel);
+		}
+
+		@Override
+		public void updateScale() {
+			fCheckBox.updateScale();
+			fLabel.updateScale();
+			invalidate();
 		}
 
 		public Component getListCellRendererComponent(JList<? extends PlayerCheckListItem> pList,

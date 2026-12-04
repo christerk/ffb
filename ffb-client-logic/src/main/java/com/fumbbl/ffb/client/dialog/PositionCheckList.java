@@ -4,6 +4,7 @@ import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JCheckBox;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.Scalable;
 import com.fumbbl.ffb.model.RosterPosition;
 
 import javax.swing.BoxLayout;
@@ -17,12 +18,13 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-public class PositionCheckList extends JList<PositionCheckListItem> {
+public class PositionCheckList extends com.fumbbl.ffb.client.ui.swing.JList<PositionCheckListItem> {
 
 	// Handles rendering cells in the list using a checkbox
 
 	public PositionCheckList(DimensionProvider dimensionProvider, List<RosterPosition> positions, int minSelects,
 												int maxSelects, boolean preSelected, JButton selectButton) {
+		super(dimensionProvider);
 
 		if (positions == null || positions.isEmpty()) {
 			throw new IllegalArgumentException("Argument positions must not be empty or null.");
@@ -67,7 +69,7 @@ public class PositionCheckList extends JList<PositionCheckListItem> {
 		return nrOfSelectedItems;
 	}
 
-	private static class PositionCheckListRenderer extends JPanel implements ListCellRenderer<PositionCheckListItem> {
+	private static class PositionCheckListRenderer extends JPanel implements ListCellRenderer<PositionCheckListItem>, Scalable {
 
 		private final JCheckBox fCheckBox;
 		private final JLabel fLabel;
@@ -79,6 +81,13 @@ public class PositionCheckList extends JList<PositionCheckListItem> {
 			add(fCheckBox);
 			fLabel = new JLabel(dimensionProvider);
 			add(fLabel);
+		}
+
+		@Override
+		public void updateScale() {
+			fCheckBox.updateScale();
+			fLabel.updateScale();
+			invalidate();
 		}
 
 		public Component getListCellRendererComponent(JList<? extends PositionCheckListItem> pList,
