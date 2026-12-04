@@ -71,6 +71,16 @@ class StateMechanicReportInjuryTest {
 	}
 
 	@Test
+	void declinedArmourModificationIsReportedOnceAfterRegenerationForMultipleApothecary() {
+		InjuryResult injuryResult = injuryResultWithDeclinedModification(InjuryModification.ARMOUR);
+
+		reportLikeDropPlayerContextAndApothecaryMultiple(injuryResult);
+
+		assertEquals(Arrays.asList(SkipInjuryParts.INJURY, SkipInjuryParts.ARMOUR_AND_CAS,
+			SkipInjuryParts.EVERYTHING_BUT_CAS), reportedSkips(3));
+	}
+
+	@Test
 	void unmodifiedInjuryReportsOnlyCasAfterRegeneration() {
 		InjuryResult injuryResult = new InjuryResult();
 
@@ -101,6 +111,21 @@ class StateMechanicReportInjuryTest {
 		injuryResult.report(step);
 		injuryResult.setAlreadyReported(false);
 		injuryResult.passedRegeneration();
+		injuryResult.report(step);
+	}
+
+	/**
+	 * Mirrors the report calls of StepHandleDropPlayerContext (before the skill use dialog) followed by
+	 * StepApothecaryMultiple (pre regeneration report in regenerationHandled, the cas report after regeneration
+	 * and the report before requesting an apothecary) when the coach declined the skill use.
+	 */
+	private void reportLikeDropPlayerContextAndApothecaryMultiple(InjuryResult injuryResult) {
+		injuryResult.report(step);
+
+		injuryResult.report(step);
+		injuryResult.setAlreadyReported(false);
+		injuryResult.passedRegeneration();
+		injuryResult.report(step);
 		injuryResult.report(step);
 	}
 
