@@ -80,6 +80,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final WindowSizing windowSizing = new WindowSizing();
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
 	private ClientLayout appliedLayout;
+	private ClientLayoutResult layoutResult;
 
 
 	/**
@@ -214,7 +215,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	private void applyClientLayout(boolean rebuildComponents) {
 		double previousGuiScale = uiDimensionProvider.effectiveScale();
-		ClientLayoutResult layoutResult = LayoutAreas.forSettings(layoutSettings).calculate(availableClientContentSize());
+		layoutResult = LayoutAreas.forSettings(layoutSettings).calculate(availableClientContentSize());
 		configureViewports(layoutResult);
 		if (rebuildComponents || previousGuiScale != uiDimensionProvider.effectiveScale()) {
 			UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
@@ -479,6 +480,10 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	public PitchViewport getPitchViewport() {
 		return pitchViewport;
+	}
+
+	public Rectangle getLayoutBounds() {
+		return layoutResult.layoutBounds();
 	}
 
 	public SetupDragHitTester getSetupDragHitTester() {

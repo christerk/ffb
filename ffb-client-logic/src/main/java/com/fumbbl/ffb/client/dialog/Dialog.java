@@ -185,14 +185,14 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 	}
 
 	protected void positionDialog() {
+		UserInterface userInterface = getClient().getUserInterface();
 		Dimension dialogSize = getSize();
-		Dimension frameSize = getClient().getUserInterface().getSize();
-		Rectangle pitchBounds = getClient().getUserInterface().getPitchViewport().viewportBounds();
+		Rectangle layoutBounds = userInterface.getLayoutBounds();
+		Rectangle pitchBounds = userInterface.getPitchViewport().viewportBounds();
 
 		setLocation(
-			(frameSize.width - dialogSize.width) / 2,
-			Math.max(0, pitchBounds.y + ((pitchBounds.height - dialogSize.height) / 2))
-		);
+				layoutBounds.x + (layoutBounds.width - dialogSize.width) / 2,
+				Math.max(layoutBounds.y, pitchBounds.y + (pitchBounds.height - dialogSize.height) / 2));
 	}
 
 	public void mouseEntered(MouseEvent pMouseEvent) {
@@ -306,14 +306,13 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 
 	@Override
 	public void pack() {
-		Dimension clientSize = getClient().getUserInterface().getSize();
-		int maxWidth = (int)(clientSize.width * 0.9);
-		int maxHeight = (int)(clientSize.height * 0.9);
+		Rectangle layoutBounds = getClient().getUserInterface().getLayoutBounds();
 
-		// First pack to get the preferred size
+		int maxWidth = (int) (layoutBounds.width * 0.9);
+		int maxHeight = (int) (layoutBounds.height * 0.9);
+
 		super.pack();
 
-		// Then constrain the size if needed
 		Dimension currentSize = getSize();
 		int width = Math.min(currentSize.width, maxWidth);
 		int height = Math.min(currentSize.height, maxHeight);

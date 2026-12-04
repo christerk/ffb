@@ -26,19 +26,19 @@ import java.util.List;
 public class DialogCredits extends Dialog {
 
 	private final List<CreditEntry> entries = new ArrayList<>();
+	private final JEditorPane editorPane;
+	private final JScrollPane scrollPane;
+	private double renderedScale;
 
 	public DialogCredits(FantasyFootballClient client) {
 		super(client, "Credits", true);
 
-		DimensionProvider dimensionProvider = client.getUserInterface().getUiDimensionProvider();
-
 		addCredits();
 
-		JScrollPane scrollPane = new JScrollPane(createEditorPane());
-		scrollPane.setPreferredSize(new Dimension(
-			dimensionProvider.scale(500),
-			dimensionProvider.scale(400))
-		);
+		editorPane = createEditorPane();
+		renderContent();
+
+		scrollPane = new JScrollPane(editorPane);
 
 		JPanel panel = new JPanel();
 		panel.setLayout(new BoxLayout(panel, BoxLayout.X_AXIS));
@@ -61,45 +61,9 @@ public class DialogCredits extends Dialog {
 	}
 
 	private JEditorPane createEditorPane() {
-
-		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
-		String fontOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\">";
-		String fontBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\"><b>";
-		String fontMediumBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(11) + "px\"><b>";
-		String fontClose = "</font>";
-		String fontBoldClose = "</b></font>";
-
 		JEditorPane pane = new JEditorPane();
 		pane.setEditable(false);
 		pane.setContentType("text/html");
-
-		StringBuilder html = new StringBuilder();
-		html.append("<html><body>");
-
-		// Heading
-		html.append(fontMediumBoldOpen).append("Credits").append(fontBoldClose);
-		html.append("<br>");
-
-		// Intro text
-		html.append("<p>").append(fontOpen)
-		    .append("This software includes third-party components. Their licenses and homepages are listed below.")
-		    .append(fontClose).append("</p><br>");
-
-		// Table of credits
-		html.append("<table border=\"0\" cellspacing=\"2\" width=\"100%\">");
-		for (CreditEntry entry : entries) {
-			html.append("<tr><td>")
-				.append(fontBoldOpen).append(entry.name).append(fontBoldClose)
-				.append(" &nbsp; <a href=\"license://").append(entry.name).append("\">show license</a>")
-				.append(" - <a href=\"").append(entry.homepageUrl).append("\">homepage</a>")
-				.append("</td></tr>");
-		}
-		html.append("</table>");
-
-		html.append("</body></html>");
-
-		pane.setText(html.toString());
-		pane.setCaretPosition(0);
 
 		pane.addHyperlinkListener(e -> {
 			if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
@@ -108,7 +72,8 @@ public class DialogCredits extends Dialog {
 					String name = desc.substring("license://".length());
 					CreditEntry entry = findEntry(name);
 					if (entry != null) {
-						getClient().getUserInterface().showDialog(new DialogLicense(getClient(), entry), null);
+						getClient().getUserInterface().showDialog(
+								new DialogLicense(getClient(), entry), null);
 					}
 				} else if (desc.startsWith("http")) {
 					try {
@@ -121,6 +86,46 @@ public class DialogCredits extends Dialog {
 		});
 
 		return pane;
+	}
+
+
+	private void renderContent() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+
+		String fontOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\">";
+		String fontBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\"><b>";
+		String fontMediumBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(11)
+				+ "px\"><b>";
+		String fontClose = "</font>";
+		String fontBoldClose = "</b></font>";
+
+		StringBuilder html = new StringBuilder();
+		html.append("<html><body>");
+
+		html.append(fontMediumBoldOpen).append("Credits").append(fontBoldClose);
+		html.append("<br>");
+
+		html.append("<p>").append(fontOpen)
+				.append("This software includes third-party components. Their licenses and homepages are listed below.")
+				.append(fontClose).append("</p><br>");
+
+		html.append("<table border=\"0\" cellspacing=\"2\" width=\"100%\">");
+
+		for (CreditEntry entry : entries) {
+			html.append("<tr><td>")
+					.append(fontBoldOpen).append(entry.name).append(fontBoldClose)
+					.append(" &nbsp; <a href=\"license://").append(entry.name).append("\">show license</a>")
+					.append(" - <a href=\"").append(entry.homepageUrl).append("\">homepage</a>")
+					.append("</td></tr>");
+		}
+
+		html.append("</table>");
+		html.append("</body></html>");
+
+		editorPane.setText(html.toString());
+		editorPane.setCaretPosition(0);
+
+		renderedScale = dimensionProvider.effectiveScale();
 	}
 
 	private CreditEntry findEntry(String name) {
@@ -142,5 +147,37 @@ public class DialogCredits extends Dialog {
 		if (getCloseListener() != null) {
 			getCloseListener().dialogClosed(this);
 		}
+	}
+
+	@Override
+	protected void positionDialog() {
+		Dimension dialogSize = getSize();
+		Rectangle layoutBounds = getClient().getUserInterface().getLayoutBounds();
+
+		setLocation(
+				layoutBounds.x + (layoutBounds.width - dialogSize.width) / 2,
+				layoutBounds.y + (layoutBounds.height - dialogSize.height) / 2);
+	}
+
+	@Override
+	public void pack() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+
+		scrollPane.setPreferredSize(new Dimension(
+				dimensionProvider.scale(500),
+				dimensionProvider.scale(400)));
+
+		super.pack();
+	}
+
+	@Override
+	public void updateScale() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+
+		if (renderedScale != dimensionProvider.effectiveScale()) {
+			renderContent();
+		}
+
+		super.updateScale();
 	}
 }

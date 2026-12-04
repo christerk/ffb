@@ -16,30 +16,25 @@ public class DialogChatCommands extends Dialog {
 
 	private static final String _FONT_BOLD_CLOSE = "</b></font>";
 	private static final String _FONT_CLOSE = "</font>";
-	private final String fontBoldOpen;
-	private final String fontMediumBoldOpen;
-	private final String fontOpen;
+	private String fontBoldOpen;
+	private String fontMediumBoldOpen;
+	private String fontOpen;
+
+	private final JEditorPane editorPane;
+	private final JScrollPane aboutPane;
+	private double renderedScale;
 
 	public DialogChatCommands(FantasyFootballClient pClient) {
 
 		super(pClient, "Chat Commands", true);
-		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
 
-		fontBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\"><b>";
-		fontMediumBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(11) + "px\"><b>";
-		fontOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\">";
+		editorPane = new JEditorPane();
+		editorPane.setEditable(false);
+		editorPane.setContentType("text/html");
 
-		JScrollPane aboutPane = new JScrollPane(createEditorPane());
+		renderContent();
 
-		Game game = getClient().getGame();
-		int offset = dimensionProvider.scale(150);
-		Dimension clientDimension = getClient().getUserInterface().getSize();
-
-		if (game.isTesting()) {
-			aboutPane.setPreferredSize(new Dimension(aboutPane.getPreferredSize().width + 100, clientDimension.height - offset));
-		} else {
-			aboutPane.setPreferredSize(new Dimension(aboutPane.getPreferredSize().width + 10, clientDimension.height - offset));
-		}
+		aboutPane = new JScrollPane(editorPane);
 
 		JPanel infoPanel = new JPanel();
 		infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.X_AXIS));
@@ -49,9 +44,7 @@ public class DialogChatCommands extends Dialog {
 		getContentPane().add(infoPanel);
 
 		pack();
-
 		positionDialog();
-
 	}
 
 	public DialogId getId() {
@@ -64,11 +57,12 @@ public class DialogChatCommands extends Dialog {
 		}
 	}
 
-	private JEditorPane createEditorPane() {
+	private void renderContent() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
 
-		JEditorPane aboutPane = new JEditorPane();
-		aboutPane.setEditable(false);
-		aboutPane.setContentType("text/html");
+		fontBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\"><b>";
+		fontMediumBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(11) + "px\"><b>";
+		fontOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\">";
 
 		StringBuilder html = new StringBuilder();
 		html.append("<html>\n");
@@ -200,10 +194,10 @@ public class DialogChatCommands extends Dialog {
 		html.append("</body>\n");
 		html.append("</html>");
 
-		aboutPane.setText(html.toString());
-		aboutPane.setCaretPosition(0);
+		editorPane.setText(html.toString());
+		editorPane.setCaretPosition(0);
 
-		return aboutPane;
+		renderedScale = dimensionProvider.effectiveScale();
 
 	}
 
@@ -216,13 +210,50 @@ public class DialogChatCommands extends Dialog {
 			"</tr>\n";
 	}
 
+	@Override
 	protected void positionDialog() {
 		Dimension dialogSize = getSize();
-		Dimension frameSize = getClient().getUserInterface().getSize();
-		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();
-		// Dimension menuBarSize = getClient().getGameMenuBar().getSize();
-		setLocation((frameSize.width - dialogSize.width) / 2,
-			((frameSize.height - dialogSize.height) / 2) - menuBarSize.height);
+		Rectangle layoutBounds = getClient().getUserInterface().getLayoutBounds();
+
+		setLocation(
+				layoutBounds.x + (layoutBounds.width - dialogSize.width) / 2,
+				layoutBounds.y + (layoutBounds.height - dialogSize.height) / 2);
+	}
+
+	@Override
+	public void updateScale() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+
+		if (renderedScale != dimensionProvider.effectiveScale()) {
+			renderContent();
+		}
+
+		super.updateScale();
+	}
+
+
+	@Override
+	public void pack() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+		Rectangle layoutBounds = getClient().getUserInterface().getLayoutBounds();
+
+		int offset = dimensionProvider.scale(150);
+
+		aboutPane.setPreferredSize(null);
+
+		int width = aboutPane.getPreferredSize().width;
+
+		if (getClient().getGame().isTesting()) {
+			width += 100;
+		} else {
+			width += 10;
+		}
+
+		aboutPane.setPreferredSize(new Dimension(
+				width,
+				Math.max(0, layoutBounds.height - offset)));
+
+		super.pack();
 	}
 
 }

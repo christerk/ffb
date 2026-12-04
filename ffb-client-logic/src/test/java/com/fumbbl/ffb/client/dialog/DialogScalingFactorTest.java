@@ -15,6 +15,7 @@ import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
+import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -109,6 +110,7 @@ class DialogScalingFactorTest {
 		desktop.setSize(1072, 712);
 		when(client.getUserInterface()).thenReturn(window);
 		when(window.getSize()).thenReturn(new Dimension(800, 600));
+		when(window.getLayoutBounds()).thenReturn(new Rectangle(0, 0, 800, 600));
 		when(window.getDesktop()).thenReturn(desktop);
 		UiDimensionProvider dimensions = new UiDimensionProvider(settings);
 		when(window.getUiDimensionProvider()).thenReturn(dimensions);

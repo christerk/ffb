@@ -9,6 +9,8 @@ import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.model.*;
 import com.fumbbl.ffb.util.StringTool;
 
+import com.fumbbl.ffb.client.ui.swing.JTabbedPane;
+
 import javax.swing.*;
 import javax.swing.event.InternalFrameEvent;
 import java.awt.*;
@@ -16,12 +18,19 @@ import java.awt.*;
 public class DialogGameStatistics extends Dialog {
 
 	private static final String _FONT_BOLD_CLOSE = "</b></font>";
-	private final String fontBoldOpen;
-	private final String fontLargeBoldOpen;
-	private final String fontBlueBoldOpen;
-	private final String fontLargeBlueBoldOpen;
-	private final String fontRedBoldOpen;
-	private final String fontLargeRedBoldOpen;
+	private String fontBoldOpen;
+	private String fontLargeBoldOpen;
+	private String fontBlueBoldOpen;
+	private String fontLargeBlueBoldOpen;
+	private String fontRedBoldOpen;
+	private String fontLargeRedBoldOpen;
+
+	private final JEditorPane comparisonEditor;
+	private final JEditorPane homeEditor;
+	private final JEditorPane awayEditor;
+	private final JTabbedPane fTabbedPane;
+
+	private double renderedScale;
 
 	private static final String _BACKGROUND_COLOR_SPP = "#e0e0e0";
 	private static final String _BACKGROUND_COLOR_TOTAL_SPP = "#c0c0c0";
@@ -30,25 +39,19 @@ public class DialogGameStatistics extends Dialog {
 
 		super(pClient, "Game Statistics", true);
 
-		DimensionProvider dimensionProvider = pClient.getUserInterface().getUiDimensionProvider();
-		fontBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\"><b>";
-		fontLargeBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(13) + "px\"><b>";
-		fontBlueBoldOpen = "<font color=\"#0000ff\" face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\"><b>";
-		fontLargeBlueBoldOpen = "<font color=\"#0000ff\" face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(13) + "px\"><b>";
-		fontRedBoldOpen = "<font color=\"#ff0000\" face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\"><b>";
-		fontLargeRedBoldOpen = "<font color=\"#ff0000\" face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(13) + "px\"><b>";
+		comparisonEditor = createEditorPane();
+		homeEditor = createEditorPane();
+		awayEditor = createEditorPane();
 
-		Game game = getClient().getGame();
+		renderContent();
 
-		JScrollPane teamComparisonPane = new JScrollPane(createTeamComparisonEditorPane());
-		JScrollPane teamHomePane = new JScrollPane(createTeamEditorPane(game.getTeamHome()));
-		teamHomePane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
-		teamHomePane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-		JScrollPane teamAwayPane = new JScrollPane(createTeamEditorPane(game.getTeamAway()));
-		teamAwayPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
-		teamHomePane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+		JScrollPane teamComparisonPane = new JScrollPane(comparisonEditor);
+		JScrollPane teamHomePane = new JScrollPane(homeEditor);
+		JScrollPane teamAwayPane = new JScrollPane(awayEditor);
 
-		JTabbedPane fTabbedPane = new JTabbedPane();
+		fTabbedPane = new JTabbedPane(
+				getClient().getUserInterface().getUiDimensionProvider());
+
 		fTabbedPane.addTab("Team Comparison", teamComparisonPane);
 		fTabbedPane.addTab("<html><font color=\"#ff0000\">Details Home Team</font></html>", teamHomePane);
 		fTabbedPane.addTab("<html><font color=\"#0000ff\">Details Away Team</font></html>", teamAwayPane);
@@ -60,10 +63,6 @@ public class DialogGameStatistics extends Dialog {
 		getContentPane().setLayout(new BoxLayout(getContentPane(), BoxLayout.Y_AXIS));
 		getContentPane().add(infoPanel);
 
-		setPreferredSize(teamAwayPane);
-		setPreferredSize(teamHomePane);
-		setPreferredSize(teamComparisonPane);
-		setPreferredSize(this);
 		pack();
 		positionDialog();
 	}
@@ -78,11 +77,33 @@ public class DialogGameStatistics extends Dialog {
 		}
 	}
 
-	private JEditorPane createTeamComparisonEditorPane() {
+	private JEditorPane createEditorPane() {
+		JEditorPane editorPane = new JEditorPane();
+		editorPane.setEditable(false);
+		editorPane.setContentType("text/html");
+		return editorPane;
+	}
 
-		JEditorPane teamComparisonPane = new JEditorPane();
-		teamComparisonPane.setEditable(false);
-		teamComparisonPane.setContentType("text/html");
+	private void renderContent() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+
+		fontBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\"><b>";
+		fontLargeBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(13) + "px\"><b>";
+		fontBlueBoldOpen = "<font color=\"#0000ff\" face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\"><b>";
+		fontLargeBlueBoldOpen = "<font color=\"#0000ff\" face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(13) + "px\"><b>";
+		fontRedBoldOpen = "<font color=\"#ff0000\" face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\"><b>";
+		fontLargeRedBoldOpen = "<font color=\"#ff0000\" face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(13) + "px\"><b>";
+
+		Game game = getClient().getGame();
+
+		renderTeamComparison();
+		renderTeam(homeEditor, game.getTeamHome());
+		renderTeam(awayEditor, game.getTeamAway());
+
+		renderedScale = dimensionProvider.effectiveScale();
+	}
+
+	private void renderTeamComparison() {
 
 		Game game = getClient().getGame();
 		GameResult gameResult = game.getGameResult();
@@ -270,8 +291,8 @@ public class DialogGameStatistics extends Dialog {
 		statistics.append("</body>\n");
 		statistics.append("</html>");
 
-		teamComparisonPane.setText(statistics.toString());
-		return teamComparisonPane;
+		comparisonEditor.setText(statistics.toString());
+		comparisonEditor.setCaretPosition(0);
 
 	}
 
@@ -286,11 +307,7 @@ public class DialogGameStatistics extends Dialog {
 			.append(_FONT_BOLD_CLOSE).append("</td>\n");
 	}
 
-	private JEditorPane createTeamEditorPane(Team pTeam) {
-
-		JEditorPane teamPane = new JEditorPane();
-		teamPane.setEditable(false);
-		teamPane.setContentType("text/html");
+	private void renderTeam(JEditorPane teamPane, Team pTeam) {
 
 		Game game = getClient().getGame();
 		GameResult gameResult = game.getGameResult();
@@ -384,7 +401,6 @@ public class DialogGameStatistics extends Dialog {
 
 		teamPane.setText(statistics.toString());
 		teamPane.setCaretPosition(0);
-		return teamPane;
 
 	}
 
@@ -398,21 +414,41 @@ public class DialogGameStatistics extends Dialog {
 		return formattedStat.toString();
 	}
 
-	private void setPreferredSize(Component component) {
-		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
-
-		Dimension frameSize = getClient().getUserInterface().getSize();
-		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();
-		component.setPreferredSize(new Dimension(this.getPreferredSize().width, frameSize.height - menuBarSize.height - dimensionProvider.scale(150)));
-	}
-
+	@Override
 	protected void positionDialog() {
 		Dimension dialogSize = getSize();
-		Dimension frameSize = getClient().getUserInterface().getSize();
-		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();
-		setLocation((frameSize.width - dialogSize.width) / 2,
-			menuBarSize.height + 5);
+		Rectangle layoutBounds = getClient().getUserInterface().getLayoutBounds();
 
+		setLocation(
+				layoutBounds.x + (layoutBounds.width - dialogSize.width) / 2,
+				layoutBounds.y + (layoutBounds.height - dialogSize.height) / 2);
+	}
+
+	@Override
+	public void updateScale() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+
+		if (renderedScale != dimensionProvider.effectiveScale()) {
+			renderContent();
+		}
+
+		super.updateScale();
+	}
+
+	@Override
+	public void pack() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+		Rectangle layoutBounds = getClient().getUserInterface().getLayoutBounds();
+
+		int offset = dimensionProvider.scale(150);
+
+		fTabbedPane.setPreferredSize(null);
+
+		fTabbedPane.setPreferredSize(new Dimension(
+				fTabbedPane.getPreferredSize().width,
+				Math.max(0, layoutBounds.height - offset)));
+
+		super.pack();
 	}
 
 }
