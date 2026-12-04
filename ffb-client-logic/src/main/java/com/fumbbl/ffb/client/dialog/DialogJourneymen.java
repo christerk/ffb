@@ -136,7 +136,7 @@ public class DialogJourneymen extends Dialog implements ActionListener, KeyListe
 		getContentPane().add(centerPanel, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

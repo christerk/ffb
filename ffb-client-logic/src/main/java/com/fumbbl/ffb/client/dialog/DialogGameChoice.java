@@ -161,7 +161,7 @@ public class DialogGameChoice extends Dialog {
 		getContentPane().add(buttonPanel, BorderLayout.SOUTH);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

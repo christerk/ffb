@@ -55,7 +55,7 @@ public class DialogCoinChoice extends Dialog implements ActionListener, KeyListe
 		getContentPane().add(panelText);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

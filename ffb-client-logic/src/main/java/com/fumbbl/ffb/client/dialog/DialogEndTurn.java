@@ -80,7 +80,7 @@ public class DialogEndTurn extends Dialog implements ActionListener, KeyListener
 		getContentPane().add(buttonPanel);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

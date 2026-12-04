@@ -259,7 +259,7 @@ public class DialogBlockRollPartialReRoll extends AbstractDialogBlock implements
 		getContentPane().add(centerPanel, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

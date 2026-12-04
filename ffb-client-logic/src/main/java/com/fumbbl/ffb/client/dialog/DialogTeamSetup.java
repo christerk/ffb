@@ -104,7 +104,7 @@ public class DialogTeamSetup extends Dialog implements ActionListener, ListSelec
 		int width = Math.max(getSize().width, 200);
 		setSize(width, height);
 
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

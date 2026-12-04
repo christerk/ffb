@@ -122,7 +122,7 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 		addMenuPanel(getContentPane(), menuProperty, defaultValueKey);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

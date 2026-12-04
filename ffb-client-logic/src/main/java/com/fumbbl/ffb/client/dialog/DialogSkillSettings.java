@@ -149,7 +149,7 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 		updateSaveState();
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 		addMouseListener(this);
 	}
 
@@ -305,7 +305,7 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 			return;
 		}
 		pack();
-		setLocationToCenter();
+		positionDialog();
 		super.showDialog(closeListener);
 	}
 

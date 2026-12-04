@@ -48,7 +48,7 @@ public class DialogCredits extends Dialog {
 		getContentPane().add(panel);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 	}
 
 	private void addCredits() {

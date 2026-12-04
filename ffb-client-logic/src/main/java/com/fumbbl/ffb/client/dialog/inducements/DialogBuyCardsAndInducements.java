@@ -76,9 +76,7 @@ public class DialogBuyCardsAndInducements extends AbstractBuyInducementsDialog {
 		showDialog();
 
 
-		setLocationToCenter();
-		Point p = getLocation();
-		setLocation(p.x, 10);
+		positionDialog();
 	}
 
 	public void setCardChoices(CardChoices cardChoices) {
@@ -334,11 +332,9 @@ public class DialogBuyCardsAndInducements extends AbstractBuyInducementsDialog {
 	}
 
 	@Override
-	protected void setLocationToCenter() {
+	protected void positionDialog() {
 		Dimension dialogSize = getSize();
 		Dimension frameSize = getClient().getUserInterface().getSize();
-		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();
-		setLocation((frameSize.width - dialogSize.width) / 2,
-				((frameSize.height - dialogSize.height) / 2) - menuBarSize.height);
+		setLocation((frameSize.width - dialogSize.width) / 2, 10);
 	}
 }

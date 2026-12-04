@@ -165,7 +165,7 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 		return fCloseListener;
 	}
 
-	protected void setLocationToCenter() {
+	protected void positionDialog() {
 		Dimension dialogSize = getSize();
 		Dimension frameSize = getClient().getUserInterface().getSize();
 		Rectangle pitchBounds = getClient().getUserInterface().getPitchViewport().viewportBounds();

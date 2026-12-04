@@ -65,7 +65,7 @@ public class DialogGameStatistics extends Dialog {
 		setPreferredSize(teamComparisonPane);
 		setPreferredSize(this);
 		pack();
-		setLocationToCenter();
+		positionDialog();
 	}
 
 	public DialogId getId() {
@@ -406,7 +406,7 @@ public class DialogGameStatistics extends Dialog {
 		component.setPreferredSize(new Dimension(this.getPreferredSize().width, frameSize.height - menuBarSize.height - dimensionProvider.scale(150)));
 	}
 
-	protected void setLocationToCenter() {
+	protected void positionDialog() {
 		Dimension dialogSize = getSize();
 		Dimension frameSize = getClient().getUserInterface().getSize();
 		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();

@@ -70,7 +70,7 @@ public class DialogSoundVolume extends Dialog implements ChangeListener, ActionL
 
 		pack();
 
-		setLocationToCenter();
+		positionDialog();
 
 		updateSettingLabel();
 

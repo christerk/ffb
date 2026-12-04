@@ -50,7 +50,7 @@ public class DialogChatCommands extends Dialog {
 
 		pack();
 
-		setLocationToCenter();
+		positionDialog();
 
 	}
 
@@ -216,7 +216,7 @@ public class DialogChatCommands extends Dialog {
 			"</tr>\n";
 	}
 
-	protected void setLocationToCenter() {
+	protected void positionDialog() {
 		Dimension dialogSize = getSize();
 		Dimension frameSize = getClient().getUserInterface().getSize();
 		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();

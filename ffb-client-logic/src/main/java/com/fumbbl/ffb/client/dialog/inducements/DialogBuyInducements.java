@@ -45,9 +45,14 @@ public class DialogBuyInducements extends AbstractBuyInducementsDialog {
 		getContentPane().add(buttonPanel());
 
 		pack();
-		setLocationToCenter();
-		Point p = getLocation();
-		setLocation(p.x, 10);
+		positionDialog();
+	}
+
+	@Override
+	protected void positionDialog() {
+		Dimension dialogSize = getSize();
+		Dimension frameSize = getClient().getUserInterface().getSize();
+		setLocation((frameSize.width - dialogSize.width) / 2, 10);
 	}
 
 	public DialogId getId() {

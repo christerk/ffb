@@ -37,7 +37,7 @@ public class DialogAbout extends Dialog {
 
 		pack();
 
-		setLocationToCenter();
+		positionDialog();
 
 	}
 
@@ -131,7 +131,7 @@ public class DialogAbout extends Dialog {
 		pG2d.drawString(pText, pX, pY);
 	}
 
-	protected void setLocationToCenter() {
+	protected void positionDialog() {
 		Dimension dialogSize = getSize();
 		Dimension frameSize = getClient().getUserInterface().getSize();
 		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();

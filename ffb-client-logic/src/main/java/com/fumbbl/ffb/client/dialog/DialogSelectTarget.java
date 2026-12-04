@@ -72,7 +72,7 @@ public class DialogSelectTarget extends Dialog implements ActionListener {
 		getContentPane().add(buttonPanel);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 	}
 
 	public void actionPerformed(ActionEvent pActionEvent) {

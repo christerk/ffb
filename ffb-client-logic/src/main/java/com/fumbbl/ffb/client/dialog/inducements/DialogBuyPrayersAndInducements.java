@@ -18,7 +18,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Point;
 import java.awt.event.KeyEvent;
 
 public class DialogBuyPrayersAndInducements extends AbstractBuyInducementsDialog implements IDialogCloseListener {
@@ -63,9 +62,7 @@ public class DialogBuyPrayersAndInducements extends AbstractBuyInducementsDialog
 		showDialog();
 
 
-		setLocationToCenter();
-		Point p = getLocation();
-		setLocation(p.x, 10);
+		positionDialog();
 	}
 
 	private JPanel verticalMainPanel(JTabbedPane horizontalMainPanel) {
@@ -232,11 +229,9 @@ public class DialogBuyPrayersAndInducements extends AbstractBuyInducementsDialog
 	}
 
 	@Override
-	protected void setLocationToCenter() {
+	protected void positionDialog() {
 		Dimension dialogSize = getSize();
 		Dimension frameSize = getClient().getUserInterface().getSize();
-		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();
-		setLocation((frameSize.width - dialogSize.width) / 2,
-			((frameSize.height - dialogSize.height) / 2) - menuBarSize.height);
+		setLocation((frameSize.width - dialogSize.width) / 2, 10);
 	}
 }

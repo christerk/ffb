@@ -36,7 +36,7 @@ public class DialogChangeList extends Dialog {
 
 		pack();
 
-		setLocationToCenter();
+		positionDialog();
 
 	}
 
@@ -121,7 +121,7 @@ public class DialogChangeList extends Dialog {
 		return builder.toString();
 	}
 
-	protected void setLocationToCenter() {
+	protected void positionDialog() {
 		Dimension dialogSize = getSize();
 		Dimension frameSize = getClient().getUserInterface().getSize();
 		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();

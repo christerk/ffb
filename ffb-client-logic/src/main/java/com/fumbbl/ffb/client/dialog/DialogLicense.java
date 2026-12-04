@@ -45,7 +45,7 @@ public class DialogLicense extends Dialog {
 		getContentPane().add(scrollPane, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 	}
 

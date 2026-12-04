@@ -171,7 +171,7 @@ public class DialogLogin extends Dialog {
 		getContentPane().add(contentPanel, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

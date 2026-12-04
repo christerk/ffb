@@ -89,7 +89,7 @@ public class DialogScalingFactor extends Dialog {
 		// Size and center the dialog.
 		pack();
 
-		setLocationToCenter();
+		positionDialog();
 
 		updateSettingLabel();
 

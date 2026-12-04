@@ -166,7 +166,7 @@ public class DialogReRoll extends Dialog implements ActionListener, KeyListener 
 		addMenuPanel(getContentPane(), pDialogParameter.getMenuProperty(), pDialogParameter.getDefaultValueKey());
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

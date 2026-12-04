@@ -80,7 +80,7 @@ public class DialogSelectPosition extends Dialog implements ActionListener {
 		getContentPane().add(centerPane, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 		addMouseListener(this);
 

@@ -97,7 +97,7 @@ public class DialogReRollFallback extends Dialog {
 		getContentPane().add(buttonPanel);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 	}
 
 	private void select(ReRollSource reRollSource) {

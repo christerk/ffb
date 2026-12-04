@@ -78,7 +78,7 @@ public class DialogPenaltyShootout extends Dialog implements ActionListener {
 		populate();
 		timer.start();
 		pack();
-		setLocationToCenter();
+		positionDialog();
 	}
 
 	private void populate() {
@@ -111,7 +111,7 @@ public class DialogPenaltyShootout extends Dialog implements ActionListener {
 		labels.forEach(this::addDecorated);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 		if (getClient().getMode() == ClientMode.PLAYER) {
 			handler.playSound(parameter.getHomeWon().get(currentLimit - 1) ? parameter.getWinningSound() : parameter.getLosingSound());
 		}

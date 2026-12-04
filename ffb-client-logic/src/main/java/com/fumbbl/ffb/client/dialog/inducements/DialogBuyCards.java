@@ -144,7 +144,7 @@ public class DialogBuyCards extends Dialog implements ActionListener, KeyListene
 		getContentPane().add(panelMain, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 
@@ -280,7 +280,7 @@ public class DialogBuyCards extends Dialog implements ActionListener, KeyListene
 	}
 
 	@Override
-	protected void setLocationToCenter() {
+	protected void positionDialog() {
 		Dimension dialogSize = getSize();
 		Dimension frameSize = getClient().getUserInterface().getSize();
 		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();

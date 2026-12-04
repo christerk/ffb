@@ -132,7 +132,7 @@ public class DialogBlockRoll extends AbstractDialogBlock implements ActionListen
 		getContentPane().add(centerPanel, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

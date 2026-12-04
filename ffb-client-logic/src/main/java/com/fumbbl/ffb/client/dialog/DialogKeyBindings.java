@@ -39,7 +39,7 @@ public class DialogKeyBindings extends Dialog {
 
 		pack();
 
-		setLocationToCenter();
+		positionDialog();
 
 	}
 
@@ -184,7 +184,7 @@ public class DialogKeyBindings extends Dialog {
 		html.append("</tr>\n");
 	}
 
-	protected void setLocationToCenter() {
+	protected void positionDialog() {
 		Dimension dialogSize = getSize();
 		Dimension frameSize = getClient().getUserInterface().getSize();
 		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();

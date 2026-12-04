@@ -126,7 +126,7 @@ public class DialogUseApothecaries extends Dialog {
 		getContentPane().add(infoPanel);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

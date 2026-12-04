@@ -140,7 +140,7 @@ public class DialogPettyCash extends Dialog implements ActionListener, KeyListen
 		getContentPane().add(panelContent, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

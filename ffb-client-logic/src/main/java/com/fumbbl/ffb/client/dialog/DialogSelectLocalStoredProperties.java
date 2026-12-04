@@ -80,7 +80,7 @@ public class DialogSelectLocalStoredProperties extends Dialog implements ActionL
 		getContentPane().add(centerPane, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 		addMouseListener(this);
 

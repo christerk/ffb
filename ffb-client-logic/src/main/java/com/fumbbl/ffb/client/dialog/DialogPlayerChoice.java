@@ -28,6 +28,7 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 	private boolean skipped;
 	private final int fMinSelects;
 	private final int maxSelects;
+	private final FieldCoordinate playerCoordinate;
 
 	public DialogPlayerChoice(FantasyFootballClient client, String header, String[] playerIds, String[] descriptions,
 	                          int minSelects, int maxSelects, FieldCoordinate playerCoordinate, boolean preSelected) {
@@ -35,6 +36,7 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 		super(client, "Player Choice", false);
 		fMinSelects = minSelects;
 		this.maxSelects = maxSelects;
+		this.playerCoordinate = playerCoordinate;
 
 		fButtonSelect = new JButton(dimensionProvider(), "Select");
 		fButtonSelect.setToolTipText("Select the checked player(s)");
@@ -111,6 +113,16 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 		pack();
 		shrinkListToClientHeight();
 
+		positionDialog();
+
+		addMouseListener(this);
+
+		fList.setSelectedIndex(0);
+
+	}
+
+	@Override
+	protected void positionDialog() {
 		if (playerCoordinate != null && !playerCoordinate.isBoxCoordinate()) {
 			int offsetX = 1, offsetY = 1;
 
@@ -126,13 +138,8 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 			}
 			setLocation(onPitch.x, Math.max(0, Math.min(onPitch.y, desktopHeight - getSize().height)));
 		} else {
-			setLocationToCenter();
+			super.positionDialog();
 		}
-
-		addMouseListener(this);
-
-		fList.setSelectedIndex(0);
-
 	}
 
 	private void shrinkListToClientHeight() {

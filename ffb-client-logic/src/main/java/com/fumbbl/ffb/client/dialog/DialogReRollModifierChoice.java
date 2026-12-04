@@ -175,7 +175,7 @@ public class DialogReRollModifierChoice extends Dialog implements ActionListener
 		addMenuPanel(getContentPane(), pDialogParameter.getMenuProperty(), pDialogParameter.getDefaultValueKey());
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

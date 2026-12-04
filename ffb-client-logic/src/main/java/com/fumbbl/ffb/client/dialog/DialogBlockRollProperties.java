@@ -177,7 +177,7 @@ public class DialogBlockRollProperties extends AbstractDialogBlock implements Ac
 		getContentPane().add(centerPanel, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

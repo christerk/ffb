@@ -151,7 +151,7 @@ public class DialogTeamChoice extends Dialog {
 		getContentPane().add(buttonPanel, BorderLayout.SOUTH);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 
