@@ -332,9 +332,7 @@ public class DialogBuyCardsAndInducements extends AbstractBuyInducementsDialog {
 	}
 
 	@Override
-	protected void positionDialog() {
-		Dimension dialogSize = getSize();
-		Dimension frameSize = getClient().getUserInterface().getSize();
-		setLocation((frameSize.width - dialogSize.width) / 2, 10);
+	protected boolean alignToTop() {
+		return true;
 	}
 }

@@ -280,12 +280,8 @@ public class DialogBuyCards extends Dialog implements ActionListener, KeyListene
 	}
 
 	@Override
-	protected void positionDialog() {
-		Dimension dialogSize = getSize();
-		Dimension frameSize = getClient().getUserInterface().getSize();
-		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();
-		setLocation((frameSize.width - dialogSize.width) / 2,
-				((frameSize.height - dialogSize.height) / 2) - menuBarSize.height);
+	protected boolean centerOnLayout() {
+		return true;
 	}
 
 }

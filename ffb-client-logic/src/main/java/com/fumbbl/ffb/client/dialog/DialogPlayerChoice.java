@@ -109,6 +109,7 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 
 		getContentPane().add(centerPane, BorderLayout.CENTER);
 
+		pack();
 		positionDialog();
 
 		addMouseListener(this);
@@ -136,11 +137,10 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 
 			PitchViewport pitchViewport = getClient().getUserInterface().getPitchViewport();
 			Point onPitch = pitchViewport.worldToScreen(playerCoordinate.getX() + offsetX, playerCoordinate.getY() + offsetY, false);
-			int desktopHeight = getClient().getUserInterface().getDesktop().getHeight();
-			if (desktopHeight <= 0) {
-				desktopHeight = getClient().getUserInterface().getSize().height;
-			}
-			setLocation(onPitch.x, Math.max(0, Math.min(onPitch.y, desktopHeight - getSize().height)));
+			Rectangle layoutBounds = getClient().getUserInterface().getLayoutBounds();
+
+			setLocation(onPitch.x,
+					Math.max(layoutBounds.y, Math.min(onPitch.y, layoutBounds.y + layoutBounds.height - getHeight())));
 		} else {
 			super.positionDialog();
 		}

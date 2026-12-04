@@ -193,9 +193,14 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 				? layoutBounds
 				: userInterface.getPitchViewport().viewportBounds();
 
-		setLocation(
-				layoutBounds.x + (layoutBounds.width - dialogSize.width) / 2,
-				Math.max(layoutBounds.y, verticalBounds.y + (verticalBounds.height - dialogSize.height) / 2));
+		int x = layoutBounds.x + (layoutBounds.width - dialogSize.width) / 2;
+		int y = Math.max(layoutBounds.y, verticalBounds.y + (verticalBounds.height - dialogSize.height) / 2);
+
+		if (alignToTop()) {
+			y = layoutBounds.y + 10;
+		}
+
+		setLocation(x, y);
 	}
 
 	public void mouseEntered(MouseEvent pMouseEvent) {
@@ -290,6 +295,10 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 	}
 
 	protected boolean centerOnLayout() {
+		return false;
+	}
+
+	protected boolean alignToTop() {
 		return false;
 	}
 
