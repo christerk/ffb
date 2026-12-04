@@ -14,8 +14,11 @@ import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.mechanic.RollMechanic;
 import com.fumbbl.ffb.server.step.IStep;
+
+import com.eclipsesource.json.JsonObject;
 
 public abstract class InjuryTypeServer<T extends InjuryType> implements INamedObject {
 
@@ -30,6 +33,21 @@ public abstract class InjuryTypeServer<T extends InjuryType> implements INamedOb
 	@Override
 	public String getName() {
 		return injuryType.getName();
+	}
+
+	/**
+	 * Adds the state needed to restore this injury type, i.e. its concrete class and the arguments passed to its
+	 * constructor, to the given json object. Subclasses with constructor arguments have to add them as well.
+	 */
+	public void addStateTo(JsonObject jsonObject) {
+		IServerJsonOption.INJURY_TYPE_SERVER_CLASS.addTo(jsonObject, getClass().getName());
+	}
+
+	/**
+	 * Restores the constructor arguments written by {@link #addStateTo(JsonObject)} on an instance created by the
+	 * default constructor.
+	 */
+	public void initStateFrom(Game game, JsonObject jsonObject) {
 	}
 
 	public InjuryContext injuryContext() {

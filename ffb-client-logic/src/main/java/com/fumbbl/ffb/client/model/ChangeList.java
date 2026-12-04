@@ -14,6 +14,8 @@ public class ChangeList {
 			.addFeature("Game options to make Mighty Blow, Claws, Dirty Player, A Sneaky Pair, Lethal Flight and Arm Bar optional, offering them only when they change the result")
 			.addBugfix("Crushing Blow: Declining Crushing Blow after an armour break logged the armour roll a second time after the injury roll")
 			.addBugfix("Mighty Blow: The bombardier's Mighty Blow was added to the injury roll of a bomb")
+			.addBugfix("Chomp: Client threw an error when hovering over players after (re)loading a game in which a player had used Chomp")
+			.addBugfix("Game could not be restored (e.g. after a server restart) while a player was falling down after a failed dodge, jump, rush or Ball & Chain move, and Diving Tackle or Arm Bar effects on that fall were lost")
 		);
 
 		versions.add(new VersionChangeList("3.5.0")

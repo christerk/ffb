@@ -1,6 +1,8 @@
 package com.fumbbl.ffb.server.injury.injuryType.bb2025;
 
 import com.fumbbl.ffb.FieldCoordinate;
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.injury.TTMHitPlayerForSpp;
 import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.model.Game;
@@ -18,6 +20,7 @@ import com.fumbbl.ffb.util.UtilCards;
 
 import java.util.Optional;
 
+@RulesCollection(Rules.BB2025)
 public class InjuryTypeTTMHitPlayerForSpp extends ModificationAwareInjuryTypeServer<TTMHitPlayerForSpp> {
 	public InjuryTypeTTMHitPlayerForSpp() {
 		super(new TTMHitPlayerForSpp());
