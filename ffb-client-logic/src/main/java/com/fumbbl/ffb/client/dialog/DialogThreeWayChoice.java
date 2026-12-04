@@ -87,7 +87,7 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 				messagePanel.setLayout(new BoxLayout(messagePanel, BoxLayout.X_AXIS));
 				JLabel messageLabel = new JLabel(dimensionProvider(), pMessages[i]);
 				if (i == 0) {
-					messageLabel.setFont(new Font(messageLabel.getFont().getName(), Font.BOLD, messageLabel.getFont().getSize()));
+					messageLabel.setReferenceFont(messageLabel.getReferenceFont().deriveFont(Font.BOLD));
 				}
 				messagePanel.add(messageLabel);
 				messagePanel.add(Box.createHorizontalGlue());

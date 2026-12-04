@@ -127,8 +127,7 @@ public class DialogPenaltyShootout extends Dialog implements ActionListener {
 		label.setHorizontalAlignment(SwingConstants.CENTER);
 		label.setOpaque(true);
 		if (StringTool.isProvided(label.getText())) {
-			Font font = label.getFont();
-			label.setFont(new Font(font.getFamily(), Font.BOLD, font.getSize()));
+			label.setReferenceFont(label.getReferenceFont().deriveFont(Font.BOLD));
 		}
 		rollPanel.add(label);
 	}

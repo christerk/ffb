@@ -78,8 +78,7 @@ public class CommonPropertyCheckList extends JList<CommonPropertyCheckListItem> 
 			this.dimensionProvider = dimensionProvider;
 			fLabel = new JLabel(dimensionProvider);
 			categoryLabel = new JLabel(dimensionProvider);
-			Font oldFont = categoryLabel.getFont();
-			categoryLabel.setFont(new Font(oldFont.getFontName(), Font.BOLD, oldFont.getSize()));
+			categoryLabel.setReferenceFont(categoryLabel.getReferenceFont().deriveFont(Font.BOLD));
 		}
 
 		public Component getListCellRendererComponent(JList<? extends CommonPropertyCheckListItem> pList,

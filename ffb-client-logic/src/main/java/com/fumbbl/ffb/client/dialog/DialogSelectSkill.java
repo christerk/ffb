@@ -52,7 +52,7 @@ public class DialogSelectSkill extends Dialog implements ActionListener {
 		JPanel headerPanel = new JPanel();
 		headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.X_AXIS));
 		JLabel headerLabel = new JLabel(dimensionProvider(), header);
-		headerLabel.setFont(new Font(headerLabel.getFont().getName(), Font.BOLD, headerLabel.getFont().getSize()));
+		headerLabel.setReferenceFont(headerLabel.getReferenceFont().deriveFont(Font.BOLD));
 		headerPanel.add(headerLabel);
 		headerPanel.add(Box.createHorizontalGlue());
 		headerPanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));

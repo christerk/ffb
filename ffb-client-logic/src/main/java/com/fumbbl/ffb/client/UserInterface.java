@@ -2,6 +2,7 @@ package com.fumbbl.ffb.client;
 
 import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.CommonProperty;
+import com.fumbbl.ffb.client.dialog.Dialog;
 import com.fumbbl.ffb.client.dialog.DialogHandler;
 import com.fumbbl.ffb.client.dialog.DialogInformation;
 import com.fumbbl.ffb.client.dialog.DialogLeaveGame;
@@ -242,6 +243,12 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			fFieldComponent.refreshField();
 			fDesktop.revalidate();
 			fDesktop.repaint();
+		}
+
+		for (JInternalFrame frame : fDesktop.getAllFrames()) {
+			if (frame instanceof Dialog && frame.isVisible()) {
+				((Dialog) frame).updateScale();
+			}
 		}
 	}
 

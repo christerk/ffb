@@ -9,6 +9,7 @@ import com.fumbbl.ffb.client.UserInterface;
 import com.fumbbl.ffb.client.ui.menu.GameMenuBar;
 import com.fumbbl.ffb.client.ui.swing.JComboBox;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.Scalable;
 import com.fumbbl.ffb.client.util.UiDispatcher;
 import com.fumbbl.ffb.util.StringTool;
 
@@ -163,6 +164,24 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 
 	public IDialogCloseListener getCloseListener() {
 		return fCloseListener;
+	}
+
+	public void updateScale() {
+		updateScalableComponents(getContentPane());
+		pack();
+		positionDialog();
+	}
+
+	private void updateScalableComponents(Container container) {
+		for (java.awt.Component component : container.getComponents()) {
+			if (component instanceof Scalable) {
+				((Scalable) component).updateScale();
+			}
+
+			if (component instanceof Container) {
+				updateScalableComponents((Container) component);
+			}
+		}
 	}
 
 	protected void positionDialog() {

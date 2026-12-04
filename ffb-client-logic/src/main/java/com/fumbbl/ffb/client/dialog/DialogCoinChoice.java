@@ -48,7 +48,7 @@ public class DialogCoinChoice extends Dialog implements ActionListener, KeyListe
 		JPanel panelText = new JPanel();
 		panelText.setLayout(new FlowLayout(FlowLayout.CENTER));
 		JLabel label = new JLabel(dimensionProvider(), "Heads or Tails?");
-		label.setFont(new Font(label.getFont().getName(), Font.BOLD, label.getFont().getSize()));
+		label.setReferenceFont(label.getReferenceFont().deriveFont(Font.BOLD));
 		panelText.add(label);
 
 		getContentPane().add(panelButtons);
