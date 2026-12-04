@@ -12,6 +12,7 @@ public class ChangeList {
 		versions.add(new VersionChangeList("3.6.0")
 			.addBugfix("Crushing Blow: Declining Crushing Blow after an armour break logged the armour roll a second time after the injury roll")
 			.addBugfix("Chomp: Client threw an error when hovering over players after (re)loading a game in which a player had used Chomp")
+			.addBugfix("Game could not be restored (e.g. after a server restart) while a player was falling down after a failed dodge, jump, rush or Ball & Chain move, and Diving Tackle or Arm Bar effects on that fall were lost")
 		);
 
 		versions.add(new VersionChangeList("3.5.0")

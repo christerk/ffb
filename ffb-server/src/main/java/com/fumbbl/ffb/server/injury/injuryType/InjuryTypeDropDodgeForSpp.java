@@ -12,13 +12,24 @@ import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.util.UtilCards;
+
+import com.eclipsesource.json.JsonObject;
+
 import java.util.Optional;
 
 
 public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer<DropDodgeForSpp> {
 
-	private final Player<?> armBarPlayer;
+	private Player<?> armBarPlayer;
+
+	/**
+	 * Only used when restoring from json, the Arm Bar player is restored by {@link #initStateFrom(Game, JsonObject)}.
+	 */
+	public InjuryTypeDropDodgeForSpp() {
+		this(null);
+	}
 
 	public InjuryTypeDropDodgeForSpp(Player<?> armBarPlayer) {
 		super(new DropDodgeForSpp());
@@ -26,11 +37,27 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 	}
 
 	@Override
+	public void addStateTo(JsonObject jsonObject) {
+		super.addStateTo(jsonObject);
+		if (armBarPlayer != null) {
+			IServerJsonOption.ARM_BAR_PLAYER_ID.addTo(jsonObject, armBarPlayer.getId());
+		}
+	}
+
+	@Override
+	public void initStateFrom(Game game, JsonObject jsonObject) {
+		super.initStateFrom(game, jsonObject);
+		armBarPlayer = game.getPlayerById(IServerJsonOption.ARM_BAR_PLAYER_ID.getFrom(game.getRules(), jsonObject));
+	}
+
+	@Override
 	protected void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
 		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate fromCoordinate,
 		DiceInterpreter diceInterpreter, InjuryContext injuryContext, boolean roll) {
 
-		injuryContext.setAttackerId(armBarPlayer.getId());
+		if (armBarPlayer != null) {
+			injuryContext.setAttackerId(armBarPlayer.getId());
+		}
 
 		if (!injuryContext.isArmorBroken()) {
 			if (roll) {
@@ -58,7 +85,9 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate fromCoordinate,
 		InjuryContext injuryContext) {
 
-		injuryContext.setAttackerId(armBarPlayer.getId());
+		if (armBarPlayer != null) {
+			injuryContext.setAttackerId(armBarPlayer.getId());
+		}
 
 		Skill avOrInjModifierSkill = avOrInjModifierSkill(pDefender);
 
@@ -79,7 +108,7 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 	}
 
 	private Skill avOrInjModifierSkill(Player<?> pDefender) {
-		if (!UtilCards.hasUnusedSkillWithProperty(pDefender, NamedProperties.ignoresArmourModifiersFromSkills)) {
+		if (armBarPlayer != null && !UtilCards.hasUnusedSkillWithProperty(pDefender, NamedProperties.ignoresArmourModifiersFromSkills)) {
 			return armBarPlayer.getSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnDodge);
 		}
 

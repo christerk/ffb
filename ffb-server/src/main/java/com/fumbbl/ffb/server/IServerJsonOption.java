@@ -66,6 +66,7 @@ public interface IServerJsonOption extends IJsonOption {
     JsonEnumWithNameOption DISPATCH_PLAYER_ACTION = new JsonEnumWithNameOption("dispatchPlayerAction",
         Factory.PLAYER_ACTION);
     JsonBooleanOption DIVING_CATCH_CHOICE = new JsonBooleanOption("divingCatchChoice");
+    JsonStringOption DIVING_TACKLER_ID = new JsonStringOption("divingTacklerId");
     JsonObjectOption DROP_PLAYER_CONTEXT = new JsonObjectOption("dropPlayerContext");
     JsonBooleanOption DROP_THROWN_PLAYER = new JsonBooleanOption("dropThrownPlayer");
     JsonIntOption DODGE_ROLL = new JsonIntOption("dodgeRoll");
@@ -142,6 +143,8 @@ public interface IServerJsonOption extends IJsonOption {
     JsonArrayOption INJURY_RESULTS_GETTING_EVEN = new JsonArrayOption("injuryResultsGettingEven");
     JsonArrayOption INJURY_RESULTS_REGENERATION_FAILED = new JsonArrayOption("injuryResultsRegenerationFailed");
     JsonObjectOption INJURY_RESULT_DEFENDER = new JsonObjectOption("injuryResultDefender");
+    JsonStringOption INJURY_TYPE_SERVER_CLASS = new JsonStringOption("injuryTypeServerClass");
+    JsonObjectOption INJURY_TYPE_SERVER_STATE = new JsonObjectOption("injuryTypeServerState");
     JsonBooleanOption INTERCEPTION_SUCCESSFUL = new JsonBooleanOption("interceptionSuccessfull");
     JsonBooleanOption INTERCEPTOR_CHOSEN = new JsonBooleanOption("interceptorChosen");
     JsonBooleanOption IS_KICKED_PLAYER = new JsonBooleanOption("isKickedPlayer");
@@ -223,6 +226,7 @@ public interface IServerJsonOption extends IJsonOption {
     JsonFieldCoordinateOption TOUCHBACK_COORDINATE = new JsonFieldCoordinateOption("touchbackCoordinate");
     JsonBooleanOption TOUCHDOWN = new JsonBooleanOption("touchdown");
     JsonBooleanOption USE_ALTERNATE_LABEL = new JsonBooleanOption("useAlternateLabel");
+    JsonBooleanOption USE_ARM_BAR_MODIFIERS = new JsonBooleanOption("useArmBarModifiers");
     JsonBooleanOption USE_KICK_CHOICE = new JsonBooleanOption("useKickChoice");
     JsonBooleanOption USE_STAR_OF_THE_SHOW = new JsonBooleanOption("useStarOfTheShow");
     JsonBooleanOption USING_BLAST_IT = new JsonBooleanOption("usingBlastIt");

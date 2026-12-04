@@ -12,8 +12,11 @@ import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
+
+import com.eclipsesource.json.JsonObject;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -22,8 +25,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public class InjuryTypeDropDodge extends ModificationAwareInjuryTypeServer<DropDodge> {
-	private final Player<?> divingTackler;
-	private final boolean useArmBarModifiers;
+	private Player<?> divingTackler;
+	private boolean useArmBarModifiers;
 
 	public InjuryTypeDropDodge() {
 		this(null, true);
@@ -41,6 +44,24 @@ public class InjuryTypeDropDodge extends ModificationAwareInjuryTypeServer<DropD
 		super(new DropDodge());
 		this.divingTackler = divingTackler;
 		this.useArmBarModifiers = useArmBarModifiers;
+	}
+
+	@Override
+	public void addStateTo(JsonObject jsonObject) {
+		super.addStateTo(jsonObject);
+		if (divingTackler != null) {
+			IServerJsonOption.DIVING_TACKLER_ID.addTo(jsonObject, divingTackler.getId());
+		}
+		IServerJsonOption.USE_ARM_BAR_MODIFIERS.addTo(jsonObject, useArmBarModifiers);
+	}
+
+	@Override
+	public void initStateFrom(Game game, JsonObject jsonObject) {
+		super.initStateFrom(game, jsonObject);
+		divingTackler = game.getPlayerById(IServerJsonOption.DIVING_TACKLER_ID.getFrom(game.getRules(), jsonObject));
+		if (IServerJsonOption.USE_ARM_BAR_MODIFIERS.isDefinedIn(jsonObject)) {
+			useArmBarModifiers = IServerJsonOption.USE_ARM_BAR_MODIFIERS.getFrom(game.getRules(), jsonObject);
+		}
 	}
 
 	@Override

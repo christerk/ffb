@@ -12,8 +12,11 @@ import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
+
+import com.eclipsesource.json.JsonObject;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -23,7 +26,7 @@ import java.util.stream.Collectors;
 
 public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJump> {
 
-	private final Player<?> divingTackler;
+	private Player<?> divingTackler;
 
 	public InjuryTypeDropJump() {
 		this(null);
@@ -32,6 +35,20 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 	public InjuryTypeDropJump(Player<?> divingTackler) {
 		super(new DropJump());
 		this.divingTackler = divingTackler;
+	}
+
+	@Override
+	public void addStateTo(JsonObject jsonObject) {
+		super.addStateTo(jsonObject);
+		if (divingTackler != null) {
+			IServerJsonOption.DIVING_TACKLER_ID.addTo(jsonObject, divingTackler.getId());
+		}
+	}
+
+	@Override
+	public void initStateFrom(Game game, JsonObject jsonObject) {
+		super.initStateFrom(game, jsonObject);
+		divingTackler = game.getPlayerById(IServerJsonOption.DIVING_TACKLER_ID.getFrom(game.getRules(), jsonObject));
 	}
 
 	@Override
