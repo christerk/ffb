@@ -9,6 +9,9 @@ public class ChangeList {
 	private final List<VersionChangeList> versions = new ArrayList<>();
 
 	public ChangeList() {
+		versions.add(new VersionChangeList("3.6.0")
+		);
+
 		versions.add(new VersionChangeList("3.5.0")
 			.addFeature("Squig Rage")
 			.addFeature("Squig Restraint")
