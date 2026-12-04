@@ -5,7 +5,6 @@ import com.fumbbl.ffb.ChatCommand;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
-import com.fumbbl.ffb.model.Game;
 
 import javax.swing.*;
 import javax.swing.event.InternalFrameEvent;
