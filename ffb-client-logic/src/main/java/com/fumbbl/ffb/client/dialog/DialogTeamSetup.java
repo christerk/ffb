@@ -100,9 +100,6 @@ public class DialogTeamSetup extends Dialog implements ActionListener, ListSelec
 		getContentPane().add(buttonPanel);
 
 		pack();
-		int height = Math.max(getSize().height, 100);
-		int width = Math.max(getSize().width, 200);
-		setSize(width, height);
 
 		positionDialog();
 

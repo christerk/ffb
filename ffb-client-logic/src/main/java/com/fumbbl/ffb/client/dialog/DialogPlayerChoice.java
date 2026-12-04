@@ -53,7 +53,6 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 		fList = new PlayerCheckList(client, playerIds, descriptions, minSelects, maxSelects, preSelected, fButtonSelect,
 			this::updateCount);
 		fList.setBackground(Color.LIGHT_GRAY);
-		fList.setVisibleRowCount(fList.getModel().getSize());
 		fList.addMouseMotionListener(new MouseMotionAdapter() {
 			public void mouseMoved(MouseEvent pMouseEvent) {
 				int index = fList.locationToIndex(pMouseEvent.getPoint());
@@ -110,15 +109,20 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 
 		getContentPane().add(centerPane, BorderLayout.CENTER);
 
-		pack();
-		shrinkListToClientHeight();
-
 		positionDialog();
 
 		addMouseListener(this);
 
 		fList.setSelectedIndex(0);
 
+	}
+
+	@Override
+	public void pack() {
+		fList.setVisibleRowCount(fList.getModel().getSize());
+		invalidateListHierarchy();
+		super.pack();
+		shrinkListToClientHeight();
 	}
 
 	@Override
@@ -153,7 +157,7 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 			int rowsToRemove = Math.max(1, (int) Math.ceil((double) overflow / cellBounds.height));
 			fList.setVisibleRowCount(Math.max(1, fList.getVisibleRowCount() - rowsToRemove));
 			invalidateListHierarchy();
-			pack();
+			super.pack();
 			overflow = getPreferredSize().height - maxHeight;
 		}
 	}
