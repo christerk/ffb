@@ -5,7 +5,6 @@ import com.eclipsesource.json.JsonObject;
 import com.fumbbl.ffb.ApothecaryType;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.PlayerState;
-import com.fumbbl.ffb.bb2020.InjuryDescription;
 import com.fumbbl.ffb.factory.DialogIdFactory;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.factory.InducementTypeFactory;
@@ -13,6 +12,7 @@ import com.fumbbl.ffb.factory.SeriousInjuryFactory;
 import com.fumbbl.ffb.inducement.InducementType;
 import com.fumbbl.ffb.inducement.bb2025.InducementCollection;
 import com.fumbbl.ffb.json.IJsonOption;
+import com.fumbbl.ffb.mixed.InjuryDescription;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

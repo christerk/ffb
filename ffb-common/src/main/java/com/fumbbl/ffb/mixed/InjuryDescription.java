@@ -1,4 +1,4 @@
-package com.fumbbl.ffb.bb2020;
+package com.fumbbl.ffb.mixed;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
