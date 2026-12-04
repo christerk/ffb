@@ -8,8 +8,8 @@ import com.fumbbl.ffb.injury.InjuryType;
 import com.fumbbl.ffb.injury.Stab;
 import com.fumbbl.ffb.injury.StabForSpp;
 import com.fumbbl.ffb.model.Player;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeStab;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeStabForSpp;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeStab;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeStabForSpp;
 
 import java.util.Arrays;
 import java.util.HashSet;

@@ -26,7 +26,7 @@ import java.util.Optional;
  * Classes extending this one MUST NOT use the injuryContext member in their methods but always the passed instance.
  */
 public abstract class ModificationAwareInjuryTypeServer<T extends InjuryType> extends InjuryTypeServer<T> {
-	ModificationAwareInjuryTypeServer(T injuryType) {
+	protected ModificationAwareInjuryTypeServer(T injuryType) {
 		super(injuryType);
 	}
 

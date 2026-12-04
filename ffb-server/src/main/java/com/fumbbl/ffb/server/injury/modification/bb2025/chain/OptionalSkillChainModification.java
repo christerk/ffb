@@ -12,7 +12,7 @@ import com.fumbbl.ffb.modifiers.InjuryModifier;
 import com.fumbbl.ffb.modifiers.InjuryModifierContext;
 import com.fumbbl.ffb.option.GameOptionId;
 import com.fumbbl.ffb.option.UtilGameOption;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBlock;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeBlock;
 
 import java.util.Arrays;
 import java.util.EnumSet;
