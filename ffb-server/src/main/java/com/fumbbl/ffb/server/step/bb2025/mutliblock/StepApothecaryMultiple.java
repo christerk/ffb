@@ -108,6 +108,7 @@ public class StepApothecaryMultiple extends AbstractStep {
 	private List<InjuryResult> injuryResults = new ArrayList<>(), regenerationFailedResults,
 		gettingEvenResults = new ArrayList<>(), deadResults = new ArrayList<>();
 	private String teamId;
+	private final KnockoutReserveService knockoutReserveService = new KnockoutReserveService();
 	private Map<String, List<Keyword>> availableKeyWordsMap = new HashMap<>();
 
 	public StepApothecaryMultiple(GameState pGameState) {
@@ -155,7 +156,7 @@ public class StepApothecaryMultiple extends AbstractStep {
 					if ((usedInducement != null) && usedInducement.hasUsage(Usage.KNOCKOUT_RESERVE)) {
 						Optional<InjuryResult> knockoutReserveResult =
 							knockoutReserveOfferedFor(clientCommandUseInducement.getPlayerIds());
-						if (knockoutReserveResult.isPresent() && new KnockoutReserveService().isAnswer(getGameState(),
+						if (knockoutReserveResult.isPresent() && knockoutReserveService.isAnswer(getGameState(),
 							pReceivedCommand, injuredPlayer(knockoutReserveResult.get(), game))) {
 							InjuryResult result = knockoutReserveResult.get();
 							resetUnansweredOffers(result);
@@ -286,7 +287,7 @@ public class StepApothecaryMultiple extends AbstractStep {
 					injuryResults.stream()
 						.filter(injuryResult -> injuryResult.injuryContext().fApothecaryStatus ==
 							ApothecaryStatus.WAIT_FOR_PASTRIES_USE)
-						.forEach(injuryResult -> new KnockoutReserveService().decline(injuryResult));
+						.forEach(knockoutReserveService::decline);
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_USE_APOTHECARY:
@@ -674,7 +675,7 @@ public class StepApothecaryMultiple extends AbstractStep {
 	 */
 	private InducementType knockoutReserveInducement(InjuryResult injuryResult, Set<String> knockoutReserveDefenders) {
 		Optional<InducementType> inducementType =
-			new KnockoutReserveService().inducementFor(injuryResult, getTurnData().getInducementSet());
+			knockoutReserveService.inducementFor(injuryResult, getTurnData().getInducementSet());
 		if (inducementType.isPresent() && canBeMovedToReserves(injuryResult)
 			&& knockoutReserveDefenders.add(injuryResult.injuryContext().getDefenderId())) {
 			return inducementType.get();
@@ -700,7 +701,7 @@ public class StepApothecaryMultiple extends AbstractStep {
 		}
 		return regenerationFailedResults.stream()
 			.filter(result -> playerId.equals(result.injuryContext().getDefenderId())
-				&& new KnockoutReserveService().isEligible(result)
+				&& knockoutReserveService.isEligible(result)
 				&& ((result.injuryContext().getApothecaryStatus() == ApothecaryStatus.WAIT_FOR_PASTRIES_USE)
 				|| (result.injuryContext().getApothecaryStatus() == ApothecaryStatus.WAIT_FOR_APOTHECARY_USE)))
 			.findFirst();
@@ -713,12 +714,11 @@ public class StepApothecaryMultiple extends AbstractStep {
 	 * @param answered the injury the coach chose an option for, null if none of them is waiting any longer
 	 */
 	private void resetUnansweredOffers(InjuryResult answered) {
-		KnockoutReserveService knockoutReserveService = new KnockoutReserveService();
 		injuryResults.stream().filter(result -> result != answered).forEach(knockoutReserveService::resetOffer);
 	}
 
 	private void handleKnockoutReserve(InjuryResult result, InducementType inducementType) {
-		boolean successful = new KnockoutReserveService().use(this, result, injuredPlayer(result, getGameState().getGame()),
+		boolean successful = knockoutReserveService.use(this, result, injuredPlayer(result, getGameState().getGame()),
 			inducementType, getTurnData().getInducementSet());
 		if (successful) {
 			// the pastries decide the outcome for that player, so none of his other injuries is re-applied afterwards

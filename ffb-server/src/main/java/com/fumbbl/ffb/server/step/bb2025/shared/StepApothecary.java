@@ -97,6 +97,7 @@ public class StepApothecary extends AbstractStep {
 	private ApothecaryMode fApothecaryMode;
 	private InjuryResult fInjuryResult;
 	private boolean fShowReport;
+	private final KnockoutReserveService knockoutReserveService = new KnockoutReserveService();
 	private ApothecaryType apothecaryType;
 
 	public StepApothecary(GameState pGameState) {
@@ -159,7 +160,7 @@ public class StepApothecary extends AbstractStep {
 						// only the pastries were offered, so this can only decline them
 						if (!useApothecaryCommand.isApothecaryUsed()
 							&& UtilServerSteps.checkCommandIsFromPlayerTeam(getGameState(), pReceivedCommand, injuredPlayer())) {
-							new KnockoutReserveService().decline(fInjuryResult);
+							knockoutReserveService.decline(fInjuryResult);
 							commandStatus = StepCommandStatus.EXECUTE_STEP;
 						}
 					} else if ((fInjuryResult != null)
@@ -210,7 +211,6 @@ public class StepApothecary extends AbstractStep {
 						}
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					} else if ((fInjuryResult != null) && isWaitingForKnockoutReserve()) {
-						KnockoutReserveService knockoutReserveService = new KnockoutReserveService();
 						if (knockoutReserveService.isAnswer(getGameState(), pReceivedCommand, injuredPlayer())) {
 							knockoutReserveService.use(this, fInjuryResult, injuredPlayer(),
 								clientCommandUseInducement.getInducementType(), getTurnData().getInducementSet());
@@ -366,7 +366,7 @@ public class StepApothecary extends AbstractStep {
 						List<ApothecaryType> apothecaryTypes = ApothecaryType.forPlayer(game, game.getPlayerById(defenderId),
 							fInjuryResult.injuryContext().getPlayerState());
 						// a knocked out player can be given the pastries instead, they are offered in the same dialog
-						InducementType knockoutReserveInducement = new KnockoutReserveService()
+						InducementType knockoutReserveInducement = knockoutReserveService
 							.inducementFor(fInjuryResult, getTurnData().getInducementSet()).orElse(null);
 						UtilServerDialog.showDialog(getGameState(),
 							new DialogUseApothecaryParameter(defenderId,
@@ -505,7 +505,6 @@ public class StepApothecary extends AbstractStep {
 	 * apothecaries for.
 	 */
 	private boolean offerKnockoutReserve() {
-		KnockoutReserveService knockoutReserveService = new KnockoutReserveService();
 		Optional<InducementType> inducementType =
 			knockoutReserveService.inducementFor(fInjuryResult, getTurnData().getInducementSet());
 		if (inducementType.isPresent()) {
@@ -521,7 +520,7 @@ public class StepApothecary extends AbstractStep {
 	private boolean isWaitingForKnockoutReserve() {
 		ApothecaryStatus status = fInjuryResult.injuryContext().getApothecaryStatus();
 		return (status == ApothecaryStatus.WAIT_FOR_PASTRIES_USE)
-			|| ((status == ApothecaryStatus.WAIT_FOR_APOTHECARY_USE) && new KnockoutReserveService().isEligible(fInjuryResult));
+			|| ((status == ApothecaryStatus.WAIT_FOR_APOTHECARY_USE) && knockoutReserveService.isEligible(fInjuryResult));
 	}
 
 	private int remainingApos() {
