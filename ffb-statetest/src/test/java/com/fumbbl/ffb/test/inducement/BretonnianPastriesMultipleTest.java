@@ -113,7 +113,7 @@ public class BretonnianPastriesMultipleTest {
 	}
 
 	@Test
-	public void pastriesAreOfferedAgainForTheOtherPlayerWhileUsesRemain() {
+	public void failedRollOffersThePastriesAgainForAllKnockedOutPlayersWhileUsesRemain() {
 		addPastries(awayInducements());
 		StepApothecaryMultiple step = defenderStep(knockedOut("away1"), knockedOut("away2"));
 		step.start();
@@ -121,7 +121,7 @@ public class BretonnianPastriesMultipleTest {
 		TestRolls.on(state).general(1);
 		accept(step, "away1");
 
-		assertEquals(Collections.singletonList("away2"), pastriesOfferedFor());
+		assertEquals(Arrays.asList("away1", "away2"), pastriesOfferedFor());
 
 		TestRolls.on(state).general(4);
 		accept(step, "away2");
@@ -203,6 +203,7 @@ public class BretonnianPastriesMultipleTest {
 		TestRolls.on(state).general(1);
 		accept(step, "home1");
 
+		assertNoPastriesOffered();
 		assertEquals(Arrays.asList("used:homeTeam:1", "roll:home1:1"), pastriesReports());
 		assertEquals(PlayerState.KNOCKED_OUT, playerState("home1"));
 	}
@@ -224,7 +225,7 @@ public class BretonnianPastriesMultipleTest {
 	}
 
 	@Test
-	public void attackerKnockedOutTwiceIsOfferedPastriesOnlyOnceWhenTheRollFails() {
+	public void attackerKnockedOutTwiceIsOfferedPastriesAgainWhenTheRollFails() {
 		addPastries(homeInducements());
 		falling("home1");
 		StepApothecaryMultiple step = attackerStep(knockedOut("home1"), knockedOut("home1"));
@@ -233,11 +234,38 @@ public class BretonnianPastriesMultipleTest {
 		TestRolls.on(state).general(1);
 		accept(step, "home1");
 
+		assertEquals(Collections.singletonList("home1"), pastriesOfferedFor());
+
+		TestRolls.on(state).general(4);
+		accept(step, "home1");
+
+		assertEquals(Arrays.asList("used:homeTeam:1", "roll:home1:1", "used:homeTeam:1", "roll:home1:4"),
+			pastriesReports());
+		assertInReserves("home1");
+		assertFalse(homeInducements().hasUsesLeft(pastries()));
+	}
+
+	@Test
+	public void failedRollOffersTheApothecaryAgain() {
+		state.getGame().getTurnDataAway().setApothecaries(1);
+		StepApothecaryMultiple step = defenderStep(requestApothecary(knockedOut("away1")));
+		step.start();
+
+		assertEquals(Collections.singletonList("away1"), pastriesOfferedFor());
+		TestRolls.on(state).general(1);
+		accept(step, "away1");
+
+		List<InjuryDescription> descriptions = pastriesDialog().getInjuryDescriptions();
+		assertEquals(1, descriptions.size());
+		assertEquals("away1", descriptions.get(0).getPlayerId());
+		assertFalse(descriptions.get(0).getApothecaryTypes().isEmpty());
 		assertNoPastriesOffered();
-		assertEquals(Arrays.asList("used:homeTeam:1", "roll:home1:1"), pastriesReports());
-		assertEquals(PlayerState.KNOCKED_OUT, playerState("home1"));
-		assertTrue(homeInducements().hasUsesLeft(pastries()));
-		assertEquals(1, homeInducements().get(pastries()).getUses());
+
+		useApothecary(step, "away1");
+
+		assertEquals(PlayerState.STUNNED, playerState("away1"));
+		assertEquals(0, state.getGame().getTurnDataAway().getApothecaries());
+		assertEquals(Arrays.asList("used:awayTeam:1", "roll:away1:1"), pastriesReports());
 	}
 
 	@Test

@@ -76,9 +76,63 @@ public class BretonnianPastriesTest {
 		TestRolls.on(state).general(1);
 		StepEngine.respond(state, new ClientCommandUseInducement(pastries(state), new String[]{DEFENDER}));
 
+		assertNoApothecaryDialog(state);
 		assertEquals(PlayerState.KNOCKED_OUT, defenderState(state));
 		assertEquals(Arrays.asList("used:" + state.getGame().getTeamAway().getId() + ":1", "roll:away1:1"), pastriesReports(state));
 		assertFalse(inducementSet(state).hasUsesLeft(pastries(state)));
+	}
+
+	@Test
+	public void failedRollOffersThePastriesAgainWhileUsesRemain() {
+		GameState state = setUpGame(0, 2, 0);
+
+		knockOutDefender(state);
+		TestRolls.on(state).general(1);
+		StepEngine.respond(state, new ClientCommandUseInducement(pastries(state), new String[]{DEFENDER}));
+
+		assertPastriesOffered(state, false);
+
+		TestRolls.on(state).general(2);
+		StepEngine.respond(state, new ClientCommandUseInducement(pastries(state), new String[]{DEFENDER}));
+
+		assertEquals(PlayerState.RESERVE, defenderState(state));
+		String teamId = state.getGame().getTeamAway().getId();
+		assertEquals(Arrays.asList("used:" + teamId + ":1", "roll:away1:1", "used:" + teamId + ":1", "roll:away1:2"),
+			pastriesReports(state));
+		assertFalse(inducementSet(state).hasUsesLeft(pastries(state)));
+	}
+
+	@Test
+	public void failedRollOffersTheApothecaryAgain() {
+		GameState state = setUpGame(1, 1, 0);
+
+		knockOutDefender(state);
+		assertPastriesOffered(state, true);
+		TestRolls.on(state).general(1);
+		StepEngine.respond(state, new ClientCommandUseInducement(pastries(state), new String[]{DEFENDER}));
+
+		IDialogParameter dialogParameter = state.getGame().getDialogParameter();
+		assertEquals(DialogId.USE_APOTHECARY, dialogParameter.getId());
+		DialogUseApothecaryParameter parameter = (DialogUseApothecaryParameter) dialogParameter;
+		assertFalse(parameter.getApothecaryTypes().isEmpty());
+		assertNull(parameter.getKnockoutReserveInducement());
+
+		StepEngine.respond(state, new ClientCommandUseApothecary(DEFENDER, true, null, null));
+
+		assertEquals(PlayerState.RESERVE, defenderState(state));
+		assertEquals(0, state.getGame().getTurnDataAway().getApothecaries());
+	}
+
+	@Test
+	public void failedRollOffersApothecaryAndPastriesAgainWhileUsesRemain() {
+		GameState state = setUpGame(1, 2, 0);
+
+		knockOutDefender(state);
+		TestRolls.on(state).general(1);
+		StepEngine.respond(state, new ClientCommandUseInducement(pastries(state), new String[]{DEFENDER}));
+
+		assertPastriesOffered(state, true);
+		assertEquals(1, state.getGame().getTurnDataAway().getApothecaries());
 	}
 
 	@Test

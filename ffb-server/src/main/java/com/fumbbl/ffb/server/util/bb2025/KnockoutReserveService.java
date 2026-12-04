@@ -87,8 +87,24 @@ public class KnockoutReserveService {
 	}
 
 	/**
-	 * Uses the inducement for the injury: it is consumed and rolled for; on a successful roll the injury is changed to
-	 * {@link PlayerState#RESERVE}. The apothecary is not used for the injury.
+	 * Puts an injury waiting in the apothecary dialog back to its status before the dialog, so the step offers the
+	 * apothecary and the pastries for it again: {@link ApothecaryStatus#DO_REQUEST} if the apothecary was offered,
+	 * {@link ApothecaryStatus#NO_APOTHECARY} if the pastries were offered on their own. Other statuses are kept.
+	 */
+	public void resetOffer(InjuryResult injuryResult) {
+		InjuryContext injuryContext = injuryResult.injuryContext();
+		ApothecaryStatus status = injuryContext.getApothecaryStatus();
+		if (status == ApothecaryStatus.WAIT_FOR_APOTHECARY_USE) {
+			injuryContext.setApothecaryStatus(ApothecaryStatus.DO_REQUEST);
+		} else if (status == ApothecaryStatus.WAIT_FOR_PASTRIES_USE) {
+			injuryContext.setApothecaryStatus(ApothecaryStatus.NO_APOTHECARY);
+		}
+	}
+
+	/**
+	 * Uses the inducement for the injury: it is consumed and rolled for. On a successful roll the injury is changed to
+	 * {@link PlayerState#RESERVE}. On a failed roll the offer is reset (see {@link #resetOffer(InjuryResult)}), so the
+	 * coach is asked again and can use further pastries or the apothecary offered alongside them.
 	 *
 	 * @param inducementType the inducement sent by the client
 	 * @return true if the roll was successful and the player goes to the Reserves box
@@ -96,7 +112,7 @@ public class KnockoutReserveService {
 	public boolean use(IStep step, InjuryResult injuryResult, Player<?> injuredPlayer, InducementType inducementType,
 										 InducementSet inducementSet) {
 		InjuryContext injuryContext = injuryResult.injuryContext();
-		injuryContext.setApothecaryStatus(ApothecaryStatus.DO_NOT_USE_PASTRIES);
+		resetOffer(injuryResult);
 		if ((inducementType == null) || !inducementType.hasUsage(Usage.KNOCKOUT_RESERVE)
 			|| !UtilServerInducementUse.useInducement(inducementType, 1, inducementSet)) {
 			return false;
@@ -108,8 +124,8 @@ public class KnockoutReserveService {
 		step.getResult().addReport(new ReportBretonnianPastriesRoll(teamId, injuredPlayer.getId(), roll, successful));
 		if (successful) {
 			injuryContext.setInjury(new PlayerState(PlayerState.RESERVE));
+			injuryContext.setApothecaryStatus(ApothecaryStatus.USE_PASTRIES);
 		}
-		injuryContext.setApothecaryStatus(ApothecaryStatus.USE_PASTRIES);
 		return successful;
 	}
 }

@@ -712,14 +712,8 @@ public class StepApothecaryMultiple extends AbstractStep {
 	 * @param answered the injury the coach chose an option for, null if none of them is waiting any longer
 	 */
 	private void resetUnansweredOffers(InjuryResult answered) {
-		injuryResults.stream().filter(result -> result != answered).forEach(result -> {
-			ApothecaryStatus status = result.injuryContext().getApothecaryStatus();
-			if (status == ApothecaryStatus.WAIT_FOR_APOTHECARY_USE) {
-				result.injuryContext().setApothecaryStatus(ApothecaryStatus.DO_REQUEST);
-			} else if (status == ApothecaryStatus.WAIT_FOR_PASTRIES_USE) {
-				result.injuryContext().setApothecaryStatus(ApothecaryStatus.NO_APOTHECARY);
-			}
-		});
+		KnockoutReserveService knockoutReserveService = new KnockoutReserveService();
+		injuryResults.stream().filter(result -> result != answered).forEach(knockoutReserveService::resetOffer);
 	}
 
 	private void handleKnockoutReserve(InjuryResult result, InducementType inducementType) {
@@ -733,8 +727,9 @@ public class StepApothecaryMultiple extends AbstractStep {
 	}
 
 	/**
-	 * The pastries are offered for a knocked out player at most once in this step, and not at all if the apothecary
-	 * treated one of his injuries or if another of his injuries is a casualty that decides his outcome anyway.
+	 * The pastries are offered for a knocked out player until the coach declines them or they succeed (a failed roll
+	 * resets the offer), and not at all if the apothecary treated one of his injuries or if another of his injuries is a
+	 * casualty that decides his outcome anyway.
 	 */
 	private boolean canBeMovedToReserves(InjuryResult knockedOutResult) {
 		String defenderId = knockedOutResult.injuryContext().getDefenderId();
