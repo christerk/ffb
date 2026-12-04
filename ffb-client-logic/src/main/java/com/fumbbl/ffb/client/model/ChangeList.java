@@ -9,10 +9,27 @@ public class ChangeList {
 	private final List<VersionChangeList> versions = new ArrayList<>();
 
 	public ChangeList() {
-		versions.add(new VersionChangeList("3.4.0")
+		versions.add(new VersionChangeList("3.6.0")
 			.addImprovement("Injury: Skills modifying armour or injury rolls (e.g. Crushing Blow, Dwarfen Grit, Savage Mauling) are now offered one after another as long as they can change the result, with a selection dialog when several can be combined")
 			.addFeature("Game options to make Mighty Blow, Claws, Dirty Player, A Sneaky Pair, Lethal Flight and Arm Bar optional, offering them only when they change the result")
+			.addBugfix("Crushing Blow: Declining Crushing Blow after an armour break logged the armour roll a second time after the injury roll")
+		);
+
+		versions.add(new VersionChangeList("3.5.0")
+			.addFeature("Squig Rage")
+			.addFeature("Squig Restraint")
+			.addBugfix("Secure the Ball: A failed roll offered a Sure Hands re-roll")
+			.addBugfix("Catch: Catching an inaccurate pass or bomb wrongly applied a -1 modifier")
+			.addBugfix("Stalling: Game got stuck when a stalling player that received a pass that turn got hit by a rock and stayed on their feet with Steady Footing")
+			.addBugfix("Dodge (2016/2020): A failed dodge away from a player with Tackle offered a Dodge re-roll")
+		);
+
+		versions.add(new VersionChangeList("3.4.0")
+			.addBugfix("Really Stupid: Distracted team-mates (e.g. confused or hypnotized) granted the +2 bonus for adjacent team-mates")
+			.addBugfix("Argue the Call: A natural 1 did not send off the coach for secret weapons when Biased Referee was used")
+			.addBugfix("Casualty: The -ST lasting injury is now called Broken Shoulder instead of Dislocated Shoulder")
 			.addBugfix("Pass Block: Team re-rolls could not be used for rolls of the active team during a pass block, e.g. Shadowing a pass blocker")
+			.addBugfix("Tasty Morsel: The server did not verify that a bitten opponent was an adjacent non-Star player with ST 3 or lower")
 			.addBugfix("Pass Block: The move squares of the last pass blocker were still shown after the pass block ended")
 			.addImprovement("Team Setup: Saving a setup under the name of an existing one now asks for confirmation before overwriting it")
 			.addBugfix("Team Setup: The setup list could still show a deleted setup or miss a just saved one")
@@ -22,8 +39,10 @@ public class ChangeList {
 			.addBugfix("Safe Pair of Hands: Could be used when knocked down by a player with Strip Ball instead of the ball bouncing")
 			.addBugfix("Prayers to Nuffle: A prayer cost of zero caused an error when assigning additional prayers to the underdog")
 			.addBugfix("Prayers to Nuffle: A prayer cost of zero caused an error when assigning prayers in the 2020 ruleset")
+			.addBugfix("Prayers to Nuffle: Throw a Rock injuries were applied twice, e.g. a stat decrease was listed twice in the player result")
 			.addBugfix("On The Ball: Dodge could not be used to re-roll a failed dodge when moving during a pass")
 			.addBugfix("B&C: If stunned by a pitch invasion no injury was applied")
+			.addBugfix("Kick-off: Clicking the pitch after a kick-off return or blitz could show a misplaced ball until the client was restarted")
 			.addBugfix("Wizard: Fireball did not affect prone or stunned players, and Fireball/Zap could not target own-team players in the 2025 ruleset")
 			.addBugfix(
 				"Bombardier: A team-mate avoiding the knock down with Steady Footing could cancel the turnover caused by other team-mates hit by the same bomb")
@@ -60,6 +79,10 @@ public class ChangeList {
 			.addBehaviorChange("Swift As The Breeze: On a jump the skill is now offered together with the other optional modifiers and re-rolls instead of in a dialog of its own")
 			.addBehaviorChange("Swift As The Breeze: On a dodge the skill is now offered together with the other optional modifiers and re-rolls instead of in a dialog of its own")
 			.addBugfix("Swift As The Breeze: A Diving Tackle declared after the skill was used on a dodge still tripped the dodger")
+			.addFeature("Dodge and Watch Out!: New setting Gameplay > Ask for Dodge on Stumble (Always, Widezone & Chainpush, Sideline & Chainpush, Never) to choose when you are asked whether to use the skill against a Stumble. The setting can also be changed directly in the dialog")
+			.addImprovement("Skill settings dialog now stays visible after changing the client layout or scale, and its tooltips stay within the client window and remain open while hovered")
+			.addBehaviorChange("Dodge and Watch Out!: By default you are now always asked whether to use the skill against a Stumble")
+			.addBugfix("Missing Dodge settings now safely default to Sideline & Chainpush; missing Whirling Dervish settings in BB2025 default to Never")
 			.addBugfix("Client could freeze during startup, for example when the window was moved while a replay was loading")
 			.addImprovement("Replays load noticeably faster, progress dialogs no longer slow down loading")
       .addFeature("Consummate Professional")

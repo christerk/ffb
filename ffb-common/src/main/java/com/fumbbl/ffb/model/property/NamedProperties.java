@@ -123,6 +123,7 @@ public class NamedProperties {
 	public static final ISkillProperty canReRollAnyNumberOfBlockDice = new NamedProperty("Can Re-Roll Any Number Of Block Dice");
 	public static final ISkillProperty canRerollSingleBothDown = new NamedProperty("Can Reroll Single Both Down");
 	public static final ISkillProperty canRerollDodge = new NamedProperty("Can Reroll Dodge");
+	public static final ISkillProperty canRerollPickUp = new NamedProperty("Can Reroll Pick Up");
 	public static final ISkillProperty canReRollHmpScatter = new NamedProperty("Can ReRoll Hmp Scatter");
 	public static final ISkillProperty canReRollOnesOnKORecovery = new NamedProperty("Can Re-Roll Ones On KO Recovery");
 	public static final ISkillProperty canRerollOncePerTurn = new NamedProperty("Can Reroll Once Per Turn");
@@ -258,9 +259,11 @@ public class NamedProperties {
 	public static final ISkillProperty providesChainsawBlockAlternative = new NamedProperty("Provides Chainsaw Block Alternative");
 	public static final ISkillProperty providesChainsawFoulingAlternative = new NamedProperty("Provides Chainsaw Fouling Alternative");
 	public static final ISkillProperty providesMultipleBlockAlternative = new NamedProperty("Provides Multiple Block Alternative");
+	public static final ISkillProperty preventsRageRollOfNearbyTeamMates = new NamedProperty("Prevents Rage Roll Of Nearby Team-Mates");
 	public static final ISkillProperty providesStabBlockAlternative = new NamedProperty("Provides Stab Block Alternative");
 	public static final ISkillProperty reducesArmourToFixedValue = new NamedProperty("Reduces Armour To Fixed Value");
 	public static final ISkillProperty reducesLonerRollIfPartnerIsHurt = new NamedProperty("Reduces Loner If Partner Is Hurt");
+	public static final ISkillProperty requiresRageRollBeforeDeclaringAction = new NamedProperty("Requires Rage Roll Before Declaring Action");
 	public static final ISkillProperty requiresSecondCasualtyRoll = new NamedProperty("Requires Second Casualty Roll");
 	public static final ISkillProperty smallIcon = new NamedProperty("Display with a small icon");
 	public static final ISkillProperty setGfiRollToFive = new NamedProperty("Set Gfi Roll To Five");

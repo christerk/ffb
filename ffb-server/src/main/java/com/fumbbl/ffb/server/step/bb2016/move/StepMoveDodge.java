@@ -43,6 +43,7 @@ import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
 
+import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 
@@ -240,11 +241,13 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 			if (!fReRollUsed && (getReRolledAction() != ReRolledActions.DODGE)) {
 				setReRolledAction(ReRolledActions.DODGE);
 				ReRollSource skillRerollSource = UtilCards.getUnusedRerollSource(game.getActingPlayer(), ReRolledActions.DODGE);
+				Set<Skill> canceledReRollSkills = new HashSet<>();
 				if (skillRerollSource != null) {
 					Team otherTeam = UtilPlayer.findOtherTeam(game, actingPlayer.getPlayer());
 					Player<?>[] opponents = UtilPlayer.findAdjacentPlayersWithTacklezones(game, otherTeam, fCoordinateFrom, false);
 					for (Player<?> opponent : opponents) {
 						if (UtilCards.cancelsSkill(opponent, skillRerollSource.getSkill(game))) {
+							canceledReRollSkills.add(skillRerollSource.getSkill(game));
 							skillRerollSource = null;
 							break;
 						}
@@ -255,8 +258,8 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 					UtilServerReRoll.useReRoll(this, getReRollSource(), actingPlayer.getPlayer());
 					status = dodge(true);
 				} else {
-					if (UtilServerReRoll.askForReRollIfAvailable(getGameState(), actingPlayer.getPlayer(), ReRolledActions.DODGE,
-							minimumRoll, false)) {
+					if (UtilServerReRoll.askForReRollIfAvailable(getGameState(), actingPlayer, ReRolledActions.DODGE,
+							minimumRoll, false, null, canceledReRollSkills)) {
 						status = ActionStatus.WAITING_FOR_RE_ROLL;
 					}
 				}

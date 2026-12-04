@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 
 public class RedeployHandler {
 
-	private static final Pattern BRANCH_PATTERN = Pattern.compile("[-_a-zA-Z0-9]+");
+	private static final Pattern BRANCH_PATTERN = Pattern.compile("[-_a-zA-Z0-9/.]+");
 
 	@SuppressWarnings("ResultOfMethodCallIgnored")
 	public void redeploy(FantasyFootballServer server, String branch) {

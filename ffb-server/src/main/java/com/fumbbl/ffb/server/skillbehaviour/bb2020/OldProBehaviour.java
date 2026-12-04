@@ -1,7 +1,7 @@
 package com.fumbbl.ffb.server.skillbehaviour.bb2020;
 
 import com.fumbbl.ffb.RulesCollection;
-import com.fumbbl.ffb.server.injury.modification.OldProModification;
+import com.fumbbl.ffb.server.injury.modification.bb2020.OldProModification;
 import com.fumbbl.ffb.server.model.SkillBehaviour;
 import com.fumbbl.ffb.skill.mixed.special.OldPro;
 

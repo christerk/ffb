@@ -148,7 +148,13 @@ public class OldProChainModification extends ChainableInjuryModification {
 		boolean hurtTeamMate = attacker != null && defender != null && attacker.getTeam() == defender.getTeam();
 		InjuryType injuryType = injuryContext.fInjuryType;
 		return (!StringTool.isProvided(injuryContext.fAttackerId) && (injuryType.isVomitLike() || injuryType.isChainsaw()))
-			|| (hurtTeamMate && injuryContext.getApothecaryMode() != ApothecaryMode.ANIMAL_SAVAGERY);
+			|| (hurtTeamMate && !isLashOut(injuryContext));
+	}
+
+	// team-mates hurt by Animal Savagery or Squig Rage are not considered self-inflicted
+	private boolean isLashOut(InjuryContext injuryContext) {
+		return injuryContext.getApothecaryMode() == ApothecaryMode.ANIMAL_SAVAGERY
+			|| injuryContext.getApothecaryMode() == ApothecaryMode.SQUIG_RAGE;
 	}
 
 	@Override

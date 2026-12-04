@@ -58,9 +58,15 @@ public class SavageMaulingChainModification extends ChainableInjuryModification 
 			return false;
 		}
 		return !injuryContext.isCasualty() || isSpottedFoul(injuryContext)
-			|| (!differentTeams(game, injuryContext) && injuryContext.getApothecaryMode() != ApothecaryMode.ANIMAL_SAVAGERY
+			|| (!differentTeams(game, injuryContext) && !isLashOut(injuryContext)
 			&& injuryContext.getInjury() != null && !injuryContext.getInjury().isStunned()
 			&& actingPlayerHasTacklezones(game, mode));
+	}
+
+	// team-mates hurt by Animal Savagery or Squig Rage can be mauled
+	private boolean isLashOut(InjuryContext injuryContext) {
+		return injuryContext.getApothecaryMode() == ApothecaryMode.ANIMAL_SAVAGERY
+			|| injuryContext.getApothecaryMode() == ApothecaryMode.SQUIG_RAGE;
 	}
 
 	private boolean isSpottedFoul(InjuryContext injuryContext) {
