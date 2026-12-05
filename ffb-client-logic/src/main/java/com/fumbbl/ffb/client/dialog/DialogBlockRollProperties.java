@@ -15,7 +15,6 @@ import com.fumbbl.ffb.model.Game;
 import javax.swing.AbstractButton;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
 import java.awt.Insets;
@@ -92,7 +91,7 @@ public class DialogBlockRollProperties extends AbstractDialogBlock implements Ac
 			fBlockDice[i].setBounds(0, 0, 45, 45);
 			fBlockDice[i].setFocusPainted(false);
 			fBlockDice[i].setMargin(new Insets(5, 5, 5, 5));
-			fBlockDice[i].setIcon(new ImageIcon(iconCache.getDiceIcon(blockRoll[i], dimensionProvider())));
+			fBlockDice[i].setIcon(iconCache.getScalableDiceIcon(blockRoll[i], dimensionProvider()));
 			if (anyBlockDiceReRollSource == null || blockRoll.length == 1) {
 				blockRollPanel.add(fBlockDice[i]);
 			} else {

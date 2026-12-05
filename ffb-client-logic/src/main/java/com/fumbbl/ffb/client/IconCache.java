@@ -667,23 +667,30 @@ public class IconCache {
 	}
 
 	public BufferedImage getDiceIcon(int pRoll, DimensionProvider dimensionProvider) {
-		switch (pRoll) {
+		return getIconByProperty(getDiceIconProperty(pRoll), dimensionProvider);
+	}
+
+	public ScalableIcon getScalableDiceIcon(int roll, DimensionProvider dimensionProvider) {
+		return getScalableIconByProperty(getDiceIconProperty(roll), dimensionProvider);
+	}
+
+	private String getDiceIconProperty(int roll) {
+		switch (roll) {
 			case 1:
-				return getIconByProperty(IIconProperty.DICE_BLOCK_1, dimensionProvider);
+				return IIconProperty.DICE_BLOCK_1;
 			case 2:
-				return getIconByProperty(IIconProperty.DICE_BLOCK_2, dimensionProvider);
+				return IIconProperty.DICE_BLOCK_2;
 			case 3:
-				return getIconByProperty(IIconProperty.DICE_BLOCK_3, dimensionProvider);
+				return IIconProperty.DICE_BLOCK_3;
 			case 4:
-				return getIconByProperty(IIconProperty.DICE_BLOCK_4, dimensionProvider);
+				return IIconProperty.DICE_BLOCK_4;
 			case 5:
-				return getIconByProperty(IIconProperty.DICE_BLOCK_5, dimensionProvider);
+				return IIconProperty.DICE_BLOCK_5;
 			case 6:
-				return getIconByProperty(IIconProperty.DICE_BLOCK_6, dimensionProvider);
+				return IIconProperty.DICE_BLOCK_6;
 			default:
-				break;
+				return null;
 		}
-		return null;
 	}
 
 	public ImageIcon getEmojiIcon(String path, Component component, DimensionProvider dimensionProvider) {
