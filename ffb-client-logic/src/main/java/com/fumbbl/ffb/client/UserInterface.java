@@ -330,6 +330,13 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		if (fClient.getClientState() != null) {
 			getGameMenuBar().changeState(fClient.getClientState().getId());
 		}
+		refreshBackgroundInteraction();
+	}
+
+	private void refreshBackgroundInteraction() {
+		if (currentDialog instanceof Dialog) {
+			((Dialog) currentDialog).refreshBackgroundInteraction();
+		}
 	}
 
 	void growWindow() {
@@ -529,6 +536,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		getScoreBar().init();
 		getFieldComponent().init();
 		getGameMenuBar().init();
+		refreshBackgroundInteraction();
 
 		Game game = getClient().getGame();
 		GameTitle gameTitle = new GameTitle();

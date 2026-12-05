@@ -80,8 +80,7 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 					userInterface.beginBackgroundInteractionBlock();
 					backgroundInteractionBlockRegistered = true;
 				}
-				restoreBackgroundInteraction();
-				disableBackgroundInteraction(userInterface.getRootPane(), Dialog.this);
+				refreshBackgroundInteraction();
 			}
 			installKeyGuard();
 			setVisible(true);
@@ -113,6 +112,13 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 
 	protected void setBlockBackgroundInteraction(boolean blockBackgroundInteraction) {
 		this.blockBackgroundInteraction = blockBackgroundInteraction;
+	}
+
+	public void refreshBackgroundInteraction() {
+		if (backgroundInteractionBlockRegistered) {
+			restoreBackgroundInteraction();
+			disableBackgroundInteraction(getClient().getUserInterface().getRootPane(), this);
+		}
 	}
 
 	private void disableBackgroundInteraction(Container parent, java.awt.Component dialog) {
