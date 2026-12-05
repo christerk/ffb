@@ -4,6 +4,7 @@ import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.injury.Block;
 import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.model.Game;
+import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.modifiers.ArmorModifier;
 
@@ -47,7 +48,7 @@ public class CrushingBlowChainModification extends ChainableInjuryModification {
 		Game game = context.getGame();
 		InjuryContext injuryContext = node.getContext();
 		return isArmourRolled(node)
-			&& (!injuryContext.isArmorBroken() || !mightyBlowModifiers(game, injuryContext).isEmpty())
+			&& (!injuryContext.isArmorBroken() || !mightyBlowModifiers(context, injuryContext).isEmpty())
 			&& actingPlayerHasTacklezones(game, mode)
 			&& !armourModifiersBlocked(context, node)
 			&& differentTeams(game, injuryContext);
@@ -57,7 +58,7 @@ public class CrushingBlowChainModification extends ChainableInjuryModification {
 	public void apply(InjuryChainContext context, InjuryNode child, InjuryPhase phase, String ownerId) {
 		InjuryContext parent = parentContext(context, child);
 		if (parent.isArmorBroken()) {
-			child.getRemovedArmourModifiers().addAll(mightyBlowModifiers(context.getGame(), parent));
+			child.getRemovedArmourModifiers().addAll(mightyBlowModifiers(context, parent));
 		}
 		child.getSkillArmourModifiers().addAll(getSkill().getArmorModifiers());
 	}
@@ -66,10 +67,11 @@ public class CrushingBlowChainModification extends ChainableInjuryModification {
 	 * Mighty Blow of the base evaluation, moved to the injury roll. An optional Mighty Blow is chosen by the coach
 	 * instead.
 	 */
-	private List<ArmorModifier> mightyBlowModifiers(Game game, InjuryContext injuryContext) {
+	private List<ArmorModifier> mightyBlowModifiers(InjuryChainContext context, InjuryContext injuryContext) {
+		Player<?> attacker = context.getGame().getPlayerById(injuryContext.fAttackerId);
 		return Arrays.stream(injuryContext.getArmorModifiers())
 			.filter(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnBlock))
-			.filter(modifier -> !optionalSkillModifierService.isOptional(game, modifier))
+			.filter(modifier -> !optionalSkillModifierService.isOptional(context.getGameState(), attacker, modifier))
 			.collect(Collectors.toList());
 	}
 

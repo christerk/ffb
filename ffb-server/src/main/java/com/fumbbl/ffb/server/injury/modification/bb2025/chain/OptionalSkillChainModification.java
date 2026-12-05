@@ -21,9 +21,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * BB2025: a regular skill that is applied automatically unless its game option makes it optional. With the option
- * enabled its modifiers are excluded from the base evaluation and offered here, applicability reuses the skill's
- * registered modifiers.
+ * BB2025: a regular skill that is applied automatically unless the coach owning it chose to be asked for it in the
+ * skill settings. Then its modifiers are excluded from the base evaluation and offered here, applicability reuses the
+ * skill's registered modifiers.
  */
 public abstract class OptionalSkillChainModification extends ChainableInjuryModification {
 
@@ -49,7 +49,7 @@ public abstract class OptionalSkillChainModification extends ChainableInjuryModi
 		Game game = context.getGame();
 		Player<?> owner = game.getPlayerById(ownerId);
 		Player<?> defender = context.getDefender(node);
-		if (owner == null || defender == null || !optionalSkillModifierService.isOptional(game, getSkill())
+		if (owner == null || defender == null || !optionalSkillModifierService.isOptional(context.getGameState(), owner, getSkill())
 			|| !isAllowed(context, node, phase, owner, defender)) {
 			return false;
 		}

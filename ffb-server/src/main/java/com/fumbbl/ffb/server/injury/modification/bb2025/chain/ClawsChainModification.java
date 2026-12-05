@@ -9,7 +9,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * BB2025 Claws with {@code CLAWS_OPTIONAL}: reduces the armour to 8+ on a block. Skills cancelling Claws make it
+ * BB2025 Claws when its coach chose to be asked for it: reduces the armour to 8+ on a block. Skills cancelling Claws make it
  * inapplicable, the stacking rule of {@code CLAW_DOES_NOT_STACK} is applied by {@link InjuryNodeEvaluationService}.
  */
 public class ClawsChainModification extends OptionalSkillChainModification {

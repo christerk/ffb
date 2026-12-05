@@ -5,7 +5,7 @@ import com.fumbbl.ffb.injury.TTMHitPlayerForSpp;
 import java.util.Collections;
 
 /**
- * BB2025 Lethal Flight with {@code LETHAL_FLIGHT_OPTIONAL}: +1 to the armour or the injury roll of an opponent hit by
+ * BB2025 Lethal Flight when its coach chose to be asked for it: +1 to the armour or the injury roll of an opponent hit by
  * the thrown player.
  */
 public class LethalFlightChainModification extends OptionalSkillChainModification {

@@ -28,6 +28,7 @@ import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -38,15 +39,42 @@ import javax.swing.UIManager;
 
 public class DialogSkillSettings extends Dialog implements ActionListener {
 
-	public static final List<CommonProperty> SETTING_PROPERTIES = Collections.unmodifiableList(Arrays.asList(
+	public static final List<CommonProperty> RE_ROLL_SETTING_PROPERTIES = Collections.unmodifiableList(Arrays.asList(
 		CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN,
 		CommonProperty.SETTING_DODGE_BLOCK));
+
+	public static final List<CommonProperty> MODIFIER_SETTING_PROPERTIES =
+		Collections.unmodifiableList(Arrays.asList(CommonProperty.OPTIONAL_MODIFIER_SETTINGS));
+
+	public static final List<CommonProperty> SETTING_PROPERTIES;
+
+	/**
+	 * Values used for settings the coach has not configured yet, such settings do not require the dialog.
+	 */
+	public static final Map<CommonProperty, String> DEFAULT_SETTINGS;
+
+	private static final Map<String, List<CommonProperty>> SECTIONS = new LinkedHashMap<>();
+
+	static {
+		List<CommonProperty> properties = new ArrayList<>(RE_ROLL_SETTING_PROPERTIES);
+		properties.addAll(MODIFIER_SETTING_PROPERTIES);
+		SETTING_PROPERTIES = Collections.unmodifiableList(properties);
+
+		Map<CommonProperty, String> defaults = new LinkedHashMap<>();
+		MODIFIER_SETTING_PROPERTIES.forEach(property ->
+			defaults.put(property, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS));
+		DEFAULT_SETTINGS = Collections.unmodifiableMap(defaults);
+
+		SECTIONS.put("Re-Roll settings", RE_ROLL_SETTING_PROPERTIES);
+		SECTIONS.put("Modifier Settings", MODIFIER_SETTING_PROPERTIES);
+	}
 
 	private final Map<CommonProperty, Map<String, String>> settingEntries;
 	private final Map<CommonProperty, JComboBox<String>> settingBoxes = new LinkedHashMap<>();
 	private final Map<CommonProperty, JLabel> settingLabels = new LinkedHashMap<>();
 	private final Map<CommonProperty, JLabel> settingHelpLabels = new LinkedHashMap<>();
 	private final Map<CommonProperty, Border> defaultBoxBorders = new LinkedHashMap<>();
+	private final List<JLabel> sectionLabels = new ArrayList<>();
 	private final JButton saveButton;
 	private final JButton cancelButton;
 	private final boolean closeIfConfigured;
@@ -64,10 +92,13 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 		this.settingEntries = new LinkedHashMap<>();
 		for (CommonProperty property : SETTING_PROPERTIES) {
 			Map<String, String> entries = settingEntries.get(property);
-			this.settingEntries.put(property, entries == null ? Collections.emptyMap() : new LinkedHashMap<>(entries));
+			if (entries != null && !entries.isEmpty()) {
+				this.settingEntries.put(property, new LinkedHashMap<>(entries));
+			}
 		}
 		closeIfConfigured = required && this.settingEntries.entrySet().stream().allMatch(entry ->
-			isConfigured(entry.getValue(), client.getProperty(entry.getKey())));
+			isConfigured(entry.getValue(), client.getProperty(entry.getKey()))
+				|| isConfigured(entry.getValue(), DEFAULT_SETTINGS.get(entry.getKey())));
 
 		saveButton = new JButton(dimensionProvider(), "Save");
 		saveButton.addActionListener(this);
@@ -76,13 +107,10 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 		cancelButton.addActionListener(this);
 		cancelButton.setMnemonic((int) 'C');
 
-		JLabel sectionLabel = new JLabel(dimensionProvider(), "Re-Roll settings");
-		sectionLabel.setFont(new Font(sectionLabel.getFont().getName(), Font.BOLD, sectionLabel.getFont().getSize()));
-		sectionLabel.setHorizontalAlignment(JLabel.CENTER);
-
 		for (Map.Entry<CommonProperty, Map<String, String>> entry : this.settingEntries.entrySet()) {
 			CommonProperty property = entry.getKey();
-			JComboBox<String> settingBox = createComboBox(entry.getValue(), client.getProperty(property));
+			JComboBox<String> settingBox = createComboBox(entry.getValue(), selectedValue(property, entry.getValue(),
+				client.getProperty(property)));
 			JLabel settingLabel = new JLabel(dimensionProvider(),
 				client.getUserInterface().getGameMenuBar().menuName(property));
 			JLabel helpLabel = new BoundedTooltipLabel(UIManager.getIcon("OptionPane.questionIcon"));
@@ -96,38 +124,30 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 
 		JPanel settingsPanel = new JPanel();
 		settingsPanel.setLayout(new GridBagLayout());
-		GridBagConstraints sectionConstraints = new GridBagConstraints();
-		sectionConstraints.gridx = 0;
-		sectionConstraints.gridy = 0;
-		sectionConstraints.gridwidth = 3;
-		sectionConstraints.fill = GridBagConstraints.HORIZONTAL;
-		sectionConstraints.weightx = 1;
-		settingsPanel.add(sectionLabel, sectionConstraints);
-		int row = 1;
-		for (CommonProperty property : settingLabels.keySet()) {
-			GridBagConstraints labelConstraints = new GridBagConstraints();
-			labelConstraints.gridx = 0;
-			labelConstraints.gridy = row;
-			labelConstraints.anchor = GridBagConstraints.LINE_START;
-			labelConstraints.insets = new Insets(5, 0, 5, 5);
-			settingsPanel.add(settingLabels.get(property), labelConstraints);
-
-			GridBagConstraints boxConstraints = new GridBagConstraints();
-			boxConstraints.gridx = 1;
-			boxConstraints.gridy = row;
-			boxConstraints.anchor = GridBagConstraints.LINE_START;
-			boxConstraints.fill = GridBagConstraints.HORIZONTAL;
-			boxConstraints.weightx = 1;
-			boxConstraints.insets = new Insets(5, 0, 5, 0);
-			settingsPanel.add(settingBoxes.get(property), boxConstraints);
-
-			GridBagConstraints helpConstraints = new GridBagConstraints();
-			helpConstraints.gridx = 2;
-			helpConstraints.gridy = row;
-			helpConstraints.anchor = GridBagConstraints.CENTER;
-			helpConstraints.insets = new Insets(5, 5, 5, 0);
-			settingsPanel.add(settingHelpLabels.get(property), helpConstraints);
+		int row = 0;
+		for (Map.Entry<String, List<CommonProperty>> section : SECTIONS.entrySet()) {
+			if (section.getValue().stream().noneMatch(settingLabels::containsKey)) {
+				continue;
+			}
+			JLabel sectionLabel = new JLabel(dimensionProvider(), section.getKey());
+			sectionLabel.setFont(new Font(sectionLabel.getFont().getName(), Font.BOLD, sectionLabel.getFont().getSize()));
+			sectionLabel.setHorizontalAlignment(JLabel.CENTER);
+			sectionLabels.add(sectionLabel);
+			GridBagConstraints sectionConstraints = new GridBagConstraints();
+			sectionConstraints.gridx = 0;
+			sectionConstraints.gridy = row;
+			sectionConstraints.gridwidth = 3;
+			sectionConstraints.fill = GridBagConstraints.HORIZONTAL;
+			sectionConstraints.weightx = 1;
+			sectionConstraints.insets = new Insets(row == 0 ? 0 : 10, 0, 0, 0);
+			settingsPanel.add(sectionLabel, sectionConstraints);
 			row++;
+			for (CommonProperty property : section.getValue()) {
+				if (settingLabels.containsKey(property)) {
+					addSettingRow(settingsPanel, property, row);
+					row++;
+				}
+			}
 		}
 		settingsPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
@@ -151,6 +171,35 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 		pack();
 		setLocationToCenter();
 		addMouseListener(this);
+	}
+
+	private void addSettingRow(JPanel settingsPanel, CommonProperty property, int row) {
+		GridBagConstraints labelConstraints = new GridBagConstraints();
+		labelConstraints.gridx = 0;
+		labelConstraints.gridy = row;
+		labelConstraints.anchor = GridBagConstraints.LINE_START;
+		labelConstraints.insets = new Insets(5, 0, 5, 5);
+		settingsPanel.add(settingLabels.get(property), labelConstraints);
+
+		GridBagConstraints boxConstraints = new GridBagConstraints();
+		boxConstraints.gridx = 1;
+		boxConstraints.gridy = row;
+		boxConstraints.anchor = GridBagConstraints.LINE_START;
+		boxConstraints.fill = GridBagConstraints.HORIZONTAL;
+		boxConstraints.weightx = 1;
+		boxConstraints.insets = new Insets(5, 0, 5, 0);
+		settingsPanel.add(settingBoxes.get(property), boxConstraints);
+
+		GridBagConstraints helpConstraints = new GridBagConstraints();
+		helpConstraints.gridx = 2;
+		helpConstraints.gridy = row;
+		helpConstraints.anchor = GridBagConstraints.CENTER;
+		helpConstraints.insets = new Insets(5, 5, 5, 0);
+		settingsPanel.add(settingHelpLabels.get(property), helpConstraints);
+	}
+
+	private String selectedValue(CommonProperty property, Map<String, String> entries, String value) {
+		return isConfigured(entries, value) ? value : DEFAULT_SETTINGS.get(property);
 	}
 
 	private JComboBox<String> createComboBox(Map<String, String> entries, String selectedValue) {
@@ -288,6 +337,11 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 				"Ask for a forced chain push, a first-turn push into the attacker’s half, or a push into a sideline row or end zone.");
 			descriptions.put(CommonPropertyValue.SETTING_DODGE_BLOCK_NEVER,
 				"Use Dodge or Watch Out! automatically without asking.");
+		} else if (MODIFIER_SETTING_PROPERTIES.contains(property)) {
+			descriptions.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS,
+				"Use the skill automatically whenever it applies to an armour or injury roll.");
+			descriptions.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK,
+				"Ask after the roll and only if the skill changes the result, so it can be declined.");
 		}
 		return descriptions;
 	}

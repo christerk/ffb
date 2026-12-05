@@ -139,7 +139,7 @@ public abstract class ModificationAwareInjuryTypeServer<T extends InjuryType> ex
 	 * BB2025 injury chains: players without attacker role that may modify the injury with an optional skill and
 	 * become the attacker by doing so, e.g. Arm Bar.
 	 */
-	public List<Player<?>> optionalSkillAttackers(Game game, Player<?> defender, FieldCoordinate fromCoordinate) {
+	public List<Player<?>> optionalSkillAttackers(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
 		return Collections.emptyList();
 	}
 

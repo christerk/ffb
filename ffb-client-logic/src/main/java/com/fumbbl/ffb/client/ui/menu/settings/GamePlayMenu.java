@@ -143,6 +143,14 @@ public class GamePlayMenu extends FfbMenu {
 		dodgeEntries.put(IClientPropertyValue.SETTING_DODGE_BLOCK_SITUATIONAL, "Sideline & Chainpush");
 		dodgeEntries.put(IClientPropertyValue.SETTING_DODGE_BLOCK_NEVER, "Never");
 		menuEntries.put(SETTING_DODGE_BLOCK, dodgeEntries);
+
+		for (CommonProperty property : DialogSkillSettings.MODIFIER_SETTING_PROPERTIES) {
+			menuTitles.put(property, property.getValue());
+			Map<String, String> modifierEntries = new LinkedHashMap<>();
+			modifierEntries.put(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS, "Always use");
+			modifierEntries.put(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK, "Ask when it changes the result");
+			menuEntries.put(property, modifierEntries);
+		}
 	}
 
 	@Override
@@ -505,7 +513,10 @@ public class GamePlayMenu extends FfbMenu {
 			DialogSkillSettings skillSettings = (DialogSkillSettings) dialog;
 			if (skillSettings.isSaved()) {
 				for (CommonProperty property : DialogSkillSettings.SETTING_PROPERTIES) {
-					client.setProperty(property, skillSettings.getSetting(property));
+					String setting = skillSettings.getSetting(property);
+					if (setting != null) {
+						client.setProperty(property, setting);
+					}
 				}
 				client.saveUserSettings(false);
 			}
@@ -735,7 +746,7 @@ public class GamePlayMenu extends FfbMenu {
 	}
 
 	private Map<String, String> getMenuEntries(CommonProperty menuProperty) {
-		if (SETTING_DODGE_BLOCK.equals(menuProperty)
+		if ((SETTING_DODGE_BLOCK.equals(menuProperty) || DialogSkillSettings.MODIFIER_SETTING_PROPERTIES.contains(menuProperty))
 			&& client.getGame().getOptions().getRulesVersion() != RulesCollection.Rules.BB2025) {
 			return new LinkedHashMap<>();
 		}

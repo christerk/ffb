@@ -13,7 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 
 /**
- * BB2025 Arm Bar with {@code ARM_BAR_OPTIONAL}: +1 to the armour or the injury roll of a player falling after a
+ * BB2025 Arm Bar when its coach chose to be asked for it: +1 to the armour or the injury roll of a player falling after a
  * failed dodge or jump. The modifiers never apply via their context, the eligible player is determined by the
  * injury type.
  */
@@ -26,7 +26,7 @@ public class ArmBarChainModification extends OptionalSkillChainModification {
 	@Override
 	protected boolean isAllowed(InjuryChainContext context, InjuryNode node, InjuryPhase phase, Player<?> owner,
 		Player<?> defender) {
-		return context.getTypeServer().optionalSkillAttackers(context.getGame(), defender, context.getFromCoordinate())
+		return context.getTypeServer().optionalSkillAttackers(context.getGameState(), defender, context.getFromCoordinate())
 			.contains(owner);
 	}
 

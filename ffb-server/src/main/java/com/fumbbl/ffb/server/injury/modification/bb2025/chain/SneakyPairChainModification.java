@@ -15,7 +15,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 
 /**
- * BB2025 A Sneaky Pair with {@code SNEAKY_PAIR_OPTIONAL}: +1 to the armour or the injury roll of a foul or stab if
+ * BB2025 A Sneaky Pair when its coach chose to be asked for it: +1 to the armour or the injury roll of a foul or stab if
  * the partner marks the defender.
  */
 public class SneakyPairChainModification extends OptionalSkillChainModification {

@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 
 /**
- * BB2025 Dirty Player with {@code DIRTY_PLAYER_OPTIONAL}: +1 to the armour or the injury roll of a foul.
+ * BB2025 Dirty Player when its coach chose to be asked for it: +1 to the armour or the injury roll of a foul.
  */
 public class DirtyPlayerChainModification extends OptionalSkillChainModification {
 

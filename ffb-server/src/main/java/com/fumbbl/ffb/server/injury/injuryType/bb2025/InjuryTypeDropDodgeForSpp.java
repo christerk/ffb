@@ -63,7 +63,7 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 		DiceInterpreter diceInterpreter, InjuryContext injuryContext, boolean roll) {
 
 		OptionalSkillModifierService optionalService = new OptionalSkillModifierService();
-		if (armBarPlayer != null && !optionalService.isOptional(game, armBar())) {
+		if (armBarPlayer != null && !optionalService.isOptional(gameState, armBarPlayer, armBar())) {
 			injuryContext.setAttackerId(armBarPlayer.getId());
 		}
 
@@ -80,7 +80,7 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 			injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
 		}
 
-		Skill avOrInjModifierSkill = optionalService.unlessOptional(game, avOrInjModifierSkill(pDefender)).orElse(null);
+		Skill avOrInjModifierSkill = optionalService.unlessOptional(gameState, armBarPlayer, avOrInjModifierSkill(pDefender)).orElse(null);
 
 		if (!injuryContext.isArmorBroken() && avOrInjModifierSkill != null) {
 			avOrInjModifierSkill.getArmorModifiers().forEach(injuryContext::addArmorModifier);
@@ -94,11 +94,11 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 		InjuryContext injuryContext) {
 
 		OptionalSkillModifierService optionalService = new OptionalSkillModifierService();
-		if (armBarPlayer != null && !optionalService.isOptional(game, armBar())) {
+		if (armBarPlayer != null && !optionalService.isOptional(gameState, armBarPlayer, armBar())) {
 			injuryContext.setAttackerId(armBarPlayer.getId());
 		}
 
-		Skill avOrInjModifierSkill = optionalService.unlessOptional(game, avOrInjModifierSkill(pDefender)).orElse(null);
+		Skill avOrInjModifierSkill = optionalService.unlessOptional(gameState, armBarPlayer, avOrInjModifierSkill(pDefender)).orElse(null);
 
 		if (avOrInjModifierSkill != null
 			&& avOrInjModifierSkill.getArmorModifiers().stream().anyMatch(injuryContext::hasArmorModifier)) {
@@ -117,8 +117,9 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 	}
 
 	@Override
-	public List<Player<?>> optionalSkillAttackers(Game game, Player<?> defender, FieldCoordinate fromCoordinate) {
-		if (avOrInjModifierSkill(defender) != null && new OptionalSkillModifierService().isOptional(game, armBar())) {
+	public List<Player<?>> optionalSkillAttackers(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
+		if (avOrInjModifierSkill(defender) != null
+			&& new OptionalSkillModifierService().isOptional(gameState, armBarPlayer, armBar())) {
 			return Collections.singletonList(armBarPlayer);
 		}
 		return Collections.emptyList();

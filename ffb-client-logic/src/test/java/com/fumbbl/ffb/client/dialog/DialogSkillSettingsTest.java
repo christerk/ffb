@@ -23,7 +23,9 @@ import java.awt.GridBagLayout;
 import java.awt.event.MouseEvent;
 import java.lang.reflect.Field;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.JDesktopPane;
@@ -243,6 +245,75 @@ class DialogSkillSettingsTest {
 		assertEquals(0, shownEvents.get());
 		assertEquals(0, desktop.getComponentCount());
 		org.mockito.Mockito.verify(userInterface, never()).beginBackgroundInteractionBlock();
+	}
+
+	@Test
+	void modifierSettingsAreShownInOwnSectionPreselectedWithDefaults() throws Exception {
+		FantasyFootballClient client = client();
+		when(client.getProperty(CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN))
+			.thenReturn(CommonPropertyValue.SETTING_RE_ROLL_BALL_AND_CHAIN_NEVER);
+		when(client.getProperty(CommonProperty.SETTING_DODGE_BLOCK)).thenReturn(CommonPropertyValue.SETTING_DODGE_BLOCK_NEVER);
+		when(client.getProperty(CommonProperty.SETTING_OPTIONAL_CLAWS)).thenReturn(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK);
+		when(client.getUserInterface().getGameMenuBar().menuName(CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW))
+			.thenReturn("Mighty Blow");
+		Map<CommonProperty, Map<String, String>> entries = settingsEntriesWithAllOptions();
+		for (CommonProperty property : CommonProperty.OPTIONAL_MODIFIER_SETTINGS) {
+			Map<String, String> modifierEntries = new LinkedHashMap<>();
+			modifierEntries.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS, "Always use");
+			modifierEntries.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK, "Ask when it changes the result");
+			entries.put(property, modifierEntries);
+		}
+
+		DialogSkillSettings dialog = new DialogSkillSettings(client, entries, true);
+
+		List<JLabel> sectionLabels = field(dialog, "sectionLabels");
+		assertEquals(java.util.Arrays.asList("Re-Roll settings", "Modifier Settings"),
+			sectionLabels.stream().map(JLabel::getText).collect(Collectors.toList()));
+		assertTrue(this.<Boolean>field(dialog, "closeIfConfigured"),
+			"Unset modifier settings use their default and must not require the dialog");
+
+		Map<CommonProperty, JComboBox<String>> settingBoxes = field(dialog, "settingBoxes");
+		Map<CommonProperty, JLabel> settingLabels = field(dialog, "settingLabels");
+		Map<CommonProperty, JLabel> settingHelpLabels = field(dialog, "settingHelpLabels");
+		assertEquals("Mighty Blow", settingLabels.get(CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW).getText());
+		JComboBox<String> mightyBlowBox = settingBoxes.get(CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
+		assertEquals("Always use", mightyBlowBox.getSelectedItem());
+		assertEquals("Ask when it changes the result",
+			settingBoxes.get(CommonProperty.SETTING_OPTIONAL_CLAWS).getSelectedItem());
+		assertTrue(settingHelpLabels.get(CommonProperty.SETTING_OPTIONAL_ARM_BAR).getToolTipText()
+			.contains("only if the skill changes the result"));
+
+		JPanel contentPanel = (JPanel) dialog.getContentPane().getComponent(0);
+		JPanel settingsPanel = (JPanel) contentPanel.getComponent(0);
+		GridBagLayout tableLayout = (GridBagLayout) settingsPanel.getLayout();
+		assertTrue(tableLayout.getConstraints(sectionLabels.get(1)).gridy
+			> tableLayout.getConstraints(settingBoxes.get(CommonProperty.SETTING_DODGE_BLOCK)).gridy);
+		assertTrue(tableLayout.getConstraints(mightyBlowBox).gridy
+			> tableLayout.getConstraints(sectionLabels.get(1)).gridy);
+
+		mightyBlowBox.setSelectedItem("Ask when it changes the result");
+		JButton saveButton = field(dialog, "saveButton");
+		assertTrue(saveButton.isEnabled());
+		saveButton.doClick();
+
+		assertTrue(dialog.isSaved());
+		assertEquals(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK,
+			dialog.getSetting(CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW));
+		assertEquals(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK,
+			dialog.getSetting(CommonProperty.SETTING_OPTIONAL_CLAWS));
+		assertEquals(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS,
+			dialog.getSetting(CommonProperty.SETTING_OPTIONAL_LETHAL_FLIGHT));
+	}
+
+	@Test
+	void settingsWithoutEntriesAreNotShown() throws Exception {
+		DialogSkillSettings dialog = new DialogSkillSettings(client(), settingsEntriesWithAllOptions());
+
+		Map<CommonProperty, JComboBox<String>> settingBoxes = field(dialog, "settingBoxes");
+		List<JLabel> sectionLabels = field(dialog, "sectionLabels");
+
+		assertFalse(settingBoxes.containsKey(CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW));
+		assertEquals(1, sectionLabels.size());
 	}
 
 	private FantasyFootballClient client() {

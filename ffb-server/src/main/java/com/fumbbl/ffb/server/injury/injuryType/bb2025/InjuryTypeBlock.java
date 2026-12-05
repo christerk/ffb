@@ -62,7 +62,7 @@ public class InjuryTypeBlock extends ModificationAwareInjuryTypeServer<Block> {
 			(mode != Mode.DO_NOT_USE_MODIFIERS && pAttacker.getTeam() != pDefender.getTeam()))) {
 			Set<InjuryModifier> injuryModifiers = factory.findInjuryModifiersWithoutNiggling(game, injuryContext, pAttacker,
 				pDefender, isStab(), isFoul(), isVomitLike(), isChainsaw());
-			new OptionalSkillModifierService().removeOptional(game, injuryModifiers);
+			new OptionalSkillModifierService().removeOptional(gameState, pAttacker, injuryModifiers);
 			injuryContext.addInjuryModifiers(injuryModifiers);
 		}
 
@@ -100,7 +100,7 @@ public class InjuryTypeBlock extends ModificationAwareInjuryTypeServer<Block> {
 				Set<ArmorModifier> armorModifiers =
 					armorModifierFactory.findArmorModifiers(game, pAttacker, pDefender, isStab(),
 						isFoul());
-				new OptionalSkillModifierService().removeOptional(game, armorModifiers);
+				new OptionalSkillModifierService().removeOptional(gameState, pAttacker, armorModifiers);
 				if (mode == Mode.USE_ARMOUR_MODIFIERS_ONLY_AGAINST_TEAM_MATES) {
 					// BB2025: Only apply Claws and Mighty Blow from attacker
 					armorModifiers = armorModifiers.stream()

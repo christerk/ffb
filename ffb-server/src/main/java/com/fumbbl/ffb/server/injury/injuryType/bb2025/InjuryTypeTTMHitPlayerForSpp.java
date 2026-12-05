@@ -32,7 +32,7 @@ public class InjuryTypeTTMHitPlayerForSpp extends ModificationAwareInjuryTypeSer
 		DiceInterpreter diceInterpreter, InjuryContext injuryContext, boolean roll) {
 
 		Optional<Skill> lethalFlight = UtilCards.getSkillWithProperty(pAttacker, NamedProperties.affectsEitherArmourOrInjuryOnTtm)
-			.flatMap(skill -> new OptionalSkillModifierService().unlessOptional(game, skill));
+			.flatMap(skill -> new OptionalSkillModifierService().unlessOptional(gameState, pAttacker, skill));
 
 		if (!injuryContext.isArmorBroken()) {
 			if (roll) {
@@ -62,7 +62,7 @@ public class InjuryTypeTTMHitPlayerForSpp extends ModificationAwareInjuryTypeSer
 		InjuryContext injuryContext) {
 
 		Optional<Skill> lethalFlight = UtilCards.getSkillWithProperty(pAttacker, NamedProperties.affectsEitherArmourOrInjuryOnTtm)
-			.flatMap(skill -> new OptionalSkillModifierService().unlessOptional(game, skill));
+			.flatMap(skill -> new OptionalSkillModifierService().unlessOptional(gameState, pAttacker, skill));
 
 		if (lethalFlight.isPresent()
 			&& lethalFlight.get().getArmorModifiers().stream().anyMatch(injuryContext::hasArmorModifier)) {

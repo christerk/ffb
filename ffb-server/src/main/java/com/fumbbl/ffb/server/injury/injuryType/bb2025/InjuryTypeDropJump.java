@@ -75,8 +75,7 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 			injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
 		}
 
-		Skill avOrInjModifierSkill = new OptionalSkillModifierService()
-			.unlessOptional(game, avOrInjModifierSkill(game, pDefender, vacatedFromCoordinate)).orElse(null);
+		Skill avOrInjModifierSkill = avOrInjModifierSkill(gameState, pDefender, vacatedFromCoordinate);
 
 		if (!injuryContext.isArmorBroken() && avOrInjModifierSkill != null) {
 			avOrInjModifierSkill.getArmorModifiers().forEach(injuryContext::addArmorModifier);
@@ -89,8 +88,7 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate vacatedFromCoordinate,
 		InjuryContext injuryContext) {
 
-		Skill avOrInjModifierSkill = new OptionalSkillModifierService()
-			.unlessOptional(game, avOrInjModifierSkill(game, pDefender, vacatedFromCoordinate)).orElse(null);
+		Skill avOrInjModifierSkill = avOrInjModifierSkill(gameState, pDefender, vacatedFromCoordinate);
 
 		if (avOrInjModifierSkill != null
 			&& avOrInjModifierSkill.getArmorModifiers().stream().anyMatch(injuryContext::hasArmorModifier)) {
@@ -108,15 +106,20 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 	}
 
 	@Override
-	public List<Player<?>> optionalSkillAttackers(Game game, Player<?> defender, FieldCoordinate fromCoordinate) {
-		return armBarPlayer(game, defender, fromCoordinate)
-			.filter(player -> new OptionalSkillModifierService().isOptional(game, armBar(player)))
+	public List<Player<?>> optionalSkillAttackers(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
+		return armBarPlayer(gameState.getGame(), defender, fromCoordinate)
+			.filter(player -> new OptionalSkillModifierService().isOptional(gameState, player, armBar(player)))
 			.map(player -> Collections.<Player<?>>singletonList(player))
 			.orElse(Collections.emptyList());
 	}
 
-	private Skill avOrInjModifierSkill(Game game, Player<?> pDefender, FieldCoordinate vacatedFromCoordinate) {
-		return armBarPlayer(game, pDefender, vacatedFromCoordinate).map(this::armBar).orElse(null);
+	/**
+	 * The Arm Bar applied automatically, i.e. unless its coach chose to be asked for it.
+	 */
+	private Skill avOrInjModifierSkill(GameState gameState, Player<?> pDefender, FieldCoordinate vacatedFromCoordinate) {
+		return armBarPlayer(gameState.getGame(), pDefender, vacatedFromCoordinate)
+			.filter(player -> !new OptionalSkillModifierService().isOptional(gameState, player, armBar(player)))
+			.map(this::armBar).orElse(null);
 	}
 
 	private Skill armBar(Player<?> player) {

@@ -127,7 +127,7 @@ public class UtilServerInjury {
 		} else if (injuryType.injuryType().isChainsaw() || injuryType.injuryType().isVomitLike()) {
 			attackerRoleIds.add(defender.getId());
 		} else {
-			injuryType.optionalSkillAttackers(gameState.getGame(), defender, fromCoordinate)
+			injuryType.optionalSkillAttackers(gameState, defender, fromCoordinate)
 				.forEach(player -> attackerRoleIds.add(player.getId()));
 		}
 		InjuryTree tree = new InjuryTreeBuilder().build(gameState, injuryType, injuryType.injuryContext(),

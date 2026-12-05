@@ -1,5 +1,7 @@
 package com.fumbbl.ffb.test.skill.injury;
 
+import com.fumbbl.ffb.CommonProperty;
+import com.fumbbl.ffb.CommonPropertyValue;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.dialog.DialogInjuryModificationChoiceParameter;
@@ -10,8 +12,6 @@ import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.net.commands.ClientCommandInjuryModificationChoice;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
-import com.fumbbl.ffb.option.GameOptionBoolean;
-import com.fumbbl.ffb.option.GameOptionId;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.step.IStep;
 import com.fumbbl.ffb.server.step.StepId;
@@ -211,7 +211,7 @@ public class InjuryModificationChainTest {
 	public void optionalMightyBlowBreaksArmourWhenAccepted() {
 		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow"), defender -> {
 		}, 9);
-		enable(state, GameOptionId.MIGHTY_BLOW_OPTIONAL);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
 		TestRolls.on(state).armor(4, 4).injury(2, 2);
 		blockBothDown(state);
 
@@ -229,7 +229,7 @@ public class InjuryModificationChainTest {
 	public void declinedOptionalMightyBlowKeepsArmourIntact() {
 		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow"), defender -> {
 		}, 9);
-		enable(state, GameOptionId.MIGHTY_BLOW_OPTIONAL);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
 		TestRolls.on(state).armor(4, 4).injury(2, 2);
 		blockBothDown(state);
 
@@ -243,7 +243,7 @@ public class InjuryModificationChainTest {
 	public void optionalMightyBlowIsOfferedOnInjuryWhenArmourBrokeUnmodified() {
 		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow"), defender -> {
 		}, 9);
-		enable(state, GameOptionId.MIGHTY_BLOW_OPTIONAL);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
 		// armour 10 breaks, injury 7 stunned, +1 knocks out
 		TestRolls.on(state).armor(5, 5).injury(4, 3);
 		blockBothDown(state);
@@ -259,7 +259,7 @@ public class InjuryModificationChainTest {
 	public void optionalMightyBlowIsNotOfferedWhenItChangesNothing() {
 		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow"), defender -> {
 		}, 9);
-		enable(state, GameOptionId.MIGHTY_BLOW_OPTIONAL);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
 		// armour 4 holds even with +1
 		TestRolls.on(state).armor(2, 2);
 		blockBothDown(state);
@@ -272,7 +272,7 @@ public class InjuryModificationChainTest {
 	public void optionalClawsBreaksArmourWhenAccepted() {
 		GameState state = setUpBothDown(attacker -> attacker.skill("Claws"), defender -> {
 		}, 10);
-		enable(state, GameOptionId.CLAWS_OPTIONAL);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_CLAWS);
 		TestRolls.on(state).armor(4, 4).injury(2, 2);
 		blockBothDown(state);
 
@@ -287,7 +287,7 @@ public class InjuryModificationChainTest {
 	public void declinedOptionalClawsKeepsArmourIntact() {
 		GameState state = setUpBothDown(attacker -> attacker.skill("Claws"), defender -> {
 		}, 10);
-		enable(state, GameOptionId.CLAWS_OPTIONAL);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_CLAWS);
 		TestRolls.on(state).armor(4, 4).injury(2, 2);
 		blockBothDown(state);
 
@@ -300,7 +300,7 @@ public class InjuryModificationChainTest {
 	public void optionalMightyBlowAcceptedOnArmourIsNotOfferedOnInjury() {
 		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow"), defender -> {
 		}, 9);
-		enable(state, GameOptionId.MIGHTY_BLOW_OPTIONAL);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
 		// armour 8 + 1 breaks, injury 7 stunned would become KO with another +1
 		TestRolls.on(state).armor(4, 4).injury(4, 3);
 		blockBothDown(state);
@@ -315,7 +315,7 @@ public class InjuryModificationChainTest {
 	public void optionalMightyBlowAndCrushingBlowAreOfferedOnlyCombinedWhenBothAreNeeded() {
 		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow").skill("Crushing Blow"), defender -> {
 		}, 10);
-		enable(state, GameOptionId.MIGHTY_BLOW_OPTIONAL);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
 		// armour 8 needs +2
 		TestRolls.on(state).armor(4, 4).injury(2, 2);
 		blockBothDown(state);
@@ -338,7 +338,7 @@ public class InjuryModificationChainTest {
 	public void optionalClawsIsNotOfferedAgainstIronHardSkin() {
 		GameState state = setUpBothDown(attacker -> attacker.skill("Claws"), defender -> defender.skill("Iron Hard Skin"),
 			10);
-		enable(state, GameOptionId.CLAWS_OPTIONAL);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_CLAWS);
 		TestRolls.on(state).armor(4, 4);
 		blockBothDown(state);
 
@@ -346,8 +346,20 @@ public class InjuryModificationChainTest {
 		assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
 	}
 
-	private void enable(GameState state, GameOptionId optionId) {
-		state.getGame().getOptions().addOption(new GameOptionBoolean(optionId).setValue(true));
+	@Test
+	public void mightyBlowIsAppliedAutomaticallyWhenOnlyTheOpposingCoachAsksForIt() {
+		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow"), defender -> {
+		}, 9);
+		askFor(state, false, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
+		TestRolls.on(state).armor(4, 4).injury(2, 2);
+		blockBothDown(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	private void askFor(GameState state, boolean home, CommonProperty setting) {
+		state.setGameplaySetting(home, setting, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK);
 	}
 
 	private GameState setUpBothDown(Consumer<GameStateBuilder.PlayerDef> attacker,

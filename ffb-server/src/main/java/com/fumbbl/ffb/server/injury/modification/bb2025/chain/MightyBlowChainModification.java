@@ -6,7 +6,7 @@ import com.fumbbl.ffb.model.Player;
 import java.util.Collections;
 
 /**
- * BB2025 Mighty Blow with {@code MIGHTY_BLOW_OPTIONAL}: +1 to the armour or the injury roll of a block.
+ * BB2025 Mighty Blow when its coach chose to be asked for it: +1 to the armour or the injury roll of a block.
  */
 public class MightyBlowChainModification extends OptionalSkillChainModification {
 
