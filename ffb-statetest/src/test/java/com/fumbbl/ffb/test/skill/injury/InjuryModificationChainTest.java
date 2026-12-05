@@ -358,6 +358,20 @@ public class InjuryModificationChainTest {
 		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
 	}
 
+	@Test
+	public void mightyBlowIsAppliedAutomaticallyWithoutOrWithUnknownSetting() {
+		for (String setting : new String[]{null, "unknownValue"}) {
+			GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow"), defender -> {
+			}, 9);
+			state.setGameplaySetting(true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW, setting);
+			TestRolls.on(state).armor(4, 4).injury(2, 2);
+			blockBothDown(state);
+
+			assertNull(state.getGame().getDialogParameter(), String.valueOf(setting));
+			assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase(), String.valueOf(setting));
+		}
+	}
+
 	private void askFor(GameState state, boolean home, CommonProperty setting) {
 		state.setGameplaySetting(home, setting, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK);
 	}

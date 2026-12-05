@@ -62,7 +62,8 @@ are no longer part of the base evaluation but take part in the decision chain li
    Options combining several skills (rule 6) are listed after single skill options, fewer skills first; options
    of the same size are compared skill by skill with this ordering.
 5. **Optional regular skills (coach setting dependent).** Mighty Blow, Claws, Dirty Player, A Sneaky Pair,
-   Lethal Flight and Arm Bar each have a user setting of the coach owning the skill. "Always use" (default): the
+   Lethal Flight and Arm Bar each have a user setting of the coach owning the skill. "Always use" (also used
+   while unset): the
    skill is applied automatically by the base evaluation exactly as today. "Ask when it changes the result": the
    skill is offered to its owner's coach as a `MODIFIER` candidate instead.
    * Their existing restrictions still apply:
@@ -498,7 +499,7 @@ injury results within one injury.
 #### Coach settings
 
 The coach owning the skill decides in the BB2025 skill settings dialog (section "Modifier Settings") whether the
-skill is used automatically (`SETTING_OPTIONAL_MODIFIER_ALWAYS`, default) or offered after the roll
+skill is used automatically (`SETTING_OPTIONAL_MODIFIER_ALWAYS`) or offered after the roll
 (`SETTING_OPTIONAL_MODIFIER_ASK`). The settings are stored remotely and kept per side in the `GameState` like
 `SETTING_DODGE_BLOCK` (`CommonProperty._SERVER_GAMEPLAY_SETTINGS`), `OptionalSkillModifierService` reads the
 setting of the side the skill owner plays for.
@@ -512,8 +513,9 @@ setting of the side the skill owner plays for.
 | `SETTING_OPTIONAL_LETHAL_FLIGHT` | `affectsEitherArmourOrInjuryOnTtm` | `ARMOUR`, `INJURY` (exclusive) | TTMHitPlayerForSpp |
 | `SETTING_OPTIONAL_ARM_BAR` | `affectsEitherArmourOrInjuryOnDodge` / `...OnJump` | `ARMOUR`, `INJURY` (exclusive) | DropDodge, DropDodgeForSpp, DropJump |
 
-The default keeps today's behaviour, unset settings are treated as "Always use" and do not force the skill settings
-dialog. Settings are only evaluated by BB2025 code.
+New settings have no default: like the other skill settings they are shown unset and the skill settings dialog
+is forced at setup until the coach chose a value. The server treats a missing setting (e.g. from a client not
+enforcing the dialog) as "Always use", which keeps today's behaviour. Settings are only evaluated by BB2025 code.
 
 #### Single source of truth
 

@@ -48,22 +48,12 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 
 	public static final List<CommonProperty> SETTING_PROPERTIES;
 
-	/**
-	 * Values used for settings the coach has not configured yet, such settings do not require the dialog.
-	 */
-	public static final Map<CommonProperty, String> DEFAULT_SETTINGS;
-
 	private static final Map<String, List<CommonProperty>> SECTIONS = new LinkedHashMap<>();
 
 	static {
 		List<CommonProperty> properties = new ArrayList<>(RE_ROLL_SETTING_PROPERTIES);
 		properties.addAll(MODIFIER_SETTING_PROPERTIES);
 		SETTING_PROPERTIES = Collections.unmodifiableList(properties);
-
-		Map<CommonProperty, String> defaults = new LinkedHashMap<>();
-		MODIFIER_SETTING_PROPERTIES.forEach(property ->
-			defaults.put(property, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS));
-		DEFAULT_SETTINGS = Collections.unmodifiableMap(defaults);
 
 		SECTIONS.put("Re-Roll settings", RE_ROLL_SETTING_PROPERTIES);
 		SECTIONS.put("Modifier Settings", MODIFIER_SETTING_PROPERTIES);
@@ -97,8 +87,7 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 			}
 		}
 		closeIfConfigured = required && this.settingEntries.entrySet().stream().allMatch(entry ->
-			isConfigured(entry.getValue(), client.getProperty(entry.getKey()))
-				|| isConfigured(entry.getValue(), DEFAULT_SETTINGS.get(entry.getKey())));
+			isConfigured(entry.getValue(), client.getProperty(entry.getKey())));
 
 		saveButton = new JButton(dimensionProvider(), "Save");
 		saveButton.addActionListener(this);
@@ -109,8 +98,7 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 
 		for (Map.Entry<CommonProperty, Map<String, String>> entry : this.settingEntries.entrySet()) {
 			CommonProperty property = entry.getKey();
-			JComboBox<String> settingBox = createComboBox(entry.getValue(), selectedValue(property, entry.getValue(),
-				client.getProperty(property)));
+			JComboBox<String> settingBox = createComboBox(entry.getValue(), client.getProperty(property));
 			JLabel settingLabel = new JLabel(dimensionProvider(),
 				client.getUserInterface().getGameMenuBar().menuName(property));
 			JLabel helpLabel = new BoundedTooltipLabel(UIManager.getIcon("OptionPane.questionIcon"));
@@ -196,10 +184,6 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 		helpConstraints.anchor = GridBagConstraints.CENTER;
 		helpConstraints.insets = new Insets(5, 5, 5, 0);
 		settingsPanel.add(settingHelpLabels.get(property), helpConstraints);
-	}
-
-	private String selectedValue(CommonProperty property, Map<String, String> entries, String value) {
-		return isConfigured(entries, value) ? value : DEFAULT_SETTINGS.get(property);
 	}
 
 	private JComboBox<String> createComboBox(Map<String, String> entries, String selectedValue) {

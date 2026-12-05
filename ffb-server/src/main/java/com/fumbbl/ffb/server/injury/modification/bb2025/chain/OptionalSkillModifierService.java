@@ -38,6 +38,9 @@ public class OptionalSkillModifierService {
 	}
 
 	/**
+	 * Only an explicit "ask" makes a skill optional. A missing or unknown setting, e.g. from a client that does not
+	 * enforce the skill settings dialog, keeps the skill applied automatically.
+	 *
 	 * @param owner the player having the skill, whose coach's setting decides
 	 */
 	public boolean isOptional(GameState gameState, Player<?> owner, Skill skill) {
