@@ -7,12 +7,12 @@ import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JCheckBox;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
 import com.fumbbl.ffb.client.ui.swing.Scalable;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.util.ArrayTool;
 
 import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.ListCellRenderer;
@@ -20,7 +20,6 @@ import javax.swing.ListSelectionModel;
 import java.awt.Component;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -47,7 +46,7 @@ public class PlayerCheckList extends com.fumbbl.ffb.client.ui.swing.JList<Player
 		for (int i = 0; i < playerIds.length; i++) {
 			Player<?> player = game.getPlayerById(playerIds[i]);
 			if (player != null) {
-				BufferedImage playerIcon = playerIconFactory.getIcon(client, player, true, dimensionProvider);
+				ScalableIcon playerIcon = playerIconFactory.getScalableIcon(client, player, true, dimensionProvider);
 				StringBuilder text = new StringBuilder();
 				text.append(player.getName());
 				if (ArrayTool.isProvided(descriptions)) {
@@ -57,7 +56,7 @@ public class PlayerCheckList extends com.fumbbl.ffb.client.ui.swing.JList<Player
 					}
 					text.append(" ").append(descriptions[descriptionIndex]);
 				}
-				PlayerCheckListItem checkListItem = new PlayerCheckListItem(player, new ImageIcon(playerIcon), text.toString());
+				PlayerCheckListItem checkListItem = new PlayerCheckListItem(player, playerIcon, text.toString());
 				checkListItem.setSelected((playerIds.length == 1) || preSelected);
 				checkListItems.add(checkListItem);
 			}
@@ -196,6 +195,15 @@ public class PlayerCheckList extends com.fumbbl.ffb.client.ui.swing.JList<Player
 			}
 		}
 		return nrOfSelectedItems;
+	}
+
+	@Override
+	public void updateScale() {
+		for (int i = 0; i < getModel().getSize(); i++) {
+			getModel().getElementAt(i).updateScale();
+		}
+
+		super.updateScale();
 	}
 
 }
