@@ -254,6 +254,13 @@ public class PlayerIconFactory {
 
 	}
 
+	public ScalableIcon getScalableBasicIcon(FantasyFootballClient client, Player<?> player,
+			boolean homePlayer, boolean moving, boolean withBall, boolean withBomb,
+			DimensionProvider dimensionProvider) {
+		return new ScalableIcon(() -> getBasicIcon(
+				client, player, homePlayer, moving, withBall, withBomb, dimensionProvider));
+	}
+
 	public BufferedImage getIcon(FantasyFootballClient pClient, Player<?> pPlayer, DimensionProvider dimensionProvider) {
 		return getIcon(pClient, pPlayer, false, dimensionProvider);
 	}
