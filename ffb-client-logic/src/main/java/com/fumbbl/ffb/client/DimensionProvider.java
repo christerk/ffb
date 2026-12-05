@@ -3,8 +3,6 @@ package com.fumbbl.ffb.client;
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
-import java.awt.geom.AffineTransform;
-import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
 
 public abstract class DimensionProvider {
@@ -83,17 +81,13 @@ public abstract class DimensionProvider {
 			return pImage;
 		}
 
-		BufferedImage scaledImage = new BufferedImage(scale(pImage.getWidth()), scale(pImage.getHeight()), BufferedImage.TYPE_INT_ARGB);
-		AffineTransform at = new AffineTransform();
-		at.scale(effectiveScale, effectiveScale);
-		AffineTransformOp scaleOp =
-			new AffineTransformOp(at, AffineTransformOp.TYPE_BILINEAR);
-
-		try {
-			scaledImage = scaleOp.filter(pImage, scaledImage);
-		} catch (Exception e) {
-			// ignore
-		}
+		// Graphics2D handles every source color model, AffineTransformOp fails for some (e.g. 16 bit or gray alpha PNGs)
+		BufferedImage scaledImage = new BufferedImage(Math.max(1, scale(pImage.getWidth())),
+			Math.max(1, scale(pImage.getHeight())), BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g2d = scaledImage.createGraphics();
+		g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		g2d.drawImage(pImage, 0, 0, scaledImage.getWidth(), scaledImage.getHeight(), null);
+		g2d.dispose();
 		return scaledImage;
 	}
 
