@@ -45,5 +45,6 @@ public class JButton extends javax.swing.JButton implements Scalable {
 	@Override
 	public void updateScale() {
 		setFont(dimensionProvider.scaleFont(referenceFont));
+		setIcon(dimensionProvider.rescaleIcon(getIcon()));
 	}
 }

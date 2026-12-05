@@ -5,6 +5,7 @@ import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JList;
 import com.fumbbl.ffb.client.ui.swing.JTextField;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.dialog.DialogId;
 import com.fumbbl.ffb.util.ArrayTool;
 
@@ -14,7 +15,6 @@ import javax.swing.event.ListSelectionListener;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.image.BufferedImage;
 
 /**
  *
@@ -52,9 +52,9 @@ public class DialogTeamSetup extends Dialog implements ActionListener, ListSelec
 		fButtonCancel = new JButton(dimensionProvider(), "Cancel");
 		fButtonCancel.addActionListener(this);
 
-		BufferedImage deleteIcon = getClient().getUserInterface().getIconCache()
-				.getIconByProperty(IIconProperty.GAME_DELETE, dimensionProvider());
-		fButtonDelete = new JButton(dimensionProvider(), new ImageIcon(deleteIcon));
+		ScalableIcon deleteIcon = getClient().getUserInterface().getIconCache()
+				.getScalableIconByProperty(IIconProperty.GAME_DELETE, dimensionProvider());
+		fButtonDelete = new JButton(dimensionProvider(), deleteIcon);
 		fButtonDelete.addActionListener(this);
 
 		DefaultListModel<String> fSetupListModel = new DefaultListModel<>();

@@ -44,5 +44,6 @@ public class JLabel extends javax.swing.JLabel implements Scalable {
 	@Override
 	public void updateScale() {
 		setFont(dimensionProvider.scaleFont(referenceFont));
+		setIcon(dimensionProvider.rescaleIcon(getIcon()));
 	}
 }

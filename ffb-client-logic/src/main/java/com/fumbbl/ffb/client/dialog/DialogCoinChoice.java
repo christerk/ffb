@@ -5,6 +5,7 @@ import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.IconCache;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.dialog.DialogId;
 
 import javax.swing.*;
@@ -33,13 +34,13 @@ public class DialogCoinChoice extends Dialog implements ActionListener, KeyListe
 		panelButtons.setLayout(new FlowLayout(FlowLayout.CENTER));
 
 		IconCache iconCache = getClient().getUserInterface().getIconCache();
-		ImageIcon iconHeads = new ImageIcon(iconCache.getIconByProperty(IIconProperty.GAME_COIN_HEADS, dimensionProvider()));
+		ScalableIcon iconHeads = iconCache.getScalableIconByProperty(IIconProperty.GAME_COIN_HEADS, dimensionProvider());
 		fButtonHeads = new JButton(dimensionProvider(), iconHeads);
 		fButtonHeads.addActionListener(this);
 		fButtonHeads.addKeyListener(this);
 		panelButtons.add(fButtonHeads);
 
-		ImageIcon iconTails = new ImageIcon(iconCache.getIconByProperty(IIconProperty.GAME_COIN_TAILS, dimensionProvider()));
+		ScalableIcon iconTails = iconCache.getScalableIconByProperty(IIconProperty.GAME_COIN_TAILS, dimensionProvider());
 		JButton fButtonTails = new JButton(dimensionProvider(), iconTails);
 		fButtonTails.addActionListener(this);
 		fButtonTails.addKeyListener(this);

@@ -8,6 +8,7 @@ import com.fumbbl.ffb.bb2020.InjuryDescription;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.dialog.DialogId;
 import com.fumbbl.ffb.dialog.DialogUseApothecariesParameter;
 import com.fumbbl.ffb.model.Game;
@@ -16,7 +17,6 @@ import com.fumbbl.ffb.model.Player;
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 import java.awt.*;
-import java.awt.image.BufferedImage;
 import java.util.Arrays;
 
 public class DialogUseApothecaries extends Dialog {
@@ -113,8 +113,9 @@ public class DialogUseApothecaries extends Dialog {
 		infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.X_AXIS));
 		infoPanel.setAlignmentX(CENTER_ALIGNMENT);
 		infoPanel.setBorder(BorderFactory.createEmptyBorder(0, 5, 5, 5));
-		BufferedImage icon = getClient().getUserInterface().getIconCache().getIconByProperty(IIconProperty.RESOURCE_APOTHECARY, dimensionProvider());
-		JLabel iconLabel = new JLabel(dimensionProvider(), new ImageIcon(icon));
+		ScalableIcon icon = getClient().getUserInterface().getIconCache()
+			.getScalableIconByProperty(IIconProperty.RESOURCE_APOTHECARY, dimensionProvider());
+		JLabel iconLabel = new JLabel(dimensionProvider(), icon);
 		iconLabel.setHorizontalAlignment(SwingConstants.CENTER);
 		infoPanel.add(iconLabel);
 		infoPanel.add(Box.createHorizontalStrut(5));

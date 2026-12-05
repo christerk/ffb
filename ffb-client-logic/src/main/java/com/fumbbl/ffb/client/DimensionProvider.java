@@ -2,6 +2,9 @@ package com.fumbbl.ffb.client;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
+
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
+
 import java.awt.*;
 import java.awt.geom.AffineTransform;
 import java.awt.image.AffineTransformOp;
@@ -148,6 +151,13 @@ public abstract class DimensionProvider {
 			border.setTitleFont(new Font(font.getFamily(), font.getStyle(), scale(font.getSize())));
 		}
 		return border;
+	}
+
+	public Icon rescaleIcon(Icon icon) {
+		if (icon instanceof ScalableIcon) {
+			return ((ScalableIcon) icon).rescale();
+		}
+		return icon;
 	}
 
 }

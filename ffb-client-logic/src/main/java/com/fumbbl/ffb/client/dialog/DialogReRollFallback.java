@@ -6,16 +6,15 @@ import com.fumbbl.ffb.ReRollSources;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.dialog.DialogId;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
 import javax.swing.JPanel;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
-import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,9 +46,9 @@ public class DialogReRollFallback extends Dialog {
 		JPanel infoPanel = new JPanel();
 		infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.X_AXIS));
 		infoPanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		BufferedImage icon = getClient().getUserInterface().getIconCache()
-			.getIconByProperty(IIconProperty.GAME_DICE_SMALL, dimensionProvider());
-		infoPanel.add(new JLabel(dimensionProvider(), new ImageIcon(icon)));
+		ScalableIcon icon = getClient().getUserInterface().getIconCache()
+			.getScalableIconByProperty(IIconProperty.GAME_DICE_SMALL, dimensionProvider());
+		infoPanel.add(new JLabel(dimensionProvider(), icon));
 		infoPanel.add(Box.createHorizontalStrut(5));
 		infoPanel.add(messagePanel);
 		infoPanel.add(Box.createHorizontalGlue());

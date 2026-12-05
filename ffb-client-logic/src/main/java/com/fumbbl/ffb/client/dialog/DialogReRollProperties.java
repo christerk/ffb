@@ -8,6 +8,7 @@ import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.dialog.DialogId;
 import com.fumbbl.ffb.dialog.DialogReRollPropertiesParameter;
 import com.fumbbl.ffb.model.skill.Skill;
@@ -15,13 +16,11 @@ import com.fumbbl.ffb.model.skill.Skill;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
 import javax.swing.JPanel;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
-import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -129,9 +128,9 @@ public class DialogReRollProperties extends Dialog implements ActionListener, Ke
 		JPanel infoPanel = new JPanel();
 		infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.X_AXIS));
 		infoPanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		BufferedImage icon = getClient().getUserInterface().getIconCache()
-			.getIconByProperty(IIconProperty.GAME_DICE_SMALL, dimensionProvider());
-		infoPanel.add(new JLabel(dimensionProvider(), new ImageIcon(icon)));
+		ScalableIcon icon = getClient().getUserInterface().getIconCache()
+				.getScalableIconByProperty(IIconProperty.GAME_DICE_SMALL, dimensionProvider());
+		infoPanel.add(new JLabel(dimensionProvider(), icon));
 		infoPanel.add(Box.createHorizontalStrut(5));
 		infoPanel.add(messagePanel);
 		infoPanel.add(Box.createHorizontalGlue());

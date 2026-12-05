@@ -9,6 +9,7 @@ import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.Weather;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.factory.WeatherFactory;
 import com.fumbbl.ffb.json.JsonStringMapOption;
 import com.fumbbl.ffb.model.BlockKind;
@@ -281,6 +282,13 @@ public class IconCache {
 		} else {
 			return null;
 		}
+	}
+
+	public ScalableIcon getScalableIconByProperty(String iconProperty, DimensionProvider dimensionProvider) {
+		if (getIconByProperty(iconProperty, dimensionProvider) == null) {
+			return null;
+		}
+		return new ScalableIcon(() -> getIconByProperty(iconProperty, dimensionProvider));
 	}
 
 	public BufferedImage getIconByUrl(String pUrl, DimensionProvider dimensionProvider) {
