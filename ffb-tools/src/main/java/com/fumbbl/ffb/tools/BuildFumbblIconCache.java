@@ -1,27 +1,18 @@
 package com.fumbbl.ffb.tools;
 
-import com.fumbbl.ffb.FantasyFootballException;
-import com.fumbbl.ffb.PlayerType;
-import com.fumbbl.ffb.model.Roster;
-import com.fumbbl.ffb.model.RosterPosition;
-import com.fumbbl.ffb.tools.mock.MockGame;
-import com.fumbbl.ffb.xml.XmlHandler;
-import org.xml.sax.InputSource;
-import org.xml.sax.SAXException;
-import org.xml.sax.XMLReader;
+import com.eclipsesource.json.Json;
+import com.eclipsesource.json.JsonObject;
+import com.eclipsesource.json.JsonValue;
 
-import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.parsers.SAXParserFactory;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
-import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
-import java.io.StringReader;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,77 +21,138 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * Ergebnis eines XML Imports.
+ * Downloads the player portraits and icon sets of all FUMBBL rosters and writes the icons.ini for the client.
  */
 public class BuildFumbblIconCache {
 
-  // division overview via https://fumbbl.com/xml:roster
-  // the live server delivers the icon base path the live client requests (https://cdn.fumbbl.com/)
-  private static final String _URL_DIVISION = "https://fumbbl.com/xml:roster?division=$1";
-  private static final String _URL_ROSTER = "https://fumbbl.com/xml:roster?id=$1";
+  private static final int[] RULESET_IDS = {1, 2, 3, 4, 5, 6, 3906};
 
-  private static final String _PATH_PORTRAITS = "players/portraits/";
-  private static final String _PATH_ICONSETS = "players/iconsets/";
+  private static final String URL_RULESET = "https://fumbbl.com/api/ruleset/get/$1";
+  private static final String URL_ROSTER = "https://fumbbl.com/api/roster/get/$1";
+  private static final String URL_DOWNLOAD = "https://content.fumbbl.com/i/$1.png";
+
+  // icons.ini holds the download url and the cdn url the game server currently takes from xml:roster as keys,
+  // so the client finds the icon for either url
+  private static final String URL_CACHE_PORTRAIT = "https://cdn.fumbbl.com/i/$1";
+  private static final String URL_CACHE_ICON_SET = "https://cdn.fumbbl.com/i/$1.png";
+
+  // content.fumbbl.com rejects the default Java user agent
+  private static final String USER_AGENT = "FFB BuildFumbblIconCache";
+  private static final int TIMEOUT = 10000;
+
+  private static final String POSITION_TYPE_STAR = "STAR";
+
+  private static final String PATH_PORTRAITS = "players/portraits/";
+  private static final String PATH_ICONSETS = "players/iconsets/";
+
+  private final Properties iconCache = new Properties();
+  private final Map<String, String> cdnUrlByDownloadUrl = new HashMap<>();
 
   public static void main(String[] args) {
     if ((args != null) && (args.length > 0)) {
-      BuildFumbblIconCache collectPlayerIcons = new BuildFumbblIconCache();
+      BuildFumbblIconCache buildIconCache = new BuildFumbblIconCache();
       try {
-        Properties iconCache = new Properties();
-        collectPlayerIcons.collectRosterIcons(1, iconCache);  // Ranked
-        collectPlayerIcons.collectRosterIcons(2, iconCache);  // Competitive
-        collectPlayerIcons.collectRosterIcons(3, iconCache);  // Stunty Leeg
-        collectPlayerIcons.collectRosterIcons(5, iconCache); // League
-        collectPlayerIcons.collectRosterIcons(10, iconCache); // Blackbox
-        collectPlayerIcons.collectRosterIcons(200, iconCache); // Test
-        collectPlayerIcons.saveIconCache(new File(args[0]), iconCache);
-      } catch (Exception pAnyException) {
-        pAnyException.printStackTrace();
+        for (int rulesetId : RULESET_IDS) {
+          buildIconCache.collectRulesetIcons(rulesetId);
+        }
+        buildIconCache.saveIconCache(new File(args[0]));
+      } catch (Exception anyException) {
+        anyException.printStackTrace();
       }
     } else {
       System.out.println("java com.fumbbl.ffb.tools.BuildFumbblIconCache <downloadDirectory>");
     }
   }
 
-  private Map<String, Integer> collectRosterIds(int pDivision) throws IOException, SAXException, ParserConfigurationException {
-
-    Map<String, Integer> rosterIdByName = new HashMap<String, Integer>();
-    String responseXml = loadPage(StringTool.bind(_URL_DIVISION, pDivision));
-    if (StringTool.isProvided(responseXml)) {
-
-      SAXParserFactory xmlParserFactory = SAXParserFactory.newInstance();
-      xmlParserFactory.setNamespaceAware(false);
-      XMLReader xmlReader = xmlParserFactory.newSAXParser().getXMLReader();
-      DivisionContentHandler divisionHandler = new DivisionContentHandler(rosterIdByName);
-      xmlReader.setContentHandler(divisionHandler);
-
-      try (StringReader stringReader = new StringReader(responseXml);
-           BufferedReader xmlIn = new BufferedReader(stringReader)) {
-        InputSource inputSource = new InputSource(xmlIn);
-        xmlReader.parse(inputSource);
+  public void collectRulesetIcons(int rulesetId) throws IOException {
+    JsonObject ruleset = loadJson(StringTool.bind(URL_RULESET, rulesetId));
+    if (ruleset == null) {
+      return;
+    }
+    JsonValue rosters = ruleset.get("rosters");
+    if ((rosters == null) || !rosters.isArray()) {
+      return;
+    }
+    for (JsonValue roster : rosters.asArray()) {
+      String rosterId = asString(roster.asObject().get("id"));
+      if (StringTool.isProvided(rosterId)) {
+        collectRosterIcons(rosterId);
       }
     }
-
-    return rosterIdByName;
-
   }
 
-  private String loadPage(String pUrl) throws IOException {
-    System.out.println("load " + pUrl);
-    return UtilHttpClient.fetchPage(pUrl);
+  private void collectRosterIcons(String rosterId) throws IOException {
+    JsonObject roster = loadJson(StringTool.bind(URL_ROSTER, rosterId));
+    if (roster == null) {
+      return;
+    }
+    JsonValue positions = roster.get("positions");
+    if ((positions == null) || !positions.isArray()) {
+      return;
+    }
+    String rosterName = asString(roster.get("name"));
+    for (JsonValue positionValue : positions.asArray()) {
+      JsonObject position = positionValue.asObject();
+      String positionName = asString(position.get("title"));
+      StringBuilder iconName = new StringBuilder();
+      if (POSITION_TYPE_STAR.equalsIgnoreCase(asString(position.get("type")))) {
+        iconName.append(transformName(positionName, false));
+      } else {
+        iconName.append(transformName(rosterName, true));
+        iconName.append("_");
+        iconName.append(transformName(positionName, true));
+      }
+      iconName.append(".png");
+      addIcon(asString(position.get("portrait")), URL_CACHE_PORTRAIT, PATH_PORTRAITS + iconName);
+      addIcon(asString(position.get("icon")), URL_CACHE_ICON_SET, PATH_ICONSETS + iconName);
+    }
   }
 
-  private String transformName(String pName, boolean pToLowerCase) {
+  private void addIcon(String imageId, String cacheUrlTemplate, String iconPath) {
+    if (!StringTool.isProvided(imageId)) {
+      return;
+    }
+    String cdnUrl = StringTool.bind(cacheUrlTemplate, imageId);
+    String downloadUrl = StringTool.bind(URL_DOWNLOAD, imageId);
+    iconCache.setProperty(cdnUrl, iconPath);
+    iconCache.setProperty(downloadUrl, iconPath);
+    cdnUrlByDownloadUrl.put(downloadUrl, cdnUrl);
+  }
+
+  private JsonObject loadJson(String url) throws IOException {
+    System.out.println("load " + url);
+    String response = UtilHttpClient.fetchPage(url);
+    if (!StringTool.isProvided(response)) {
+      return null;
+    }
+    JsonValue json = Json.parse(response);
+    return json.isObject() ? json.asObject() : null;
+  }
+
+  private String asString(JsonValue value) {
+    if ((value == null) || value.isNull()) {
+      return null;
+    }
+    if (value.isString()) {
+      return value.asString();
+    }
+    if (value.isNumber()) {
+      return Long.toString(value.asLong());
+    }
+    return value.toString();
+  }
+
+  private String transformName(String name, boolean toLowerCase) {
     StringBuilder transformed = new StringBuilder();
-    if (StringTool.isProvided(pName)) {
+    if (StringTool.isProvided(name)) {
       boolean toUpperCase = true;
-      for (char character : pName.toCharArray()) {
+      for (char character : name.toCharArray()) {
         if (Character.isWhitespace(character) || (character == '.') || (character == '-')) {
           toUpperCase = true;
         } else if (character == '\'') {
           // just skip this character
         } else {
-          if (pToLowerCase || !toUpperCase) {
+          if (toLowerCase || !toUpperCase) {
             transformed.append(Character.toLowerCase(character));
           } else {
             transformed.append(Character.toUpperCase(character));
@@ -112,94 +164,48 @@ public class BuildFumbblIconCache {
     return transformed.toString();
   }
 
-  public void collectRosterIcons(int pDivision, Properties pIconCache) throws IOException, SAXException, ParserConfigurationException {
-    Map<String, Integer> rosterIdByName = collectRosterIds(pDivision);
-    for (int rosterId : rosterIdByName.values()) {
-      collectRosterIconUrls(rosterId, pIconCache);
-    }
-  }
+  public void saveIconCache(File downloadDir) throws IOException {
 
-  private void collectRosterIconUrls(int pRosterId, Properties pIconCache) throws IOException {
-
-    String responseXml = loadPage(StringTool.bind(_URL_ROSTER, pRosterId));
-    if (!StringTool.isProvided(responseXml)) {
+    if (downloadDir == null) {
       return;
     }
 
-    Roster roster = new Roster();
-    try (StringReader stringReader = new StringReader(responseXml);
-         BufferedReader xmlIn = new BufferedReader(stringReader)) {
-      InputSource inputSource = new InputSource(xmlIn);
-      try {
-        XmlHandler.parse(new MockGame(), inputSource, roster);
-      } catch (FantasyFootballException pFfe) {
-        throw new FantasyFootballException("Error initializing roster id " + pRosterId, pFfe);
-      }
-    }
-
-    for (RosterPosition position : roster.getPositions()) {
-      StringBuilder iconName = new StringBuilder();
-      if (PlayerType.STAR == position.getType()) {
-        iconName.append(transformName(position.getName(), false));
-      } else {
-        iconName.append(transformName(roster.getName(), true));
-        iconName.append("_");
-        iconName.append(transformName(position.getName(), true));
-      }
-      iconName.append(".png");
-      if (StringTool.isProvided(position.getUrlPortrait())) {
-        StringBuilder iconUrl = new StringBuilder();
-        iconUrl.append(StringTool.print(roster.getBaseIconPath())).append(position.getUrlPortrait());
-        pIconCache.setProperty(iconUrl.toString(), _PATH_PORTRAITS + iconName);
-      }
-      if (StringTool.isProvided(position.getUrlIconSet())) {
-        StringBuilder iconUrl = new StringBuilder();
-        iconUrl.append(StringTool.print(roster.getBaseIconPath())).append(position.getUrlIconSet());
-        pIconCache.setProperty(iconUrl.toString(), _PATH_ICONSETS + iconName);
-      }
-    }
-
-  }
-  
-  public void saveIconCache(File pDownloadDir, Properties pIconCache) throws IOException {
-
-    if ((pDownloadDir == null) || (pIconCache == null)) {
-      return;
-    }
-
-    pDownloadDir.mkdirs();
+    downloadDir.mkdirs();
 
     List<String> failedUrls = new ArrayList<>();
-    for (String iconUrl : pIconCache.stringPropertyNames()) {
-      File iconFile = new File(pDownloadDir, pIconCache.getProperty(iconUrl));
+    for (Map.Entry<String, String> urls : cdnUrlByDownloadUrl.entrySet()) {
+      String downloadUrl = urls.getKey();
+      File iconFile = new File(downloadDir, iconCache.getProperty(downloadUrl));
       System.out.println("save " + iconFile.getAbsolutePath());
       try {
-        downloadIcon(iconUrl, iconFile);
-      } catch (IOException pIoException) {
-        System.err.println("failed to download " + iconUrl + ": " + pIoException);
-        failedUrls.add(iconUrl);
+        downloadIcon(downloadUrl, iconFile);
+      } catch (IOException ioException) {
+        System.err.println("failed to download " + downloadUrl + ": " + ioException);
+        failedUrls.add(downloadUrl);
+        iconCache.remove(downloadUrl);
+        iconCache.remove(urls.getValue());
       }
     }
 
-    for (String failedUrl : failedUrls) {
-      pIconCache.remove(failedUrl);
-    }
-
-    File iniFile = new File(pDownloadDir, "icons.ini");
+    File iniFile = new File(downloadDir, "icons.ini");
     System.out.println("save " + iniFile.getAbsolutePath());
     try (BufferedWriter iniWriter = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(iniFile), StandardCharsets.UTF_8))) {
-      pIconCache.store(iniWriter, null);
+      iconCache.store(iniWriter, null);
     }
 
     UtilFile.sortPropertyFile(iniFile);
 
-    System.out.println(pIconCache.size() + " icons saved, " + failedUrls.size() + " downloads failed");
+    System.out.println((cdnUrlByDownloadUrl.size() - failedUrls.size()) + " icons saved, " + failedUrls.size() + " downloads failed");
 
   }
 
   private void downloadIcon(String iconUrl, File iconFile) throws IOException {
     iconFile.getParentFile().mkdirs();
-    try (BufferedInputStream in = new BufferedInputStream(new URL(iconUrl).openStream());
+    URLConnection connection = new URL(iconUrl).openConnection();
+    connection.setRequestProperty("User-Agent", USER_AGENT);
+    connection.setConnectTimeout(TIMEOUT);
+    connection.setReadTimeout(TIMEOUT);
+    try (BufferedInputStream in = new BufferedInputStream(connection.getInputStream());
          BufferedOutputStream out = new BufferedOutputStream(new FileOutputStream(iconFile))) {
       byte[] data = new byte[1024];
       int bytesRead;
