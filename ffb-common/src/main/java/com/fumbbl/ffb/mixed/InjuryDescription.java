@@ -1,4 +1,4 @@
-package com.fumbbl.ffb.bb2020;
+package com.fumbbl.ffb.mixed;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
@@ -6,6 +6,7 @@ import com.fumbbl.ffb.ApothecaryType;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.SeriousInjury;
 import com.fumbbl.ffb.factory.IFactorySource;
+import com.fumbbl.ffb.inducement.InducementType;
 import com.fumbbl.ffb.json.IJsonOption;
 import com.fumbbl.ffb.json.IJsonSerializable;
 import com.fumbbl.ffb.json.UtilJson;
@@ -22,6 +23,8 @@ public class InjuryDescription implements IJsonSerializable {
 
 	private List<ApothecaryType> apothecaryTypes = new ArrayList<>();
 
+	private InducementType knockoutReserveInducement;
+
 	public InjuryDescription() {
 	}
 
@@ -30,6 +33,16 @@ public class InjuryDescription implements IJsonSerializable {
 		this.playerState = playerState;
 		this.seriousInjury = seriousInjury;
 		this.apothecaryTypes = apothecaryTypes;
+	}
+
+	/**
+	 * @param knockoutReserveInducement inducement offered in the same dialog to move the Knocked Out player to the
+	 *                                  Reserves box, null if none is offered
+	 */
+	public InjuryDescription(String playerId, PlayerState playerState, SeriousInjury seriousInjury,
+		List<ApothecaryType> apothecaryTypes, InducementType knockoutReserveInducement) {
+		this(playerId, playerState, seriousInjury, apothecaryTypes);
+		this.knockoutReserveInducement = knockoutReserveInducement;
 	}
 
 	public String getPlayerId() {
@@ -48,12 +61,19 @@ public class InjuryDescription implements IJsonSerializable {
 		return apothecaryTypes;
 	}
 
+	public InducementType getKnockoutReserveInducement() {
+		return knockoutReserveInducement;
+	}
+
 	public JsonObject toJsonValue() {
 		JsonObject jsonObject = new JsonObject();
 		IJsonOption.PLAYER_ID.addTo(jsonObject, playerId);
 		IJsonOption.PLAYER_STATE.addTo(jsonObject, playerState);
 		IJsonOption.SERIOUS_INJURY.addTo(jsonObject, seriousInjury);
 		IJsonOption.APOTHECARY_TYPES.addTo(jsonObject, apothecaryTypes.stream().map(ApothecaryType::name).collect(Collectors.toList()));
+		if (knockoutReserveInducement != null) {
+			IJsonOption.INDUCEMENT_TYPE.addTo(jsonObject, knockoutReserveInducement);
+		}
 		return jsonObject;
 	}
 
@@ -64,6 +84,9 @@ public class InjuryDescription implements IJsonSerializable {
 		seriousInjury = (SeriousInjury) IJsonOption.SERIOUS_INJURY.getFrom(source, jsonObject);
 		if (IJsonOption.APOTHECARY_TYPES.isDefinedIn(jsonObject)) {
 			apothecaryTypes.addAll(Arrays.stream(IJsonOption.APOTHECARY_TYPES.getFrom(source, jsonObject)).map(ApothecaryType::valueOf).collect(Collectors.toList()));
+		}
+		if (IJsonOption.INDUCEMENT_TYPE.isDefinedIn(jsonObject)) {
+			knockoutReserveInducement = (InducementType) IJsonOption.INDUCEMENT_TYPE.getFrom(source, jsonObject);
 		}
 		return this;
 	}

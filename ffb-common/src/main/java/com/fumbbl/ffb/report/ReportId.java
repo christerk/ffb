@@ -71,7 +71,7 @@ public enum ReportId implements INamedObject {
 	GETTING_EVEN_ROLL("gettingEvenRoll"), SABOTEUR_ROLL("saboteurRoll"), CHOMP_ROLL("chompRoll"),
 	CHOMP_REMOVED("chompRemoved"), PUNT_DIRECTION_ROLL("puntDirectionRoll"), PUNT_DISTANCE_ROLL("puntDistanceRoll"),
 	SWOOP_DIRECTION_ROLL("swoopDirectionRoll"), SWOOP_DISTANCE_ROLL("swoopDistanceRoll"), DWARFEN_WISDOM_ROLL("dwarfenWisdomRoll"),
-	SQUIG_RAGE("squigRage")
+	SQUIG_RAGE("squigRage"), BRETONNIAN_PASTRIES_ROLL("bretonnianPastriesRoll")
 	;
 
 	// obsolete: 50 (spiralling expenses)

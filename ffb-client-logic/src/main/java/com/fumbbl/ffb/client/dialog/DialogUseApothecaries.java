@@ -4,12 +4,13 @@ import com.fumbbl.ffb.ApothecaryType;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.SeriousInjury;
-import com.fumbbl.ffb.bb2020.InjuryDescription;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
 import com.fumbbl.ffb.dialog.DialogId;
 import com.fumbbl.ffb.dialog.DialogUseApothecariesParameter;
+import com.fumbbl.ffb.inducement.InducementType;
+import com.fumbbl.ffb.mixed.InjuryDescription;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 
@@ -27,6 +28,7 @@ public class DialogUseApothecaries extends Dialog {
 	private ApothecaryType apothecaryType;
 	private SeriousInjury seriousInjury;
 	private PlayerState selectedPlayerState;
+	private InducementType knockoutReserveInducement;
 
 	public DialogUseApothecaries(FantasyFootballClient pClient, DialogUseApothecariesParameter parameter) {
 
@@ -34,7 +36,9 @@ public class DialogUseApothecaries extends Dialog {
 
 		dialogParameter = parameter;
 
-		JButton fButtonNoReRoll = new JButton(dimensionProvider(), "No Apothecaries");
+		boolean pastriesOffered = parameter.getInjuryDescriptions().stream()
+			.anyMatch(description -> description.getKnockoutReserveInducement() != null);
+		JButton fButtonNoReRoll = new JButton(dimensionProvider(), pastriesOffered ? "None" : "No Apothecaries");
 		fButtonNoReRoll.addActionListener(e -> close());
 		this.addKeyListener(new PressedKeyListener('N') {
 			@Override
@@ -51,7 +55,8 @@ public class DialogUseApothecaries extends Dialog {
 		mainMessagePanel.setAlignmentX(CENTER_ALIGNMENT);
 		mainMessagePanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 0, 5));
 
-		JLabel mainLabel = new JLabel(dimensionProvider(), "<html>Do you want to use an Apothecary ?</html>");
+		JLabel mainLabel = new JLabel(dimensionProvider(), pastriesOffered
+			? "<html>Do you want to use an Apothecary or an Inducement ?</html>" : "<html>Do you want to use an Apothecary ?</html>");
 		mainLabel.setHorizontalAlignment(SwingConstants.CENTER);
 		mainMessagePanel.add(mainLabel);
 		mainMessagePanel.add(Box.createVerticalStrut(5));
@@ -91,6 +96,9 @@ public class DialogUseApothecaries extends Dialog {
 
 			for (ApothecaryType apothecaryType : injuryDescription.getApothecaryTypes()) {
 				buttonPanel.add(createButton(playerId, apothecaryType, apothecaryType.getName().charAt(index), injuryDescription));
+			}
+			if (injuryDescription.getKnockoutReserveInducement() != null) {
+				buttonPanel.add(createPastriesButton(playerId, injuryDescription));
 			}
 			buttonPanel.add(Box.createHorizontalGlue());
 
@@ -144,6 +152,16 @@ public class DialogUseApothecaries extends Dialog {
 		return button;
 	}
 
+	private JButton createPastriesButton(String target, InjuryDescription injuryDescription) {
+		InducementType inducementType = injuryDescription.getKnockoutReserveInducement();
+		JButton button = new JButton(dimensionProvider(), "Use " + inducementType.getDescription());
+		button.addActionListener(e -> {
+			knockoutReserveInducement = inducementType;
+			handleUserInteraction(target, null, injuryDescription.getSeriousInjury(), injuryDescription.getPlayerState());
+		});
+		return button;
+	}
+
 	private void handleUserInteraction(String target, ApothecaryType apothecaryType, SeriousInjury seriousInjury, PlayerState playerState) {
 		selectedPlayer = target;
 		this.apothecaryType = apothecaryType;
@@ -176,6 +194,10 @@ public class DialogUseApothecaries extends Dialog {
 
 	public DialogUseApothecariesParameter getDialogParameter() {
 		return dialogParameter;
+	}
+
+	public InducementType getKnockoutReserveInducement() {
+		return knockoutReserveInducement;
 	}
 
 	public PlayerState getSelectedPlayerState() { 
