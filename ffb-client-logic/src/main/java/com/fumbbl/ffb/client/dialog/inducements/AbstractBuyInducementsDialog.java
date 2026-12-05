@@ -96,6 +96,15 @@ public abstract class AbstractBuyInducementsDialog extends Dialog implements Act
 		super.updateScale();
 	}
 
+	@Override
+	public void pack() {
+		for (DropDownPanel panel : fPanels) {
+			panel.updateSize();
+		}
+
+		super.pack();
+	}
+
 	private void updatePlayerTableSize(JTable playerTable, int height) {
 		playerTable.getColumnModel().getColumn(0).setPreferredWidth(dimensionProvider().scale(30));
 		playerTable.getColumnModel().getColumn(1).setPreferredWidth(dimensionProvider().scale(50));

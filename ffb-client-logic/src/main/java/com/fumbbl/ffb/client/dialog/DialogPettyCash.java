@@ -73,7 +73,6 @@ public class DialogPettyCash extends Dialog implements ActionListener, KeyListen
 		fIntegerFieldPettyCash.setText("0");
 		fIntegerFieldPettyCash.setHorizontalAlignment(JTextField.RIGHT);
 		fIntegerFieldPettyCash.selectAll();
-		fIntegerFieldPettyCash.setMaximumSize(fIntegerFieldPettyCash.getPreferredSize());
 		fIntegerFieldPettyCash.getDocument().addDocumentListener(new DocumentListener() {
 			public void removeUpdate(DocumentEvent pE) {
 				updatePettyCash();
@@ -142,6 +141,12 @@ public class DialogPettyCash extends Dialog implements ActionListener, KeyListen
 		pack();
 		positionDialog();
 
+	}
+
+	@Override
+	public void pack() {
+		fIntegerFieldPettyCash.setMaximumSize(fIntegerFieldPettyCash.getPreferredSize());
+		super.pack();
 	}
 
 	public DialogId getId() {
