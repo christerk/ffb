@@ -639,7 +639,9 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	public void dialogClosed(IDialog pDialog) {
 		pDialog.hideDialog();
-		currentDialog = null;
+		if (currentDialog == pDialog) {
+			currentDialog = null;
+		}
 		switch (pDialog.getId()) {
 			case SCALING_FACTOR:
 				refreshScaledMenus();
