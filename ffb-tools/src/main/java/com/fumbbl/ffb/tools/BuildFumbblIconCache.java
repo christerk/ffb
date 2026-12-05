@@ -23,7 +23,9 @@ import java.io.OutputStreamWriter;
 import java.io.StringReader;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
@@ -33,8 +35,9 @@ import java.util.Properties;
 public class BuildFumbblIconCache {
 
   // division overview via https://fumbbl.com/xml:roster
-  private static final String _URL_DIVISION = "https://fumbbl.com/xml:roster?division=$1&server=test";
-  private static final String _URL_ROSTER = "https://fumbbl.com/xml:roster?id=$1&server=test";
+  // the live server delivers the icon base path the live client requests (https://cdn.fumbbl.com/)
+  private static final String _URL_DIVISION = "https://fumbbl.com/xml:roster?division=$1";
+  private static final String _URL_ROSTER = "https://fumbbl.com/xml:roster?id=$1";
 
   private static final String _PATH_PORTRAITS = "players/portraits/";
   private static final String _PATH_ICONSETS = "players/iconsets/";
@@ -166,6 +169,22 @@ public class BuildFumbblIconCache {
 
     pDownloadDir.mkdirs();
 
+    List<String> failedUrls = new ArrayList<>();
+    for (String iconUrl : pIconCache.stringPropertyNames()) {
+      File iconFile = new File(pDownloadDir, pIconCache.getProperty(iconUrl));
+      System.out.println("save " + iconFile.getAbsolutePath());
+      try {
+        downloadIcon(iconUrl, iconFile);
+      } catch (IOException pIoException) {
+        System.err.println("failed to download " + iconUrl + ": " + pIoException);
+        failedUrls.add(iconUrl);
+      }
+    }
+
+    for (String failedUrl : failedUrls) {
+      pIconCache.remove(failedUrl);
+    }
+
     File iniFile = new File(pDownloadDir, "icons.ini");
     System.out.println("save " + iniFile.getAbsolutePath());
     try (BufferedWriter iniWriter = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(iniFile), StandardCharsets.UTF_8))) {
@@ -174,35 +193,24 @@ public class BuildFumbblIconCache {
 
     UtilFile.sortPropertyFile(iniFile);
 
-    for (Object key : pIconCache.keySet()) {
-      String iconUrl = key.toString();
-      String iconPath = pIconCache.getProperty(iconUrl);
-      File iconFile = new File(pDownloadDir, iconPath);
-      System.out.println("save " + iconFile.getAbsolutePath());
-      URL downloadUrl = new URL(iconUrl);
-      BufferedInputStream in = null;
-      BufferedOutputStream out = null;
-      try {
-        in = new BufferedInputStream(downloadUrl.openStream());
-        iconFile.getParentFile().mkdirs();
-        out = new BufferedOutputStream(new FileOutputStream(iconFile), 1024);
-        int bytesRead = 0;
-        byte[] data = new byte[1024];
-        while((bytesRead = in.read(data,0,1024)) >=0) {
-         out.write(data, 0, bytesRead);
-        }
-      } catch (IOException pIoException) {
-        // just continue with the next URL
-      } finally {
-        if (out != null) {
-          out.close();
-        }
-        if (in != null) {
-          in.close();
-        }
-      }
-    }
+    System.out.println(pIconCache.size() + " icons saved, " + failedUrls.size() + " downloads failed");
 
+  }
+
+  private void downloadIcon(String iconUrl, File iconFile) throws IOException {
+    iconFile.getParentFile().mkdirs();
+    try (BufferedInputStream in = new BufferedInputStream(new URL(iconUrl).openStream());
+         BufferedOutputStream out = new BufferedOutputStream(new FileOutputStream(iconFile))) {
+      byte[] data = new byte[1024];
+      int bytesRead;
+      while ((bytesRead = in.read(data)) >= 0) {
+        out.write(data, 0, bytesRead);
+      }
+    } catch (IOException ioException) {
+      // do not leave a partially written icon behind
+      iconFile.delete();
+      throw ioException;
+    }
   }
 
 }
