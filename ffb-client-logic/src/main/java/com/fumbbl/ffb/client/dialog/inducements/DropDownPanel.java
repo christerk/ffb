@@ -59,20 +59,6 @@ public class DropDownPanel extends JPanel implements ActionListener {
 	}
 
 	public void updateSize() {
-
-		javax.swing.SwingUtilities.invokeLater(() -> {
-			System.out.println("Actual: " + fBox.getSize()
-					+ " Preferred: " + fBox.getPreferredSize()
-					+ " Minimum: " + fBox.getMinimumSize()
-					+ " Font: " + fBox.getFont().getSize());
-
-			for (java.awt.Component component : fBox.getComponents()) {
-				System.out.println(component.getClass().getSimpleName()
-						+ ": " + component.getBounds());
-			}
-		});
-
-
 		fBox.setMaximumSize(fBox.getMinimumSize());
 		setMaximumSize(new Dimension(getMaximumSize().width, getMinimumSize().height));
 	}
