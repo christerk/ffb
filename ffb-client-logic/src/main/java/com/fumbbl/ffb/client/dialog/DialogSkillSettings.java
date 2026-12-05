@@ -6,6 +6,7 @@ import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JComboBox;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.dialog.DialogId;
 
 import javax.swing.BorderFactory;
@@ -20,6 +21,7 @@ import java.awt.Color;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -28,6 +30,7 @@ import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -166,6 +169,18 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 
 		private BoundedTooltipLabel(javax.swing.Icon icon) {
 			super(dimensionProvider(), icon);
+
+			setIcon(new ScalableIcon(() -> createHelpImage(icon)));
+		}
+
+		private BufferedImage createHelpImage(javax.swing.Icon icon) {
+			BufferedImage image = new BufferedImage(icon.getIconWidth(), icon.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
+
+			Graphics2D graphics = image.createGraphics();
+			icon.paintIcon(this, graphics, 0, 0);
+			graphics.dispose();
+
+			return dimensionProvider().scaleImage(image);
 		}
 
 		@Override
