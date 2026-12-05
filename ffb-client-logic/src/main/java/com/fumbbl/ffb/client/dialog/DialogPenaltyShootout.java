@@ -164,7 +164,8 @@ public class DialogPenaltyShootout extends Dialog implements ActionListener {
 
 
 	private Icon icon(int roll) {
-		return new ImageIcon(getClient().getUserInterface().getIconCache().getIconByProperty(iconProperty(roll), dimensionProvider()));
+		return getClient().getUserInterface().getIconCache()
+				.getScalableIconByProperty(iconProperty(roll), dimensionProvider());
 	}
 
 	private String iconProperty(int roll) {
