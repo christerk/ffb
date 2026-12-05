@@ -47,6 +47,12 @@ class GamePlayMenuRulesTest {
 		assertEquals("Sideline & Chainpush",
 			menu.menuEntries(CommonProperty.SETTING_DODGE_BLOCK)
 				.get(IClientPropertyValue.SETTING_DODGE_BLOCK_SITUATIONAL));
+		for (CommonProperty property : CommonProperty.OPTIONAL_MODIFIER_SETTINGS) {
+			assertEquals(property.getValue(), menu.menuName(property));
+			assertEquals("Always use", menu.menuEntries(property).get(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS));
+			assertEquals("Ask when it changes the result",
+				menu.menuEntries(property).get(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK));
+		}
 	}
 
 	@Test
@@ -58,6 +64,9 @@ class GamePlayMenuRulesTest {
 		assertTrue(hasItem(menu, CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN.getValue()));
 		assertFalse(hasItem(menu, "Skill settings"));
 		assertTrue(menu.menuEntries(CommonProperty.SETTING_DODGE_BLOCK).isEmpty());
+		for (CommonProperty property : CommonProperty.OPTIONAL_MODIFIER_SETTINGS) {
+			assertTrue(menu.menuEntries(property).isEmpty());
+		}
 		assertEquals(CommonProperty.SETTING_DODGE_BLOCK.getValue(), menu.menuName(CommonProperty.SETTING_DODGE_BLOCK));
 
 		JMenu ballAndChainMenu = findMenu(menu, CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN.getValue());

@@ -17,6 +17,12 @@ public enum CommonProperty {
 
 	SETTING_RE_ROLL_BALL_AND_CHAIN("setting.reRollBallAndChain", "Ask for Whirling Dervish", "Gameplay"),
 	SETTING_DODGE_BLOCK("setting.dodgeBlock", "Ask for Dodge on Stumble", "Gameplay", "Ask for Dodge on Stumble", true),
+	SETTING_OPTIONAL_MIGHTY_BLOW("setting.optionalModifier.mightyBlow", "Mighty Blow", "Gameplay", "Mighty Blow", true),
+	SETTING_OPTIONAL_CLAWS("setting.optionalModifier.claws", "Claws", "Gameplay", "Claws", true),
+	SETTING_OPTIONAL_DIRTY_PLAYER("setting.optionalModifier.dirtyPlayer", "Dirty Player", "Gameplay", "Dirty Player", true),
+	SETTING_OPTIONAL_SNEAKY_PAIR("setting.optionalModifier.sneakyPair", "A Sneaky Pair", "Gameplay", "A Sneaky Pair", true),
+	SETTING_OPTIONAL_LETHAL_FLIGHT("setting.optionalModifier.lethalFlight", "Lethal Flight", "Gameplay", "Lethal Flight", true),
+	SETTING_OPTIONAL_ARM_BAR("setting.optionalModifier.armBar", "Arm Bar", "Gameplay", "Arm Bar", true),
 	SETTING_PLAYER_MARKING_TYPE("setting.playerMarkingType", "Player Marking", "Configuration"),
 
 	SETTING_SOUND_MODE("setting.sound.mode", "Sound", "Configuration", "Sound On/Mute Specs/Off"),
@@ -111,14 +117,25 @@ public enum CommonProperty {
 		SETTING_TACKLEZONES_SPECTATOR_MODE, SETTING_TACKLEZONES_CONTOUR, SETTING_TZ_COLOR_HOME, SETTING_TZ_COLOR_AWAY,
 		SETTING_CLICK_START_SKETCH, SETTING_CLICK_ADD_POINT, SETTING_CLICK_END_SKETCH, SETTING_BACKGROUND_MENTION,
 		SETTING_FONT_COLOR_MENTION, SETTING_AUTOCOMPLETE, SETTING_SOUND_SPECTATOR_CAPTIONS,
-		SETTING_DIALOG_KEY_DELAY, SETTING_DODGE_BLOCK
+		SETTING_DIALOG_KEY_DELAY, SETTING_DODGE_BLOCK, SETTING_OPTIONAL_MIGHTY_BLOW, SETTING_OPTIONAL_CLAWS,
+		SETTING_OPTIONAL_DIRTY_PLAYER, SETTING_OPTIONAL_SNEAKY_PAIR, SETTING_OPTIONAL_LETHAL_FLIGHT, SETTING_OPTIONAL_ARM_BAR
 	};
 
 	/**
 	 * User settings the server keeps in the game state of a running game, so steps can respect them.
 	 * They must be stored remotely, otherwise the server never receives them.
 	 */
-	public static final CommonProperty[] _SERVER_GAMEPLAY_SETTINGS = {SETTING_DODGE_BLOCK};
+	public static final CommonProperty[] _SERVER_GAMEPLAY_SETTINGS = {SETTING_DODGE_BLOCK, SETTING_OPTIONAL_MIGHTY_BLOW,
+		SETTING_OPTIONAL_CLAWS, SETTING_OPTIONAL_DIRTY_PLAYER, SETTING_OPTIONAL_SNEAKY_PAIR, SETTING_OPTIONAL_LETHAL_FLIGHT,
+		SETTING_OPTIONAL_ARM_BAR};
+
+	/**
+	 * BB2025 settings deciding whether a skill modifying armour or injury rolls is applied automatically or offered to
+	 * the coach only when it changes the result.
+	 */
+	public static final CommonProperty[] OPTIONAL_MODIFIER_SETTINGS = {SETTING_OPTIONAL_MIGHTY_BLOW,
+		SETTING_OPTIONAL_CLAWS, SETTING_OPTIONAL_DIRTY_PLAYER, SETTING_OPTIONAL_SNEAKY_PAIR, SETTING_OPTIONAL_LETHAL_FLIGHT,
+		SETTING_OPTIONAL_ARM_BAR};
 
 	public static final CommonProperty[] COLOR_SETTINGS = {
 		SETTING_BACKGROUND_CHAT, SETTING_BACKGROUND_LOG,
