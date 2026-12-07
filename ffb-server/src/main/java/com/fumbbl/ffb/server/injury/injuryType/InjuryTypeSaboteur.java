@@ -3,6 +3,8 @@ package com.fumbbl.ffb.server.injury.injuryType;
 import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.injury.Saboteur;
 import com.fumbbl.ffb.injury.context.InjuryContext;
@@ -12,6 +14,7 @@ import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.step.IStep;
 
+@RulesCollection(Rules.BB2025)
 public class InjuryTypeSaboteur extends InjuryTypeServer<Saboteur> {
 
 	public InjuryTypeSaboteur() {

@@ -2,6 +2,7 @@ package com.fumbbl.ffb.server.factory;
 
 import com.fumbbl.ffb.FactoryType.Factory;
 import com.fumbbl.ffb.FantasyFootballException;
+import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.factory.InjuryTypeFactory;
@@ -27,10 +28,14 @@ import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServerSerializer;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeThrowARock;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeThrowARockStalling;
 import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropDodgeForSpp;
+import com.fumbbl.ffb.util.Scanner;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
 import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -229,6 +234,36 @@ class InjuryTypeServerFactoryTest {
 				} catch (FantasyFootballException e) {
 					// server types that are never serialized may require constructor arguments
 					assertTrue(e.getCause() instanceof NoSuchMethodException, description);
+				}
+			}
+		}
+	}
+
+	@Test
+	void everyServerInjuryTypeIsAnnotatedWithRulesVersions() {
+		Set<Class<InjuryTypeServer>> serverTypes = new Scanner<>(InjuryTypeServer.class).getSubclasses();
+		assertFalse(serverTypes.isEmpty());
+
+		for (Class<InjuryTypeServer> serverType : serverTypes) {
+			assertTrue(serverType.getAnnotationsByType(RulesCollection.class).length > 0, serverType.getName());
+		}
+	}
+
+	@Test
+	void serverInjuryTypesAreOnlyValidWhereTheirInjuryTypeIs() {
+		Set<Class<InjuryTypeServer>> serverTypes = new Scanner<>(InjuryTypeServer.class).getSubclasses();
+
+		for (Rules rules : new Rules[]{Rules.BB2016, Rules.BB2020, Rules.BB2025}) {
+			setUp(rules);
+			InjuryTypeServerFactory factory = source.getFactory(Factory.INJURY_TYPE_SERVER);
+			for (Class<InjuryTypeServer> serverType : serverTypes) {
+				boolean valid = Arrays.stream(serverType.getAnnotationsByType(RulesCollection.class))
+					.anyMatch(annotation -> rules.isOrExtends(annotation.value()));
+				if (valid) {
+					@SuppressWarnings("unchecked")
+					Class<? extends InjuryType> injuryTypeClass =
+						(Class<? extends InjuryType>) factory.wrappedInjuryType(serverType);
+					assertNotNull(injuryTypeFactory.forClass(injuryTypeClass), rules + " " + serverType.getName());
 				}
 			}
 		}

@@ -2,6 +2,8 @@ package com.fumbbl.ffb.server.injury.injuryType;
 
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinate;
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.SpecialEffect;
 import com.fumbbl.ffb.factory.ArmorModifierFactory;
 import com.fumbbl.ffb.factory.InjuryModifierFactory;
@@ -16,6 +18,7 @@ import com.fumbbl.ffb.server.GameState;
 
 import java.util.Arrays;
 
+@RulesCollection(Rules.COMMON)
 public class InjuryTypeFireball extends ModificationAwareInjuryTypeServer<Fireball> {
 	public InjuryTypeFireball() {
 		super(new Fireball());

@@ -2,6 +2,8 @@ package com.fumbbl.ffb.server.injury.injuryType;
 
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.injury.BlockStunnedForSpp;
 import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.model.Game;
@@ -14,6 +16,7 @@ import com.fumbbl.ffb.server.GameState;
 
 import java.util.HashSet;
 
+@RulesCollection(Rules.BB2025)
 public class InjuryTypeBlockStunnedForSpp extends ModificationAwareInjuryTypeServer<BlockStunnedForSpp > {
 	public InjuryTypeBlockStunnedForSpp () {
 		super(new BlockStunnedForSpp ());

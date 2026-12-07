@@ -4,6 +4,8 @@ import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.factory.InjuryModifierFactory;
 import com.fumbbl.ffb.injury.KTMInjury;
 import com.fumbbl.ffb.injury.context.InjuryContext;
@@ -13,6 +15,8 @@ import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.step.IStep;
 
+@RulesCollection(Rules.BB2016)
+@RulesCollection(Rules.BB2020)
 public class InjuryTypeKTMInjury extends InjuryTypeServer<KTMInjury> {
 	InjuryTypeKTMInjury() {
 		super(new KTMInjury());

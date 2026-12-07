@@ -3,6 +3,8 @@ package com.fumbbl.ffb.server.injury.injuryType;
 import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.injury.EatPlayer;
 import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.model.Game;
@@ -11,6 +13,7 @@ import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.step.IStep;
 
+@RulesCollection(Rules.COMMON)
 public class InjuryTypeEatPlayer extends InjuryTypeServer<EatPlayer> {
 	public InjuryTypeEatPlayer() {
 		super(new EatPlayer());

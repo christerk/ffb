@@ -32,9 +32,9 @@ import java.util.stream.Collectors;
  * Creates server injury types when restoring them from json.
  * <p>
  * Several server injury types may wrap the same {@link InjuryType} (e.g. a bomb with or without Mighty Blow), so
- * lookups by name or injury type class only consider server types valid for the rules version of the game. Server
- * types without a {@link RulesCollection} annotation are valid for all rules versions, an annotated type takes
- * precedence over less specific ones.
+ * lookups by name or injury type class only consider server types valid for the rules version of the game according
+ * to their {@link RulesCollection} annotations, which every server injury type must have. A type annotated for a more
+ * specific rules version takes precedence over less specific ones.
  *
  * @author Kalimar
  */
@@ -108,15 +108,14 @@ public class InjuryTypeServerFactory implements INamedObjectFactory {
 	}
 
 	private boolean isValidForRulesVersion(Class<?> serverType) {
-		RulesCollection[] annotations = serverType.getAnnotationsByType(RulesCollection.class);
-		return annotations.length == 0
-			|| (rulesVersion != null && Arrays.stream(annotations).anyMatch(annotation -> rulesVersion.isOrExtends(annotation.value())));
+		return rulesVersion != null && Arrays.stream(serverType.getAnnotationsByType(RulesCollection.class))
+			.anyMatch(annotation -> rulesVersion.isOrExtends(annotation.value()));
 	}
 
 	private int hierarchyLevel(Class<?> serverType) {
 		return Arrays.stream(serverType.getAnnotationsByType(RulesCollection.class))
 			.mapToInt(annotation -> annotation.value().getHierarchyLevel())
-			.max().orElse(Rules.COMMON.getHierarchyLevel());
+			.max().orElse(0);
 	}
 
 	private InjuryTypeServer<?> instantiate(Class<?> serverType) {
@@ -131,7 +130,7 @@ public class InjuryTypeServerFactory implements INamedObjectFactory {
 	 * Determines the {@link InjuryType} class a server injury type class wraps by resolving the type argument of its
 	 * generic superclasses.
 	 */
-	private Class<?> wrappedInjuryType(Class<?> serverType) {
+	Class<?> wrappedInjuryType(Class<?> serverType) {
 		Type type = serverType.getGenericSuperclass();
 		while (type != null) {
 			Class<?> rawType;
@@ -162,6 +161,9 @@ public class InjuryTypeServerFactory implements INamedObjectFactory {
 		for (Class<?> serverType : new Scanner<>(InjuryTypeServer.class).getSubclasses()) {
 			if (Modifier.isAbstract(serverType.getModifiers())) {
 				continue;
+			}
+			if (serverType.getAnnotationsByType(RulesCollection.class).length == 0) {
+				throw new FantasyFootballException("Missing annotations on scanned class " + serverType.getName() + ".");
 			}
 			Class<?> injuryTypeClass = wrappedInjuryType(serverType);
 			if (injuryTypeClass != null) {

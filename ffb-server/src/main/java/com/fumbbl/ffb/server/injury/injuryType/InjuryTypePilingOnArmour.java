@@ -4,6 +4,8 @@ import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.factory.ArmorModifierFactory;
 import com.fumbbl.ffb.factory.InjuryModifierFactory;
 import com.fumbbl.ffb.injury.PilingOnArmour;
@@ -23,6 +25,8 @@ import com.fumbbl.ffb.server.step.IStep;
 import java.util.Optional;
 import java.util.Set;
 
+@RulesCollection(Rules.BB2016)
+@RulesCollection(Rules.BB2020)
 public class InjuryTypePilingOnArmour extends InjuryTypeServer<PilingOnArmour> {
 	public InjuryTypePilingOnArmour() {
 		super(new PilingOnArmour());
