@@ -187,6 +187,9 @@ public class ChatComponent extends JPanel implements MouseMotionListener {
 		}
 
 		initLayout();
+		if (fReplayShown) {
+			fReplayControl.refresh();
+		}
 		return true;
 	}
 
