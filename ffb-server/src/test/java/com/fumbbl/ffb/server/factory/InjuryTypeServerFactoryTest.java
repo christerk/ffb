@@ -35,7 +35,11 @@ import com.eclipsesource.json.JsonValue;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -174,15 +178,30 @@ class InjuryTypeServerFactoryTest {
 	}
 
 	@Test
-	void fallsBackToInjuryTypeNameForUnknownServerClass() {
+	void writesNoClassNames() {
+		setUp(Rules.BB2025);
+		JsonObject withState = new JsonObject();
+		serializer.addTo(withState, new com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJump(divingTackler));
+		JsonObject withoutState = new JsonObject();
+		serializer.addTo(withoutState, new InjuryTypeCrowdPush());
+
+		assertFalse(withState.toString().contains("com.fumbbl"), withState.toString());
+		assertEquals(DIVING_TACKLER_ID, divingTacklerId(IServerJsonOption.INJURY_TYPE_SERVER_STATE.getFrom(source, withState)));
+		assertEquals(Collections.singletonList(IServerJsonOption.INJURY_TYPE_SERVER.getKey()), withoutState.names());
+	}
+
+	@Test
+	void ignoresClassNamesWrittenByEarlierVersions() {
 		setUp(Rules.BB2025);
 		JsonObject json = new JsonObject();
 		serializer.addTo(json, new com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJump(divingTackler));
-		IServerJsonOption.INJURY_TYPE_SERVER_CLASS.addTo(IServerJsonOption.INJURY_TYPE_SERVER_STATE.getFrom(source, json), "com.fumbbl.ffb.Unknown");
+		IServerJsonOption.INJURY_TYPE_SERVER_STATE.getFrom(source, json)
+			.add("injuryTypeServerClass", "com.fumbbl.ffb.server.injury.injuryType.InjuryTypeDropJump");
 
 		InjuryTypeServer<?> restored = serializer.getFrom(source, json);
 
 		assertSame(com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJump.class, restored.getClass());
+		assertEquals(DIVING_TACKLER_ID, divingTacklerId(state(restored)));
 	}
 
 	@Test
@@ -211,12 +230,21 @@ class InjuryTypeServerFactoryTest {
 	}
 
 	@Test
-	void serializedConcreteClassTakesPrecedenceOverRulesVersion() {
-		setUp(Rules.BB2025);
-		JsonObject json = new JsonObject();
-		serializer.addTo(json, new InjuryTypeBomb());
+	void everyInjuryTypeHasOneMostSpecificServerTypePerRulesVersion() {
+		Set<Class<InjuryTypeServer>> serverTypes = new Scanner<>(InjuryTypeServer.class).getSubclasses();
 
-		assertSame(InjuryTypeBomb.class, serializer.getFrom(source, json).getClass());
+		for (Rules rules : new Rules[]{Rules.BB2016, Rules.BB2020, Rules.BB2025}) {
+			setUp(rules);
+			InjuryTypeServerFactory factory = source.getFactory(Factory.INJURY_TYPE_SERVER);
+			Map<Class<?>, List<Class<?>>> byInjuryType = serverTypes.stream()
+				.filter(serverType -> isValidFor(serverType, rules))
+				.collect(Collectors.groupingBy(factory::wrappedInjuryType));
+			byInjuryType.forEach((injuryType, candidates) -> {
+				int maxLevel = candidates.stream().mapToInt(this::hierarchyLevel).max().orElse(0);
+				assertEquals(1, candidates.stream().filter(candidate -> hierarchyLevel(candidate) == maxLevel).count(),
+					rules + " " + injuryType.getSimpleName() + ": " + candidates);
+			});
+		}
 	}
 
 	@Test
@@ -257,9 +285,7 @@ class InjuryTypeServerFactoryTest {
 			setUp(rules);
 			InjuryTypeServerFactory factory = source.getFactory(Factory.INJURY_TYPE_SERVER);
 			for (Class<InjuryTypeServer> serverType : serverTypes) {
-				boolean valid = Arrays.stream(serverType.getAnnotationsByType(RulesCollection.class))
-					.anyMatch(annotation -> rules.isOrExtends(annotation.value()));
-				if (valid) {
+				if (isValidFor(serverType, rules)) {
 					@SuppressWarnings("unchecked")
 					Class<? extends InjuryType> injuryTypeClass =
 						(Class<? extends InjuryType>) factory.wrappedInjuryType(serverType);
@@ -299,6 +325,17 @@ class InjuryTypeServerFactoryTest {
 		JsonObject state = new JsonObject();
 		injuryType.addStateTo(state);
 		return state;
+	}
+
+	private boolean isValidFor(Class<?> serverType, Rules rules) {
+		return Arrays.stream(serverType.getAnnotationsByType(RulesCollection.class))
+			.anyMatch(annotation -> rules.isOrExtends(annotation.value()));
+	}
+
+	private int hierarchyLevel(Class<?> serverType) {
+		return Arrays.stream(serverType.getAnnotationsByType(RulesCollection.class))
+			.mapToInt(annotation -> annotation.value().getHierarchyLevel())
+			.max().orElse(0);
 	}
 
 	private String divingTacklerId(JsonObject state) {

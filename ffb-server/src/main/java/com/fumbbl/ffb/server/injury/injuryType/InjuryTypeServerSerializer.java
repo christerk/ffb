@@ -8,10 +8,11 @@ import com.fumbbl.ffb.server.factory.InjuryTypeServerFactory;
 import com.eclipsesource.json.JsonObject;
 
 /**
- * Writes and restores server injury types including their concrete class and constructor state.
+ * Writes and restores server injury types including their constructor state.
  * <p>
- * The injury type name is still written under its legacy key, so json written before the state was added can be
- * restored by name.
+ * Only the name of the wrapped injury type is written to identify the server injury type, together with the rules
+ * version of the game it determines the server injury type class. No class names are stored, so server injury types
+ * can be renamed or moved without breaking stored games.
  */
 public class InjuryTypeServerSerializer {
 
@@ -20,19 +21,19 @@ public class InjuryTypeServerSerializer {
 		if (injuryType != null) {
 			JsonObject state = new JsonObject();
 			injuryType.addStateTo(state);
-			IServerJsonOption.INJURY_TYPE_SERVER_STATE.addTo(jsonObject, state);
+			if (!state.isEmpty()) {
+				IServerJsonOption.INJURY_TYPE_SERVER_STATE.addTo(jsonObject, state);
+			}
 		}
 	}
 
 	public InjuryTypeServer<?> getFrom(IFactorySource source, JsonObject jsonObject) {
-		if (IServerJsonOption.INJURY_TYPE_SERVER_STATE.isDefinedIn(jsonObject)) {
+		InjuryTypeServer<?> injuryType = (InjuryTypeServer<?>) IServerJsonOption.INJURY_TYPE_SERVER.getFrom(source, jsonObject);
+		if (injuryType != null && IServerJsonOption.INJURY_TYPE_SERVER_STATE.isDefinedIn(jsonObject)) {
 			InjuryTypeServerFactory factory = source.forContext(Factory.INJURY_TYPE_SERVER.context)
 				.getFactory(Factory.INJURY_TYPE_SERVER);
-			InjuryTypeServer<?> injuryType = factory.forState(IServerJsonOption.INJURY_TYPE_SERVER_STATE.getFrom(source, jsonObject));
-			if (injuryType != null) {
-				return injuryType;
-			}
+			factory.initState(injuryType, IServerJsonOption.INJURY_TYPE_SERVER_STATE.getFrom(source, jsonObject));
 		}
-		return (InjuryTypeServer<?>) IServerJsonOption.INJURY_TYPE_SERVER.getFrom(source, jsonObject);
+		return injuryType;
 	}
 }

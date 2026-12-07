@@ -64,6 +64,21 @@ public class Scanner<T extends IKeyedItem> {
 	}
 
 	/**
+	 * Return class objects of all classes extending T valid for the rules version in options. Of classes sharing the
+	 * same key only the one annotated with the most specific rules version is returned. Unlike
+	 * {@link #getSubclassInstances(GameOptions)} the classes need no default constructor.
+	 *
+	 * @param keyExtractor determines the key of a class, must not return null
+	 */
+	public Collection<Class<T>> getSubclasses(GameOptions options, Function<Class<T>, ?> keyExtractor) {
+		return filterClassesForRulesVersion(options, rawScanner.getSubclasses()).stream()
+			.collect(Collectors.groupingBy(keyExtractor)).values().stream()
+			.map(classGroup -> classGroup.stream().max(Comparator.comparing(this::getHierarchyLevel))
+				.orElseThrow(() -> new FantasyFootballException("No classes found in group.")))
+			.collect(Collectors.toList());
+	}
+
+	/**
 	 * Return all values of all enums implementing interface T valid for the rules version in options.
 	 */
 	public Set<T> getEnumValues(GameOptions options) {
@@ -170,16 +185,16 @@ public class Scanner<T extends IKeyedItem> {
 
 	private Set<T> getInstancesForMostRecentRules(Set<Class<T>> unfiltered, Function<Class<T>, T> instanceGenerator) {
 		return unfiltered.stream().map(instanceGenerator).collect(Collectors.groupingBy(IKeyedItem::getKey)).values()
-			.stream().map(classGroup -> classGroup.stream().max(Comparator.comparing(this::getHierarchyLevel))
+			.stream().map(classGroup -> classGroup.stream().max(Comparator.comparing(instance -> getHierarchyLevel(instance.getClass())))
 				.orElseThrow(() -> new FantasyFootballException("No classes found in group."))).collect(Collectors.toSet());
 	}
 
-	private int getHierarchyLevel(T instance) {
-		RulesCollection singleRule = instance.getClass().getAnnotation(RulesCollection.class);
+	private int getHierarchyLevel(Class<?> cls) {
+		RulesCollection singleRule = cls.getAnnotation(RulesCollection.class);
 		if (singleRule != null) {
 			return singleRule.value().getHierarchyLevel();
 		}
-		RulesCollections rules = instance.getClass().getAnnotation(RulesCollections.class);
+		RulesCollections rules = cls.getAnnotation(RulesCollections.class);
 		return Arrays.stream(rules.value()).map(rule -> rule.value().getHierarchyLevel())
 			.max(Comparator.comparingInt(value -> value)).orElse(0);
 	}

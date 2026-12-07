@@ -143,7 +143,6 @@ public interface IServerJsonOption extends IJsonOption {
     JsonArrayOption INJURY_RESULTS_GETTING_EVEN = new JsonArrayOption("injuryResultsGettingEven");
     JsonArrayOption INJURY_RESULTS_REGENERATION_FAILED = new JsonArrayOption("injuryResultsRegenerationFailed");
     JsonObjectOption INJURY_RESULT_DEFENDER = new JsonObjectOption("injuryResultDefender");
-    JsonStringOption INJURY_TYPE_SERVER_CLASS = new JsonStringOption("injuryTypeServerClass");
     JsonObjectOption INJURY_TYPE_SERVER_STATE = new JsonObjectOption("injuryTypeServerState");
     JsonBooleanOption INTERCEPTION_SUCCESSFUL = new JsonBooleanOption("interceptionSuccessfull");
     JsonBooleanOption INTERCEPTOR_CHOSEN = new JsonBooleanOption("interceptorChosen");
