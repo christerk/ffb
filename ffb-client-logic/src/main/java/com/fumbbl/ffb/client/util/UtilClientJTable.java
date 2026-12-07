@@ -6,6 +6,7 @@ import javax.swing.table.DefaultTableColumnModel;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
 import java.awt.Component;
+import java.awt.Dimension;
 
 /**
  * 
@@ -41,11 +42,25 @@ public class UtilClientJTable {
 		// add the margin left and right
 		width += 2 * pMargin;
 
+		col.setMinWidth(0);
+		col.setMaxWidth(Integer.MAX_VALUE);
+
 		// set the width and lock it
 		col.setPreferredWidth(width);
 		col.setMinWidth(width);
 		col.setMaxWidth(width);
 
+	}
+
+	public static void updateTableSize(JTable table, int visibleRows) {
+		table.setRowHeight(table.getFontMetrics(table.getFont()).getHeight() + table.getRowMargin());
+
+		for (int column = 0; column < table.getColumnCount(); column++) {
+			packTableColumn(table, column, 5);
+		}
+
+		int height = (visibleRows + 1) * table.getRowHeight();
+		table.setPreferredScrollableViewportSize(new Dimension(table.getPreferredSize().width, height));
 	}
 
 }

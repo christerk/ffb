@@ -6,12 +6,13 @@ import com.fumbbl.ffb.client.PlayerIconFactory;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JCheckBox;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.Scalable;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.util.ArrayTool;
 
 import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.ListCellRenderer;
@@ -19,18 +20,18 @@ import javax.swing.ListSelectionModel;
 import java.awt.Component;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-public class PlayerCheckList extends JList<PlayerCheckListItem> {
+public class PlayerCheckList extends com.fumbbl.ffb.client.ui.swing.JList<PlayerCheckListItem> {
 
 	// Handles rendering cells in the list using a checkbox
 	private final Consumer<Integer> callback;
 
 	public PlayerCheckList(FantasyFootballClient client, String[] playerIds, String[] descriptions, int minSelects,
 	                       int maxSelects, boolean preSelected, JButton selectButton, Consumer<Integer> callback) {
+		super(client.getUserInterface().getPitchDimensionProvider());
 
 		if (!ArrayTool.isProvided(playerIds)) {
 			throw new IllegalArgumentException("Argument players must not be empty or null.");
@@ -45,7 +46,7 @@ public class PlayerCheckList extends JList<PlayerCheckListItem> {
 		for (int i = 0; i < playerIds.length; i++) {
 			Player<?> player = game.getPlayerById(playerIds[i]);
 			if (player != null) {
-				BufferedImage playerIcon = playerIconFactory.getIcon(client, player, true, dimensionProvider);
+				ScalableIcon playerIcon = playerIconFactory.getScalableIcon(client, player, true, dimensionProvider);
 				StringBuilder text = new StringBuilder();
 				text.append(player.getName());
 				if (ArrayTool.isProvided(descriptions)) {
@@ -55,7 +56,7 @@ public class PlayerCheckList extends JList<PlayerCheckListItem> {
 					}
 					text.append(" ").append(descriptions[descriptionIndex]);
 				}
-				PlayerCheckListItem checkListItem = new PlayerCheckListItem(player, new ImageIcon(playerIcon), text.toString());
+				PlayerCheckListItem checkListItem = new PlayerCheckListItem(player, playerIcon, text.toString());
 				checkListItem.setSelected((playerIds.length == 1) || preSelected);
 				checkListItems.add(checkListItem);
 			}
@@ -71,7 +72,7 @@ public class PlayerCheckList extends JList<PlayerCheckListItem> {
 		callback.accept(findNrOfSelectedItems());
 	}
 
-	private static class PlayerCheckListRenderer extends JPanel implements ListCellRenderer<PlayerCheckListItem> {
+	private static class PlayerCheckListRenderer extends JPanel implements ListCellRenderer<PlayerCheckListItem>, Scalable {
 
 		private final JCheckBox fCheckBox;
 		private final JLabel fLabel;
@@ -83,6 +84,13 @@ public class PlayerCheckList extends JList<PlayerCheckListItem> {
 			add(fCheckBox);
 			fLabel = new JLabel(dimensionProvider);
 			add(fLabel);
+		}
+
+		@Override
+		public void updateScale() {
+			fCheckBox.updateScale();
+			fLabel.updateScale();
+			invalidate();
 		}
 
 		public Component getListCellRendererComponent(JList<? extends PlayerCheckListItem> pList,
@@ -187,6 +195,15 @@ public class PlayerCheckList extends JList<PlayerCheckListItem> {
 			}
 		}
 		return nrOfSelectedItems;
+	}
+
+	@Override
+	public void updateScale() {
+		for (int i = 0; i < getModel().getSize(); i++) {
+			getModel().getElementAt(i).updateScale();
+		}
+
+		super.updateScale();
 	}
 
 }

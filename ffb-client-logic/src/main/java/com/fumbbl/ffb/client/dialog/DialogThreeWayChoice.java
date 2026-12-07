@@ -4,6 +4,7 @@ import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.dialog.DialogId;
 import com.fumbbl.ffb.util.StringTool;
 
@@ -13,7 +14,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
-import java.awt.image.BufferedImage;
 
 /**
  * @author Kalimar
@@ -87,7 +87,7 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 				messagePanel.setLayout(new BoxLayout(messagePanel, BoxLayout.X_AXIS));
 				JLabel messageLabel = new JLabel(dimensionProvider(), pMessages[i]);
 				if (i == 0) {
-					messageLabel.setFont(new Font(messageLabel.getFont().getName(), Font.BOLD, messageLabel.getFont().getSize()));
+					messageLabel.setReferenceFont(messageLabel.getReferenceFont().deriveFont(Font.BOLD));
 				}
 				messagePanel.add(messageLabel);
 				messagePanel.add(Box.createHorizontalGlue());
@@ -98,8 +98,9 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 		JPanel infoPanel = new JPanel();
 		infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.X_AXIS));
 		if (StringTool.isProvided(pIconProperty)) {
-			BufferedImage icon = getClient().getUserInterface().getIconCache().getIconByProperty(pIconProperty, dimensionProvider());
-			infoPanel.add(new JLabel(dimensionProvider(), new ImageIcon(icon)));
+			ScalableIcon icon = getClient().getUserInterface().getIconCache()
+				.getScalableIconByProperty(pIconProperty, dimensionProvider());
+			infoPanel.add(new JLabel(dimensionProvider(), icon));
 			infoPanel.add(Box.createHorizontalStrut(5));
 		}
 		infoPanel.add(textPanel);
@@ -122,7 +123,7 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 		addMenuPanel(getContentPane(), menuProperty, defaultValueKey);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

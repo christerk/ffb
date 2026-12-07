@@ -2,6 +2,7 @@ package com.fumbbl.ffb.client;
 
 import com.fumbbl.ffb.*;
 import com.fumbbl.ffb.client.ui.GraphicsEnhancer;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.marking.PlayerMarker;
 import com.fumbbl.ffb.marking.TransientPlayerMarker;
 import com.fumbbl.ffb.model.*;
@@ -253,6 +254,13 @@ public class PlayerIconFactory {
 
 	}
 
+	public ScalableIcon getScalableBasicIcon(FantasyFootballClient client, Player<?> player,
+			boolean homePlayer, boolean moving, boolean withBall, boolean withBomb,
+			DimensionProvider dimensionProvider) {
+		return new ScalableIcon(() -> getBasicIcon(
+				client, player, homePlayer, moving, withBall, withBomb, dimensionProvider));
+	}
+
 	public BufferedImage getIcon(FantasyFootballClient pClient, Player<?> pPlayer, DimensionProvider dimensionProvider) {
 		return getIcon(pClient, pPlayer, false, dimensionProvider);
 	}
@@ -446,6 +454,11 @@ public class PlayerIconFactory {
 				}
 			}
 		}
+	}
+
+	public ScalableIcon getScalableIcon(FantasyFootballClient client, Player<?> player,
+			boolean ignorePlayerState, DimensionProvider dimensionProvider) {
+		return new ScalableIcon(() -> getIcon(client, player, ignorePlayerState, dimensionProvider));
 	}
 
 	public static String getPortraitUrl(Player<?> pPlayer) {

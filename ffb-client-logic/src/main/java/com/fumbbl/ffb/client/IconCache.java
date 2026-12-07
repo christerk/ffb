@@ -9,6 +9,7 @@ import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.Weather;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.factory.WeatherFactory;
 import com.fumbbl.ffb.json.JsonStringMapOption;
 import com.fumbbl.ffb.model.BlockKind;
@@ -281,6 +282,13 @@ public class IconCache {
 		} else {
 			return null;
 		}
+	}
+
+	public ScalableIcon getScalableIconByProperty(String iconProperty, DimensionProvider dimensionProvider) {
+		if (getIconByProperty(iconProperty, dimensionProvider) == null) {
+			return null;
+		}
+		return new ScalableIcon(() -> getIconByProperty(iconProperty, dimensionProvider));
 	}
 
 	public BufferedImage getIconByUrl(String pUrl, DimensionProvider dimensionProvider) {
@@ -659,23 +667,30 @@ public class IconCache {
 	}
 
 	public BufferedImage getDiceIcon(int pRoll, DimensionProvider dimensionProvider) {
-		switch (pRoll) {
+		return getIconByProperty(getDiceIconProperty(pRoll), dimensionProvider);
+	}
+
+	public ScalableIcon getScalableDiceIcon(int roll, DimensionProvider dimensionProvider) {
+		return getScalableIconByProperty(getDiceIconProperty(roll), dimensionProvider);
+	}
+
+	private String getDiceIconProperty(int roll) {
+		switch (roll) {
 			case 1:
-				return getIconByProperty(IIconProperty.DICE_BLOCK_1, dimensionProvider);
+				return IIconProperty.DICE_BLOCK_1;
 			case 2:
-				return getIconByProperty(IIconProperty.DICE_BLOCK_2, dimensionProvider);
+				return IIconProperty.DICE_BLOCK_2;
 			case 3:
-				return getIconByProperty(IIconProperty.DICE_BLOCK_3, dimensionProvider);
+				return IIconProperty.DICE_BLOCK_3;
 			case 4:
-				return getIconByProperty(IIconProperty.DICE_BLOCK_4, dimensionProvider);
+				return IIconProperty.DICE_BLOCK_4;
 			case 5:
-				return getIconByProperty(IIconProperty.DICE_BLOCK_5, dimensionProvider);
+				return IIconProperty.DICE_BLOCK_5;
 			case 6:
-				return getIconByProperty(IIconProperty.DICE_BLOCK_6, dimensionProvider);
+				return IIconProperty.DICE_BLOCK_6;
 			default:
-				break;
+				return null;
 		}
-		return null;
 	}
 
 	public ImageIcon getEmojiIcon(String path, Component component, DimensionProvider dimensionProvider) {

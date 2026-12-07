@@ -2,6 +2,7 @@ package com.fumbbl.ffb.client;
 
 import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.CommonProperty;
+import com.fumbbl.ffb.client.dialog.Dialog;
 import com.fumbbl.ffb.client.dialog.DialogHandler;
 import com.fumbbl.ffb.client.dialog.DialogInformation;
 import com.fumbbl.ffb.client.dialog.DialogLeaveGame;
@@ -13,8 +14,6 @@ import com.fumbbl.ffb.client.layout.ClientLayoutPanel;
 import com.fumbbl.ffb.client.layout.ClientLayoutResult;
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
 import com.fumbbl.ffb.client.sound.SoundEngine;
-import com.fumbbl.ffb.client.state.ClientState;
-import com.fumbbl.ffb.client.state.logic.LogicModule;
 import com.fumbbl.ffb.client.ui.ChatComponent;
 import com.fumbbl.ffb.client.ui.menu.GameMenuBar;
 import com.fumbbl.ffb.client.ui.LogComponent;
@@ -45,6 +44,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	private final FantasyFootballClient fClient;
 	private IDialog currentDialog;
+	private int backgroundInteractionBlockCount;
 	private final FieldComponent fFieldComponent;
 	private final StatusReport fStatusReport;
 	private final SideBarComponent fSideBarHome;
@@ -80,9 +80,14 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final WindowSizing windowSizing = new WindowSizing();
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
 	private ClientLayout appliedLayout;
+	private ClientLayoutResult layoutResult;
 
 
-	public UserInterface(FantasyFootballClient pClient) {
+	/**
+	 * @param iconCache   an already initialized icon cache
+	 * @param soundEngine an already initialized sound engine
+	 */
+	public UserInterface(FantasyFootballClient pClient, IconCache iconCache, SoundEngine soundEngine) {
 
 		markerService = new MarkerService();
 
@@ -98,12 +103,10 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		coordinateConverter = new CoordinateConverter(pitchViewport);
 		sketchManager = new ClientSketchManager(pClient.getParameters().getCoach(), pitchDimensionProvider, pitchViewport);
 		dugoutDimensionProvider = new DugoutDimensionProvider(layoutSettings);
-		fIconCache = new IconCache(getClient());
-		fIconCache.init();
+		fIconCache = iconCache;
 		fontCache = new FontCache();
-		fSoundEngine = new SoundEngine(getClient());
+		fSoundEngine = soundEngine;
 		UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
-		fSoundEngine.init();
 		fDialogManager = new DialogManager(getClient());
 		styleProvider = new StyleProvider();
 		clickStrategyRegistry = new ClickStrategyRegistry();
@@ -186,16 +189,10 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		applyClientLayout(true);
 
 		init(null);
-		ClientState<? extends LogicModule, ? extends FantasyFootballClient> state = fClient.getClientState();
-		if (state != null) {
-			state.reinitializeLocalState();
-		}
 		boolean activeReplay = getClient().getMode() != ClientMode.REPLAY
 			|| getClient().getReplayer() != null && getClient().getReplayer().hasControl();
 		getChat().getReplayControl().setActive(activeReplay);
 		getChat().getReplayControl().refresh();
-		fDialogManager.setShownDialogParameter(null);
-		fDialogManager.updateDialog();
 	}
 
 	private void configureViewports(ClientLayoutResult layoutResult) {
@@ -218,7 +215,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	private void applyClientLayout(boolean rebuildComponents) {
 		double previousGuiScale = uiDimensionProvider.effectiveScale();
-		ClientLayoutResult layoutResult = LayoutAreas.forSettings(layoutSettings).calculate(availableClientContentSize());
+		layoutResult = LayoutAreas.forSettings(layoutSettings).calculate(availableClientContentSize());
 		configureViewports(layoutResult);
 		if (rebuildComponents || previousGuiScale != uiDimensionProvider.effectiveScale()) {
 			UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
@@ -247,6 +244,12 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			fFieldComponent.refreshField();
 			fDesktop.revalidate();
 			fDesktop.repaint();
+		}
+
+		for (JInternalFrame frame : fDesktop.getAllFrames()) {
+			if (frame instanceof Dialog && frame.isVisible()) {
+				((Dialog) frame).updateScale();
+			}
 		}
 	}
 
@@ -326,6 +329,13 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		getGameMenuBar().init();
 		if (fClient.getClientState() != null) {
 			getGameMenuBar().changeState(fClient.getClientState().getId());
+		}
+		refreshBackgroundInteraction();
+	}
+
+	private void refreshBackgroundInteraction() {
+		if (currentDialog instanceof Dialog) {
+			((Dialog) currentDialog).refreshBackgroundInteraction();
 		}
 	}
 
@@ -453,6 +463,20 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		return fDialogManager;
 	}
 
+	public synchronized void beginBackgroundInteractionBlock() {
+		backgroundInteractionBlockCount++;
+	}
+
+	public synchronized void endBackgroundInteractionBlock() {
+		if (backgroundInteractionBlockCount > 0) {
+			backgroundInteractionBlockCount--;
+		}
+	}
+
+	public synchronized boolean isBackgroundInteractionBlocked() {
+		return backgroundInteractionBlockCount > 0;
+	}
+
 	public MarkerService getMarkerService() {
 		return markerService;
 	}
@@ -463,6 +487,10 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	public PitchViewport getPitchViewport() {
 		return pitchViewport;
+	}
+
+	public Rectangle getLayoutBounds() {
+		return layoutResult.layoutBounds();
 	}
 
 	public SetupDragHitTester getSetupDragHitTester() {
@@ -508,6 +536,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		getScoreBar().init();
 		getFieldComponent().init();
 		getGameMenuBar().init();
+		refreshBackgroundInteraction();
 
 		Game game = getClient().getGame();
 		GameTitle gameTitle = new GameTitle();
@@ -610,7 +639,9 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	public void dialogClosed(IDialog pDialog) {
 		pDialog.hideDialog();
-		currentDialog = null;
+		if (currentDialog == pDialog) {
+			currentDialog = null;
+		}
 		switch (pDialog.getId()) {
 			case SCALING_FACTOR:
 				refreshScaledMenus();

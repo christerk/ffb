@@ -10,7 +10,6 @@ import com.fumbbl.ffb.model.Player;
 
 import javax.swing.AbstractButton;
 import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import java.awt.Insets;
@@ -55,7 +54,7 @@ public abstract class AbstractDialogMultiBlockProperties extends AbstractDialogB
 	protected Map<String, JButton> anyDiceButtons = new HashMap<>();
 	protected Map<String, List<JCheckBox>> anyDiceCheckBoxes = new HashMap<>();
 
-	protected DialogExtensionMascot mascotExtension = new DialogExtensionMascot();
+	protected DialogExtensionReRolls rerollExtension = new DialogExtensionReRolls();
 
 	public AbstractDialogMultiBlockProperties(FantasyFootballClient pClient, String pTitle, boolean pCloseable) {
 		super(pClient, pTitle, pCloseable);
@@ -69,7 +68,7 @@ public abstract class AbstractDialogMultiBlockProperties extends AbstractDialogB
 		button.setBounds(0, 0, 45, 45);
 		button.setFocusPainted(false);
 		button.setMargin(new Insets(5, 5, 5, 5));
-		button.setIcon(new ImageIcon(iconCache.getDiceIcon(blockRoll, dimensionProvider())));
+		button.setIcon(iconCache.getScalableDiceIcon(blockRoll, dimensionProvider()));
 		return button;
 	}
 

@@ -143,7 +143,7 @@ public class DialogReRollBlockForTargets extends AbstractDialogMultiBlock {
 		getContentPane().add(mainPanel);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

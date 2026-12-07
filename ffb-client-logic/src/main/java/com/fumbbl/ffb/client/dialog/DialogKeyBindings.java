@@ -11,24 +11,26 @@ import java.awt.*;
 
 public class DialogKeyBindings extends Dialog {
 
-	private final String fontBoldOpen;
+	private String fontBoldOpen;
 	private final String _FONT_BOLD_CLOSE = "</b></font>";
-	private final String fontMediumBoldOpen;
-	private final String fontOpen;
+	private String fontMediumBoldOpen;
+	private String fontOpen;
 	private final String _FONT_CLOSE = "</font>";
+	private final JEditorPane editorPane;
+	private final JScrollPane keyBindingsPane;
+	private double renderedScale;
 
 	public DialogKeyBindings(FantasyFootballClient pClient) {
 
 		super(pClient, "Key Bindings", true);
 
-		DimensionProvider dimensionProvider = pClient.getUserInterface().getUiDimensionProvider();
-		fontBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\"><b>";
-		fontMediumBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(11) + "px\"><b>";
-		fontOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\">";
+		editorPane = new JEditorPane();
+		editorPane.setEditable(false);
+		editorPane.setContentType("text/html");
 
-		JScrollPane keyBindingsPane = new JScrollPane(createKeyBindingsEditorPane());
-		keyBindingsPane.setPreferredSize(new Dimension(keyBindingsPane.getPreferredSize().width + dimensionProvider.scale(20),
-			dimensionProvider.scale(500)));
+		renderContent();
+
+		keyBindingsPane = new JScrollPane(editorPane);
 
 		JPanel infoPanel = new JPanel();
 		infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.X_AXIS));
@@ -39,7 +41,7 @@ public class DialogKeyBindings extends Dialog {
 
 		pack();
 
-		setLocationToCenter();
+		positionDialog();
 
 	}
 
@@ -53,11 +55,12 @@ public class DialogKeyBindings extends Dialog {
 		}
 	}
 
-	private JEditorPane createKeyBindingsEditorPane() {
+	private void renderContent() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
 
-		JEditorPane keyBindingsPane = new JEditorPane();
-		keyBindingsPane.setEditable(false);
-		keyBindingsPane.setContentType("text/html");
+		fontBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\"><b>";
+		fontMediumBoldOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(11) + "px\"><b>";
+		fontOpen = "<font face=\"Sans Serif\" style=\"font-size:" + dimensionProvider.scale(9) + "px\">";
 
 		StringBuilder html = new StringBuilder();
 		html.append("<html>\n");
@@ -148,10 +151,10 @@ public class DialogKeyBindings extends Dialog {
 		html.append("</body>\n");
 		html.append("</html>");
 
-		keyBindingsPane.setText(html.toString());
-		keyBindingsPane.setCaretPosition(0);
+		editorPane.setText(html.toString());
+		editorPane.setCaretPosition(0);
 
-		return keyBindingsPane;
+		renderedScale = dimensionProvider.effectiveScale();
 
 	}
 
@@ -184,13 +187,33 @@ public class DialogKeyBindings extends Dialog {
 		html.append("</tr>\n");
 	}
 
-	protected void setLocationToCenter() {
-		Dimension dialogSize = getSize();
-		Dimension frameSize = getClient().getUserInterface().getSize();
-		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();
-		// Dimension menuBarSize = getClient().getGameMenuBar().getSize();
-		setLocation((frameSize.width - dialogSize.width) / 2,
-			((frameSize.height - dialogSize.height) / 2) - menuBarSize.height);
+	@Override
+	protected boolean centerOnLayout() {
+		return true;
+	}
+
+	@Override
+	public void pack() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+
+		keyBindingsPane.setPreferredSize(null);
+
+		keyBindingsPane.setPreferredSize(new Dimension(
+				keyBindingsPane.getPreferredSize().width + dimensionProvider.scale(20),
+				dimensionProvider.scale(500)));
+
+		super.pack();
+	}
+
+	@Override
+	public void updateScale() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+
+		if (renderedScale != dimensionProvider.effectiveScale()) {
+			renderContent();
+		}
+
+		super.updateScale();
 	}
 
 }

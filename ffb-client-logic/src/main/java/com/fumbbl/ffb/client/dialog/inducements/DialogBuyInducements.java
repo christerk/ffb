@@ -25,13 +25,13 @@ public class DialogBuyInducements extends AbstractBuyInducementsDialog {
 		fGoldPanel.setLayout(new BoxLayout(fGoldPanel, BoxLayout.X_AXIS));
 
 		JLabel goldLabel = new JLabel(dimensionProvider(), "Available Gold:");
-		goldLabel.setFont(fontCache().font(Font.BOLD, 12, dimensionProvider()));
+		goldLabel.setReferenceFont(fontCache().referenceFont(Font.BOLD, 12));
 
 		fGoldPanel.add(goldLabel);
 		fGoldPanel.add(Box.createHorizontalStrut(10));
 
 		fGoldLabelAmount = new JLabel(dimensionProvider(), StringTool.formatThousands(getAvailableGold()));
-		fGoldLabelAmount.setFont(fontCache().font(Font.BOLD, 12, dimensionProvider()));
+		fGoldLabelAmount.setReferenceFont(fontCache().referenceFont(Font.BOLD, 12));
 
 		fGoldPanel.add(fGoldLabelAmount);
 		fGoldPanel.add(Box.createHorizontalGlue());
@@ -45,9 +45,12 @@ public class DialogBuyInducements extends AbstractBuyInducementsDialog {
 		getContentPane().add(buttonPanel());
 
 		pack();
-		setLocationToCenter();
-		Point p = getLocation();
-		setLocation(p.x, 10);
+		positionDialog();
+	}
+
+	@Override
+	protected boolean alignToTop() {
+		return true;
 	}
 
 	public DialogId getId() {

@@ -78,7 +78,7 @@ public class DialogPenaltyShootout extends Dialog implements ActionListener {
 		populate();
 		timer.start();
 		pack();
-		setLocationToCenter();
+		positionDialog();
 	}
 
 	private void populate() {
@@ -111,7 +111,7 @@ public class DialogPenaltyShootout extends Dialog implements ActionListener {
 		labels.forEach(this::addDecorated);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 		if (getClient().getMode() == ClientMode.PLAYER) {
 			handler.playSound(parameter.getHomeWon().get(currentLimit - 1) ? parameter.getWinningSound() : parameter.getLosingSound());
 		}
@@ -127,8 +127,7 @@ public class DialogPenaltyShootout extends Dialog implements ActionListener {
 		label.setHorizontalAlignment(SwingConstants.CENTER);
 		label.setOpaque(true);
 		if (StringTool.isProvided(label.getText())) {
-			Font font = label.getFont();
-			label.setFont(new Font(font.getFamily(), Font.BOLD, font.getSize()));
+			label.setReferenceFont(label.getReferenceFont().deriveFont(Font.BOLD));
 		}
 		rollPanel.add(label);
 	}
@@ -165,7 +164,8 @@ public class DialogPenaltyShootout extends Dialog implements ActionListener {
 
 
 	private Icon icon(int roll) {
-		return new ImageIcon(getClient().getUserInterface().getIconCache().getIconByProperty(iconProperty(roll), dimensionProvider()));
+		return getClient().getUserInterface().getIconCache()
+				.getScalableIconByProperty(iconProperty(roll), dimensionProvider());
 	}
 
 	private String iconProperty(int roll) {

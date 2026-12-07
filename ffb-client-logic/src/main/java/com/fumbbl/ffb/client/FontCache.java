@@ -9,15 +9,19 @@ public class FontCache {
 
 	private final Map<Key, Font> fonts = new HashMap<>();
 
-
 	public Font font(int style, int size, DimensionProvider dimensionProvider) {
-		// Kept render context explicit so UI, pitch, and dugout fonts stay separated, cacheKey adds the current scale.
+		// Kept render context explicit so UI, pitch, and dugout fonts stay separated,
+		// cacheKey adds the current scale.
 		Key key = new Key(style, size, dimensionProvider.getRenderContext(), dimensionProvider.cacheKey());
 		if (!fonts.containsKey(key)) {
-			//noinspection MagicConstant
+			// noinspection MagicConstant
 			fonts.put(key, new Font(key.getFace().getName(), key.getStyle(), dimensionProvider.scale(key.getSize())));
 		}
 		return fonts.get(key);
+	}
+
+	public Font referenceFont(int style, int size) {
+		return new Font(FontFace.SANS_SERIF.getName(), style, size);
 	}
 
 	public void clear() {
@@ -67,12 +71,14 @@ public class FontCache {
 
 		@Override
 		public boolean equals(Object o) {
-			if (this == o) return true;
-			if (o == null || getClass() != o.getClass()) return false;
+			if (this == o)
+				return true;
+			if (o == null || getClass() != o.getClass())
+				return false;
 			Key key = (Key) o;
 			return style == key.style && size == key.size && face == key.face
-				&& renderContext == key.renderContext
-				&& Objects.equals(dimensionProviderCacheKey, key.dimensionProviderCacheKey);
+					&& renderContext == key.renderContext
+					&& Objects.equals(dimensionProviderCacheKey, key.dimensionProviderCacheKey);
 		}
 
 		@Override

@@ -71,7 +71,7 @@ public class DialogProgressBar extends Dialog implements ActionListener {
 		getContentPane().add(buttonPanel);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

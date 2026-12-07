@@ -28,6 +28,7 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 	private boolean skipped;
 	private final int fMinSelects;
 	private final int maxSelects;
+	private final FieldCoordinate playerCoordinate;
 
 	public DialogPlayerChoice(FantasyFootballClient client, String header, String[] playerIds, String[] descriptions,
 	                          int minSelects, int maxSelects, FieldCoordinate playerCoordinate, boolean preSelected) {
@@ -35,6 +36,7 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 		super(client, "Player Choice", false);
 		fMinSelects = minSelects;
 		this.maxSelects = maxSelects;
+		this.playerCoordinate = playerCoordinate;
 
 		fButtonSelect = new JButton(dimensionProvider(), "Select");
 		fButtonSelect.setToolTipText("Select the checked player(s)");
@@ -51,7 +53,6 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 		fList = new PlayerCheckList(client, playerIds, descriptions, minSelects, maxSelects, preSelected, fButtonSelect,
 			this::updateCount);
 		fList.setBackground(Color.LIGHT_GRAY);
-		fList.setVisibleRowCount(fList.getModel().getSize());
 		fList.addMouseMotionListener(new MouseMotionAdapter() {
 			public void mouseMoved(MouseEvent pMouseEvent) {
 				int index = fList.locationToIndex(pMouseEvent.getPoint());
@@ -74,7 +75,7 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 		JPanel headerPanel = new JPanel();
 		headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.X_AXIS));
 		JLabel headerLabel = new JLabel(dimensionProvider(), header);
-		headerLabel.setFont(new Font(headerLabel.getFont().getName(), Font.BOLD, headerLabel.getFont().getSize()));
+		headerLabel.setReferenceFont(headerLabel.getReferenceFont().deriveFont(Font.BOLD));
 		headerPanel.add(headerLabel);
 		headerPanel.add(Box.createHorizontalGlue());
 		headerPanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
@@ -109,8 +110,24 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 		getContentPane().add(centerPane, BorderLayout.CENTER);
 
 		pack();
-		shrinkListToClientHeight();
+		positionDialog();
 
+		addMouseListener(this);
+
+		fList.setSelectedIndex(0);
+
+	}
+
+	@Override
+	public void pack() {
+		fList.setVisibleRowCount(fList.getModel().getSize());
+		invalidateListHierarchy();
+		super.pack();
+		shrinkListToClientHeight();
+	}
+
+	@Override
+	protected void positionDialog() {
 		if (playerCoordinate != null && !playerCoordinate.isBoxCoordinate()) {
 			int offsetX = 1, offsetY = 1;
 
@@ -120,19 +137,13 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 
 			PitchViewport pitchViewport = getClient().getUserInterface().getPitchViewport();
 			Point onPitch = pitchViewport.worldToScreen(playerCoordinate.getX() + offsetX, playerCoordinate.getY() + offsetY, false);
-			int desktopHeight = getClient().getUserInterface().getDesktop().getHeight();
-			if (desktopHeight <= 0) {
-				desktopHeight = getClient().getUserInterface().getSize().height;
-			}
-			setLocation(onPitch.x, Math.max(0, Math.min(onPitch.y, desktopHeight - getSize().height)));
+			Rectangle layoutBounds = getClient().getUserInterface().getLayoutBounds();
+
+			setLocation(onPitch.x,
+					Math.max(layoutBounds.y, Math.min(onPitch.y, layoutBounds.y + layoutBounds.height - getHeight())));
 		} else {
-			setLocationToCenter();
+			super.positionDialog();
 		}
-
-		addMouseListener(this);
-
-		fList.setSelectedIndex(0);
-
 	}
 
 	private void shrinkListToClientHeight() {
@@ -146,7 +157,7 @@ public class DialogPlayerChoice extends Dialog implements ActionListener {
 			int rowsToRemove = Math.max(1, (int) Math.ceil((double) overflow / cellBounds.height));
 			fList.setVisibleRowCount(Math.max(1, fList.getVisibleRowCount() - rowsToRemove));
 			invalidateListHierarchy();
-			pack();
+			super.pack();
 			overflow = getPreferredSize().height - maxHeight;
 		}
 	}

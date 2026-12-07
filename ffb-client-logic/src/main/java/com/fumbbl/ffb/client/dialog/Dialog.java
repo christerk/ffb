@@ -9,6 +9,7 @@ import com.fumbbl.ffb.client.UserInterface;
 import com.fumbbl.ffb.client.ui.menu.GameMenuBar;
 import com.fumbbl.ffb.client.ui.swing.JComboBox;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.Scalable;
 import com.fumbbl.ffb.client.util.UiDispatcher;
 import com.fumbbl.ffb.util.StringTool;
 
@@ -28,6 +29,7 @@ import java.awt.KeyboardFocusManager;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
@@ -39,6 +41,9 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 	private final FantasyFootballClient fClient;
 	private boolean fChatInputFocus;
 	private DialogKeyGuard keyGuard;
+	private boolean blockBackgroundInteraction;
+	private boolean backgroundInteractionBlockRegistered;
+	private final Map<java.awt.Component, Boolean> backgroundEnabledStates = new IdentityHashMap<>();
 
 	private final JPanel contentPanel;
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
@@ -70,6 +75,13 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 			UserInterface userInterface = getClient().getUserInterface();
 			fChatInputFocus = userInterface.getChat().hasChatInputFocus();
 			userInterface.getDesktop().add(Dialog.this);
+			if (blockBackgroundInteraction) {
+				if (!backgroundInteractionBlockRegistered) {
+					userInterface.beginBackgroundInteractionBlock();
+					backgroundInteractionBlockRegistered = true;
+				}
+				refreshBackgroundInteraction();
+			}
 			installKeyGuard();
 			setVisible(true);
 			moveToFront();
@@ -90,7 +102,45 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 					userInterface.getChat().requestChatInputFocus();
 				}
 			}
+			restoreBackgroundInteraction();
+			if (backgroundInteractionBlockRegistered) {
+				getClient().getUserInterface().endBackgroundInteractionBlock();
+				backgroundInteractionBlockRegistered = false;
+			}
 		});
+	}
+
+	protected void setBlockBackgroundInteraction(boolean blockBackgroundInteraction) {
+		this.blockBackgroundInteraction = blockBackgroundInteraction;
+	}
+
+	public void refreshBackgroundInteraction() {
+		if (backgroundInteractionBlockRegistered) {
+			restoreBackgroundInteraction();
+			disableBackgroundInteraction(getClient().getUserInterface().getRootPane(), this);
+		}
+	}
+
+	private void disableBackgroundInteraction(Container parent, java.awt.Component dialog) {
+		for (java.awt.Component child : parent.getComponents()) {
+			if (child == dialog) {
+				continue;
+			}
+			if (child instanceof Container && ((Container) child).isAncestorOf(dialog)) {
+				disableBackgroundInteraction((Container) child, dialog);
+				continue;
+			}
+			backgroundEnabledStates.put(child, child.isEnabled());
+			child.setEnabled(false);
+			if (child instanceof Container) {
+				disableBackgroundInteraction((Container) child, dialog);
+			}
+		}
+	}
+
+	private void restoreBackgroundInteraction() {
+		backgroundEnabledStates.forEach(java.awt.Component::setEnabled);
+		backgroundEnabledStates.clear();
 	}
 
 	private void installKeyGuard() {
@@ -122,15 +172,41 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 		return fCloseListener;
 	}
 
-	protected void setLocationToCenter() {
-		Dimension dialogSize = getSize();
-		Dimension frameSize = getClient().getUserInterface().getSize();
-		Rectangle pitchBounds = getClient().getUserInterface().getPitchViewport().viewportBounds();
+	public void updateScale() {
+		updateScalableComponents(getContentPane());
+		pack();
+		positionDialog();
+	}
 
-		setLocation(
-			(frameSize.width - dialogSize.width) / 2,
-			Math.max(0, pitchBounds.y + ((pitchBounds.height - dialogSize.height) / 2))
-		);
+	private void updateScalableComponents(Container container) {
+		for (java.awt.Component component : container.getComponents()) {
+			if (component instanceof Scalable) {
+				((Scalable) component).updateScale();
+			}
+
+			if (component instanceof Container) {
+				updateScalableComponents((Container) component);
+			}
+		}
+	}
+
+	protected void positionDialog() {
+		UserInterface userInterface = getClient().getUserInterface();
+		Dimension dialogSize = getSize();
+		Rectangle layoutBounds = userInterface.getLayoutBounds();
+
+		Rectangle verticalBounds = centerOnLayout()
+				? layoutBounds
+				: userInterface.getPitchViewport().viewportBounds();
+
+		int x = layoutBounds.x + (layoutBounds.width - dialogSize.width) / 2;
+		int y = Math.max(layoutBounds.y, verticalBounds.y + (verticalBounds.height - dialogSize.height) / 2);
+
+		if (alignToTop()) {
+			y = layoutBounds.y + 10;
+		}
+
+		setLocation(x, y);
 	}
 
 	public void mouseEntered(MouseEvent pMouseEvent) {
@@ -224,6 +300,14 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 		return getClient().getUserInterface().getFontCache();
 	}
 
+	protected boolean centerOnLayout() {
+		return false;
+	}
+
+	protected boolean alignToTop() {
+		return false;
+	}
+
 	@Override
 	public void addNotify() {
 		super.addNotify();
@@ -244,14 +328,13 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 
 	@Override
 	public void pack() {
-		Dimension clientSize = getClient().getUserInterface().getSize();
-		int maxWidth = (int)(clientSize.width * 0.9);
-		int maxHeight = (int)(clientSize.height * 0.9);
+		Rectangle layoutBounds = getClient().getUserInterface().getLayoutBounds();
 
-		// First pack to get the preferred size
+		int maxWidth = (int) (layoutBounds.width * 0.9);
+		int maxHeight = (int) (layoutBounds.height * 0.9);
+
 		super.pack();
 
-		// Then constrain the size if needed
 		Dimension currentSize = getSize();
 		int width = Math.min(currentSize.width, maxWidth);
 		int height = Math.min(currentSize.height, maxHeight);

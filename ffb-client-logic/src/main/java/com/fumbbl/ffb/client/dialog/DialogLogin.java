@@ -43,6 +43,11 @@ public class DialogLogin extends Dialog {
 	private int fPasswordLength;
 	private boolean fListGames;
 	private final boolean fShowGameName;
+	private final JPanel teamHomePanel = new JPanel();
+	private final JPanel teamAwayPanel = new JPanel();
+	private final JPanel coachPanel = new JPanel();
+	private final JPanel passwordPanel = new JPanel();
+	private final JPanel gamePanel = new JPanel();
 
 	private static final String _PASSWORD_DEFAULT = "1234567890123456789012345678901234567890";
 
@@ -57,14 +62,12 @@ public class DialogLogin extends Dialog {
 		fShowGameName = pShowGameName;
 		boolean askForPassword = (fPasswordLength >= 0);
 
-		JPanel teamHomePanel = new JPanel();
 		JTextField teamHomeField = new JTextField(dimensionProvider(), StringTool.print(pTeamHomeName));
 		teamHomeField.setEditable(false);
 		teamHomePanel.setLayout(new BoxLayout(teamHomePanel, BoxLayout.X_AXIS));
 		teamHomePanel.add(teamHomeField);
 		teamHomePanel.setBorder(createTitledBorder("Team"));
 
-		JPanel teamAwayPanel = new JPanel();
 		JTextField teamAwayField = new JTextField(dimensionProvider(), StringTool.print(pTeamAwayName));
 		teamAwayField.setEditable(false);
 		teamAwayPanel.setLayout(new BoxLayout(teamAwayPanel, BoxLayout.X_AXIS));
@@ -75,7 +78,6 @@ public class DialogLogin extends Dialog {
 		fFieldCoach.setText(pClient.getParameters().getCoach());
 		fFieldCoach.setEditable(false);
 
-		JPanel coachPanel = new JPanel();
 		coachPanel.setLayout(new BoxLayout(coachPanel, BoxLayout.X_AXIS));
 		coachPanel.add(fFieldCoach);
 		coachPanel.setBorder(createTitledBorder("Coach"));
@@ -103,7 +105,6 @@ public class DialogLogin extends Dialog {
 			}
 		});
 
-		JPanel passwordPanel = new JPanel();
 		passwordPanel.setLayout(new BoxLayout(passwordPanel, BoxLayout.X_AXIS));
 		passwordPanel.add(fFieldPassword);
 		passwordPanel.setBorder(createTitledBorder("Password"));
@@ -121,7 +122,6 @@ public class DialogLogin extends Dialog {
 		});
 		fFieldGame.setEditable(ClientMode.PLAYER == getClient().getMode());
 
-		JPanel gamePanel = new JPanel();
 		gamePanel.setLayout(new BoxLayout(gamePanel, BoxLayout.X_AXIS));
 		gamePanel.add(fFieldGame);
 		gamePanel.setBorder(createTitledBorder("Game"));
@@ -171,8 +171,22 @@ public class DialogLogin extends Dialog {
 		getContentPane().add(contentPanel, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
+	}
+
+	@Override
+	public void pack() {
+		updateBorders();
+		super.pack();
+	}
+
+	private void updateBorders() {
+		teamHomePanel.setBorder(createTitledBorder("Team"));
+		teamAwayPanel.setBorder(createTitledBorder("Opponent"));
+		coachPanel.setBorder(createTitledBorder("Coach"));
+		passwordPanel.setBorder(createTitledBorder("Password"));
+		gamePanel.setBorder(createTitledBorder("Game"));
 	}
 
 	private void showDialogIntern(IDialogCloseListener pCloseListener) {

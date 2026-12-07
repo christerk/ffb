@@ -344,11 +344,13 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 				|| (successWithoutModifiers && !Boolean.TRUE.equals(usingModifierIgnoringSkill)))) {
 				setReRolledAction(ReRolledActions.DODGE);
 				ReRollSource skillRerollSource = findSkillReRollSource(ReRolledActions.DODGE);
+				Set<Skill> canceledReRollSkills = new HashSet<>();
 				if (skillRerollSource != null) {
 					Team otherTeam = UtilPlayer.findOtherTeam(game, actingPlayer.getPlayer());
 					Player<?>[] opponents = UtilPlayer.findAdjacentPlayersWithTacklezones(game, otherTeam, fCoordinateFrom, false);
 					for (Player<?> opponent : opponents) {
 						if (UtilCards.cancelsSkill(opponent, skillRerollSource.getSkill(game))) {
+							canceledReRollSkills.add(skillRerollSource.getSkill(game));
 							skillRerollSource = null;
 							break;
 						}
@@ -376,8 +378,8 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 						statusToSet = ActionStatus.WAITING_FOR_SKILL_USE;
 					}
 
-					if (UtilServerReRoll.askForReRollIfAvailable(getGameState(), actingPlayer.getPlayer(), ReRolledActions.DODGE,
-						minimumRoll, false, modifyingSkill, null)) {
+					if (UtilServerReRoll.askForReRollIfAvailable(getGameState(), actingPlayer, ReRolledActions.DODGE,
+						minimumRoll, false, modifyingSkill, canceledReRollSkills)) {
 						if (modifyingSkill != null) {
 							getResult().addReport(new ReportModifiedDodgeResultSuccessful(modifyingSkill));
 							if (statusToSet == ActionStatus.WAITING_FOR_SKILL_USE) {

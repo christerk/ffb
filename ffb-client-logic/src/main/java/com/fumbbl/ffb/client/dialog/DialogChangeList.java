@@ -14,17 +14,23 @@ import java.util.stream.Collectors;
 
 public class DialogChangeList extends Dialog {
 
+	private final JEditorPane editorPane;
+	private final JScrollPane mainPane;
+	private double renderedScale;
+
 	public DialogChangeList(FantasyFootballClient pClient) {
 
 		super(pClient, "What's new?", true);
 
-		JScrollPane mainPane = new JScrollPane(createEditorPane());
+		editorPane = new JEditorPane();
+		editorPane.setEditable(false);
+		editorPane.setContentType("text/html");
 
-		Dimension clientDimension = getClient().getUserInterface().getSize();
+		renderContent();
+
+		mainPane = new JScrollPane(editorPane);
+
 		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
-		int offset = dimensionProvider.scale(150);
-		mainPane.setPreferredSize(new Dimension(clientDimension.width - offset, clientDimension.height - offset));
-
 		dimensionProvider.scaleFont(this);
 
 		JPanel infoPanel = new JPanel();
@@ -35,9 +41,7 @@ public class DialogChangeList extends Dialog {
 		getContentPane().add(infoPanel);
 
 		pack();
-
-		setLocationToCenter();
-
+		positionDialog();
 	}
 
 	public DialogId getId() {
@@ -50,26 +54,26 @@ public class DialogChangeList extends Dialog {
 		}
 	}
 
-	private JEditorPane createEditorPane() {
+	private void renderContent() {
 		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
 
-		JEditorPane contentPane = new JEditorPane();
-		contentPane.setEditable(false);
-		contentPane.setContentType("text/html");
-
 		String versionsText = ChangeList.INSTANCE.getVersions().stream()
-			.filter(VersionChangeList::hasEntries)
-			.map(this::renderVersionChanges)
-			.collect(Collectors.joining());
+				.filter(VersionChangeList::hasEntries)
+				.map(this::renderVersionChanges)
+				.collect(Collectors.joining());
 
-		String info = "<div style=\"font-size:" + dimensionProvider.scale(11) + "px;padding-bottom:10px\">List of changes in recent versions. Only shows once at startup for each version, can be displayed again from the Help menu.</div>" +
-			"<div style=\"font-size:" + dimensionProvider.scale(11) + "px;padding-bottom:" + dimensionProvider.scale(10) + "px\">Unless stated otherwise the changes apply to 2025 rules.</div>";
+		String info = "<div style=\"font-size:" + dimensionProvider.scale(11)
+				+ "px;padding-bottom:10px\">List of changes in recent versions. Only shows once at startup for each version, can be displayed again from the Help menu.</div>"
+				+
+				"<div style=\"font-size:" + dimensionProvider.scale(11) + "px;padding-bottom:" + dimensionProvider.scale(10)
+				+ "px\">Unless stated otherwise the changes apply to 2025 rules.</div>";
 
-		contentPane.setText("<div style=\"padding:" + dimensionProvider.scale(10) + "px\"><div>" + info + "</div><div>" + versionsText + "</div></div>");
-		contentPane.setCaretPosition(0);
+		editorPane.setText("<div style=\"padding:" + dimensionProvider.scale(10) + "px\"><div>" + info + "</div><div>"
+				+ versionsText + "</div></div>");
 
-		return contentPane;
+		editorPane.setCaretPosition(0);
 
+		renderedScale = dimensionProvider.effectiveScale();
 	}
 
 	private String renderVersionChanges(VersionChangeList list) {
@@ -121,12 +125,35 @@ public class DialogChangeList extends Dialog {
 		return builder.toString();
 	}
 
-	protected void setLocationToCenter() {
-		Dimension dialogSize = getSize();
-		Dimension frameSize = getClient().getUserInterface().getSize();
-		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();
-		setLocation((frameSize.width - dialogSize.width) / 2,
-			((frameSize.height - dialogSize.height) / 2) - menuBarSize.height);
+	@Override
+	protected boolean centerOnLayout() {
+		return true;
+	}
+
+	@Override
+	public void updateScale() {
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+
+		if (renderedScale != dimensionProvider.effectiveScale()) {
+			renderContent();
+		}
+
+		super.updateScale();
+
+	}
+
+	@Override
+	public void pack() {
+		Rectangle layoutBounds = getClient().getUserInterface().getLayoutBounds();
+		DimensionProvider dimensionProvider = getClient().getUserInterface().getUiDimensionProvider();
+
+		int offset = dimensionProvider.scale(150);
+
+		mainPane.setPreferredSize(new Dimension(
+				Math.max(0, layoutBounds.width - offset),
+				Math.max(0, layoutBounds.height - offset)));
+
+		super.pack();
 	}
 
 }
