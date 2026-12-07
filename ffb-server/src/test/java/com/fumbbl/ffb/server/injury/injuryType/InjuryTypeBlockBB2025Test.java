@@ -1,5 +1,7 @@
 package com.fumbbl.ffb.server.injury.injuryType;
 
+import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypeBlock;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

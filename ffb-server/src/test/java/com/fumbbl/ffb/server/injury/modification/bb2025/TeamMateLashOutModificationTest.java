@@ -2,7 +2,7 @@ package com.fumbbl.ffb.server.injury.modification.bb2025;
 
 import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.PlayerState;
-import com.fumbbl.ffb.injury.Block;
+import com.fumbbl.ffb.injury.common.Block;
 import com.fumbbl.ffb.injury.context.ModifiedInjuryContext;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.FieldModel;

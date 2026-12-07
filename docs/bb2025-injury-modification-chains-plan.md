@@ -1,10 +1,17 @@
 # BB2025: Chained Armour and Injury Modifications
 
-Status: **in progress**, steps 1, 2 and 4 implemented in #351 (not used by the game flow yet). Added to the plan
-afterwards: combinations of modifier skills (rule 6, 3.5), the tree of evaluated injury contexts replacing the
-decision loop on a single state (3.1, 3.7, 3.10) and the build / offer eligibility modes (rule 7, 3.1.3). #351
-has to be adapted: the per skill result check of the `MODIFIER` chain modifications moves to the combination
-service, `isApplicable` gets the eligibility mode, `InjuryResolutionState` becomes the node (see steps 3 and 4).
+Status: **implemented** (steps 1–9; #351 was closed unmerged, the implementation was redone from scratch).
+Deviations from the plan:
+* Iron Hard Skin only blocks chain modifications with the `MODIFIER` effect, re-rolls are still offered.
+* Arm Bar keeps the up front `ARM_BAR` player choice in `StepMoveDodge`; with Arm Bar set to ask the chosen
+  player is offered the skill in the tree and becomes the attacker when it is accepted (no `ArmBarPlayerService`,
+  no deferred choice). A failed jump offers only the first eligible Arm Bar player.
+* The non chain path of the BB2025 injury handling (defender ignoring the first armour break) does not offer
+  optional skills, they are not applied there.
+* With `CLAW_DOES_NOT_STACK` and Claws applied by the base evaluation, the other base armour modifiers are
+  dropped from the context before later chain modifiers are added.
+* Not covered by state tests yet: stale tree scenarios, hidden dice, turnover per node, the saved game format
+  and the Dirty Player / A Sneaky Pair / Lethal Flight / Arm Bar options.
 Scope: **BB2025 only**. `bb2016` and `bb2020` keep the current "one precomputed alternative" behaviour untouched.
 
 ---
@@ -19,8 +26,8 @@ contexts (generalising today's normal / alternate pair), the decisions of the co
 
 Additionally, regular modifier skills that are applied automatically today (Mighty Blow, Claws, Dirty Player,
 A Sneaky Pair, Lethal Flight, Arm Bar)
-can be made optional per game option. When their option is enabled they are no longer part of the base
-evaluation but take part in the decision chain like any other modification (see 3.12).
+can be made optional by the coach owning them in the skill settings ("Modifier Settings"). When set to ask they
+are no longer part of the base evaluation but take part in the decision chain like any other modification (see 3.12).
 
 ### 1.1 Rules (confirmed)
 
@@ -54,10 +61,11 @@ evaluation but take part in the decision chain like any other modification (see 
 
    Options combining several skills (rule 6) are listed after single skill options, fewer skills first; options
    of the same size are compared skill by skill with this ordering.
-5. **Optional regular skills (game option dependent).** Mighty Blow, Claws, Dirty Player, A Sneaky Pair,
-   Lethal Flight and Arm Bar each have a boolean game option. Option disabled (default): the skill is applied
-   automatically by the base evaluation exactly as today. Option enabled: the skill is offered to its owner's
-   coach as a `MODIFIER` candidate instead.
+5. **Optional regular skills (coach setting dependent).** Mighty Blow, Claws, Dirty Player, A Sneaky Pair,
+   Lethal Flight and Arm Bar each have a user setting of the coach owning the skill. "Always use" (also used
+   while unset): the
+   skill is applied automatically by the base evaluation exactly as today. "Ask when it changes the result": the
+   skill is offered to its owner's coach as a `MODIFIER` candidate instead.
    * Their existing restrictions still apply:
      * armour **or** injury, never both: Mighty Blow, Dirty Player, A Sneaky Pair, Lethal Flight, Arm Bar;
      * Claws: armour only, only against AV 9+, cancelled by Iron Hard Skin;
@@ -75,7 +83,7 @@ evaluation but take part in the decision chain like any other modification (see 
    modifiers rescuing a failed dodge), modifier skills are offered as combinations: every **minimal** combination of
    the asked coach's `MODIFIER` skills that changes the result is one option. A skill that only helps together with
    others is offered only as part of such a combination, never alone.
-   Example: AV 9+, armour roll 7. Crushing Blow alone (8) and Mighty Blow alone (8, `MIGHTY_BLOW_OPTIONAL`) do not
+   Example: AV 9+, armour roll 7. Crushing Blow alone (8) and Mighty Blow alone (8, Mighty Blow set to ask) do not
    break the armour, both together (9) do, so the option "Mighty Blow + Crushing Blow" is offered.
    * The coach picks at most one option per decision. All skills of the chosen option are applied together, so no
      skill is spent on a combination the coach does not complete.
@@ -92,7 +100,7 @@ evaluation but take part in the decision chain like any other modification (see 
 * `bb2016` / `bb2020` behaviour of any kind.
 * Regular armour / injury modifiers resolved by the injury types themselves (Chainsaw, Stunty, Niggling
   Injuries, foul assists, ...). They stay part of the base evaluation. The skills of rule 5 stay part of it only
-  while their game option is disabled.
+  while their owner's coach has them set to "Always use".
 * Casualty roll modifications.
 
 ---
@@ -290,7 +298,7 @@ Owner side is derived from the player owning the skill (attacker or defender), r
   instead (3.1.3):
   1. The group determines the coach (rule 3). No coach → empty list.
   2. Collect unused modifications of attacker and defender that belong to that coach, plus the optional regular
-     skill modifications whose game option is enabled (3.12), excluding those applied on the node's path.
+     skill modifications their owner's coach is asked for (3.12), excluding those applied on the node's path.
   3. Filter by phase, valid injury type, `isApplicable(..., BUILD)`, re-roll flags.
   4. Sort with `InjuryModificationOrderingService` (rule 4).
 * The candidates are turned into the options offered to the coach by `InjuryModificationCombinationService` (3.5):
@@ -358,7 +366,7 @@ has no meaning here.
 The subset enumeration mirrors `AgilityModifierSelectionService` but is not reused directly: its success
 criterion is a minimum roll, and its single skill pruning and `usageCost` differ from rules 4 and 6.
 
-Example (`MIGHTY_BLOW_OPTIONAL`, AV 9+, armour roll 7, attacker with Mighty Blow and Crushing Blow):
+Example (Mighty Blow set to ask, AV 9+, armour roll 7, attacker with Mighty Blow and Crushing Blow):
 
 | Subset | Armour | Result |
 |---|---|---|
@@ -368,7 +376,7 @@ Example (`MIGHTY_BLOW_OPTIONAL`, AV 9+, armour roll 7, attacker with Mighty Blow
 
 The attacker's coach accepts it, Crushing Blow is marked used, Mighty Blow is consumed for the armour, the armour is
 broken and the defender's coach is asked next (e.g. Dwarfen Grit). A re-roll keeps both modifiers (3.1).
-Without `MIGHTY_BLOW_OPTIONAL` Mighty Blow is part of the base evaluation (roll 7 + 1 = 8), Crushing Blow alone
+Mighty Blow used automatically Mighty Blow is part of the base evaluation (roll 7 + 1 = 8), Crushing Blow alone
 breaks the armour and is offered as a single option, as today.
 
 ### 3.6 Phased injury types
@@ -488,21 +496,26 @@ injury results within one injury.
 
 ### 3.12 Optional regular skills (Mighty Blow, Claws, Dirty Player, A Sneaky Pair, Lethal Flight, Arm Bar)
 
-#### Game options
+#### Coach settings
 
-New `GameOptionId`s (`GameOptionId`, `GameOptionIdFactory`, `GameOptionFactory` with default `false` and
-messages, e.g. "Mighty Blow is optional and chosen by the coach after the roll"):
+The coach owning the skill decides in the BB2025 skill settings dialog (section "Modifier Settings") whether the
+skill is used automatically (`SETTING_OPTIONAL_MODIFIER_ALWAYS`) or offered after the roll
+(`SETTING_OPTIONAL_MODIFIER_ASK`). The settings are stored remotely and kept per side in the `GameState` like
+`SETTING_DODGE_BLOCK` (`CommonProperty._SERVER_GAMEPLAY_SETTINGS`), `OptionalSkillModifierService` reads the
+setting of the side the skill owner plays for.
 
-| Option | Skill (identified by property) | Phases | Injury types |
+| Setting | Skill (identified by property) | Phases | Injury types |
 |---|---|---|---|
-| `MIGHTY_BLOW_OPTIONAL("mightyBlowOptional")` | `affectsEitherArmourOrInjuryOnBlock` | `ARMOUR`, `INJURY` (exclusive) | Block, Bomb (`BOMB_USES_MB`) |
-| `CLAWS_OPTIONAL("clawsOptional")` | `reducesArmourToFixedValue` | `ARMOUR` | Block |
-| `DIRTY_PLAYER_OPTIONAL("dirtyPlayerOptional")` | `affectsEitherArmourOrInjuryOnFoul` | `ARMOUR`, `INJURY` (exclusive) | Foul, FoulForSpp |
-| `SNEAKY_PAIR_OPTIONAL("sneakyPairOptional")` | `affectsEitherArmourOrInjuryWithPartner` | `ARMOUR`, `INJURY` (exclusive) | Foul, FoulForSpp, Stab, StabForSpp |
-| `LETHAL_FLIGHT_OPTIONAL("lethalFlightOptional")` | `affectsEitherArmourOrInjuryOnTtm` | `ARMOUR`, `INJURY` (exclusive) | TTMHitPlayerForSpp |
-| `ARM_BAR_OPTIONAL("armBarOptional")` | `affectsEitherArmourOrInjuryOnDodge` / `...OnJump` | `ARMOUR`, `INJURY` (exclusive) | DropDodge, DropDodgeForSpp, DropJump |
+| `SETTING_OPTIONAL_MIGHTY_BLOW` | `affectsEitherArmourOrInjuryOnBlock` | `ARMOUR`, `INJURY` (exclusive) | Block, Bomb (`BOMB_USES_MB`) |
+| `SETTING_OPTIONAL_CLAWS` | `reducesArmourToFixedValue` | `ARMOUR` | Block |
+| `SETTING_OPTIONAL_DIRTY_PLAYER` | `affectsEitherArmourOrInjuryOnFoul` | `ARMOUR`, `INJURY` (exclusive) | Foul, FoulForSpp |
+| `SETTING_OPTIONAL_SNEAKY_PAIR` | `affectsEitherArmourOrInjuryWithPartner` | `ARMOUR`, `INJURY` (exclusive) | Foul, FoulForSpp, Stab, StabForSpp |
+| `SETTING_OPTIONAL_LETHAL_FLIGHT` | `affectsEitherArmourOrInjuryOnTtm` | `ARMOUR`, `INJURY` (exclusive) | TTMHitPlayerForSpp |
+| `SETTING_OPTIONAL_ARM_BAR` | `affectsEitherArmourOrInjuryOnDodge` / `...OnJump` | `ARMOUR`, `INJURY` (exclusive) | DropDodge, DropDodgeForSpp, DropJump |
 
-Defaults keep today's behaviour, so existing leagues are unaffected. Options are only evaluated by BB2025 code.
+New settings have no default: like the other skill settings they are shown unset and the skill settings dialog
+is forced at setup until the coach chose a value. The server treats a missing setting (e.g. from a client not
+enforcing the dialog) as "Always use", which keeps today's behaviour. Settings are only evaluated by BB2025 code.
 
 #### Single source of truth
 
@@ -552,7 +565,7 @@ today (incl. `handleChainsawAndMb` and the `CLAW_DOES_NOT_STACK` fallback).
 
 Arm Bar is the only case where the injury otherwise has no attacker (`InjuryTypeDropDodge`, `InjuryTypeDropJump`).
 The candidate service therefore asks the injury type for the **potential attackers** of the state instead of only
-`attackerId`: for the drop injury types these are the eligible Arm Bar players. With `ARM_BAR_OPTIONAL` enabled:
+`attackerId`: for the drop injury types these are the eligible Arm Bar players. With Arm Bar set to ask:
 
 * the eligible Arm Bar player lookup (`avOrInjModifierSkill` in the drop injury types, `armBarPlayers` in
   `StepMoveDodge`) is moved into one service (e.g. `ArmBarPlayerService`) used by the injury types, the step and
@@ -586,7 +599,7 @@ Accepted optional modifiers are kept with the other skill modifiers and re-added
 * Optional skills are ordinary candidates: listed together with e.g. Crushing Blow, combined with the other
   modifier skills of the same coach (rule 6, 3.5) and sorted by 3.4 (`REGULAR` first, Claws before Mighty Blow).
   Choosing "none" ends the phase, as for every other decision.
-  Example: AV 9+, roll 7, Crushing Blow and `MIGHTY_BLOW_OPTIONAL` → only "Mighty Blow + Crushing Blow" is offered;
+  Example: AV 9+, roll 7, Crushing Blow and Mighty Blow set to ask → only "Mighty Blow + Crushing Blow" is offered;
   roll 8 → "Mighty Blow" and "Crushing Blow" are offered as single options, the combination is not (not minimal).
   Dirty Player and A Sneaky Pair with both options enabled are combined the same way.
 * Declining an "armour or injury" skill (Mighty Blow, Dirty Player, A Sneaky Pair, Lethal Flight, Arm Bar) in the
@@ -595,7 +608,7 @@ Accepted optional modifiers are kept with the other skill modifiers and re-added
 * Mighty Blow accepted on the armour, then the armour is re-rolled (Dwarfen Grit): the modifier stays (3.1) and
   Mighty Blow is still not available for the injury roll.
 * `CrushingBlowModification` (bb2025): the "move Mighty Blow from armour to injury" special case is only needed
-  while `MIGHTY_BLOW_OPTIONAL` is disabled. With the option enabled the coach simply chooses Crushing Blow
+  while Mighty Blow is used automatically. With Mighty Blow set to ask the coach simply chooses Crushing Blow
   instead of Mighty Blow, the special case must not trigger.
 * Dirty Player and A Sneaky Pair on a foul: independent skills, each exclusive between armour and injury on its
   own, so both may be applied to the armour, both to the injury or one to each. With only one of the two options
@@ -642,14 +655,14 @@ Accepted optional modifiers are kept with the other skill modifiers and re-added
 7. **Callers** (3.10): build the tree in `UtilServerInjury.handleInjury` for BB2025, turnover rule per
    `DropPlayerContext` producer replacing `modifiedInjuryEndsTurn`, re-evaluation of the final node, referee
    "spotted" rule extracted from `StepReferee`.
-8. **Optional regular skills** (3.12): game options, `OptionalSkillModifierService`, exclusion in the BB2025 base
+8. **Optional regular skills** (3.12): coach settings, `OptionalSkillModifierService`, exclusion in the BB2025 base
    evaluation, `MightyBlowModification` / `ClawsModification` / `DirtyPlayerModification` /
    `SneakyPairModification` / `LethalFlightModification` / `ArmBarModification`, central armour break
    evaluation (Claws / Chainsaw stacking), `ArmBarPlayerService` and the deferred `ARM_BAR` player choice in
-   `StepMoveDodge` / the tree walk, `CrushingBlowModification` special case gated by the option, client
-   log check. Depends on steps 2–5; with all options disabled no behaviour change.
+   `StepMoveDodge` / the tree walk, `CrushingBlowModification` special case gated by the setting, client
+   log check. Depends on steps 2–5; with all settings on "Always use" no behaviour change.
 9. **Change list** entry in the latest `VersionChangeList` (`ChangeList.java`), without naming the rules
-   version, including a feature entry for the new optional skill game options.
+   version, including a feature entry for the new optional skill settings.
 
 ## 5. Tests (`ffb-statetest`)
 
@@ -674,7 +687,7 @@ Accepted optional modifiers are kept with the other skill modifiers and re-added
   Block, both injuries casualties).
 * Ordering: once per turn before once per half; keyword restricted (Slayer) before unrestricted at the same usage
   rank.
-* Combinations: `MIGHTY_BLOW_OPTIONAL`, AV 9+, roll 7, Mighty Blow + Slayer against a Big Guy → only "Mighty Blow +
+* Combinations: Mighty Blow set to ask, AV 9+, roll 7, Mighty Blow + Slayer against a Big Guy → only "Mighty Blow +
   Slayer" offered; accepted → Slayer used, Mighty Blow consumed for the armour, armour broken, defender asked next;
   Dwarfen Grit re-roll keeps both modifiers.
 * Combinations: a superset reaching the same result as one of its subsets is not offered; in the injury phase
@@ -694,26 +707,26 @@ Accepted optional modifiers are kept with the other skill modifiers and re-added
 * `bb2020` regression: existing single alternative behaviour unchanged.
 * Optional skills, option **disabled**: all six skills applied automatically, no dialog, results identical to
   today (incl. `CLAW_DOES_NOT_STACK`, Chainsaw, team mate modes, up front `ARM_BAR` player choice).
-* `MIGHTY_BLOW_OPTIONAL`: armour holds, +1 breaks → offered; declined → armour holds, no injury roll. Armour
+* Mighty Blow set to ask: armour holds, +1 breaks → offered; declined → armour holds, no injury roll. Armour
   breaks without it → offered in the injury phase, only if it changes the injury result. Accepted on armour →
   not offered on injury.
-* `MIGHTY_BLOW_OPTIONAL` with Crushing Blow: both offered, Mighty Blow first; Crushing Blow chosen → armour
+* Mighty Blow set to ask with Crushing Blow: both offered, Mighty Blow first; Crushing Blow chosen → armour
   broken → Mighty Blow offered on injury; the old "move Mighty Blow" special case does not trigger.
-* `MIGHTY_BLOW_OPTIONAL` with Crushing Blow, armour needs +2: only "Mighty Blow + Crushing Blow" offered, neither
+* Mighty Blow set to ask with Crushing Blow, armour needs +2: only "Mighty Blow + Crushing Blow" offered, neither
   skill alone; accepted → Mighty Blow is not offered on the injury roll.
-* `MIGHTY_BLOW_OPTIONAL` + Dwarfen Grit re-roll after Mighty Blow broke the armour: modifier kept on re-roll.
-* `CLAWS_OPTIONAL`: offered only for AV 9+ and a roll of 8+ that does not break otherwise; not offered against
+* Mighty Blow set to ask + Dwarfen Grit re-roll after Mighty Blow broke the armour: modifier kept on re-roll.
+* Claws set to ask: offered only for AV 9+ and a roll of 8+ that does not break otherwise; not offered against
   Iron Hard Skin; with `CLAW_DOES_NOT_STACK` an accepted Mighty Blow does not combine with Claws.
-* `DIRTY_PLAYER_OPTIONAL`: offered on fouls only, armour or injury exclusively; not offered on blocks.
-* `SNEAKY_PAIR_OPTIONAL`: offered on foul and Stab only while the partner marks the defender; together with
-  `DIRTY_PLAYER_OPTIONAL` both can be applied to the armour, also as one combination when only both together break
+* Dirty Player set to ask: offered on fouls only, armour or injury exclusively; not offered on blocks.
+* A Sneaky Pair set to ask: offered on foul and Stab only while the partner marks the defender; together with
+  Dirty Player set to ask both can be applied to the armour, also as one combination when only both together break
   it; with only one option enabled the other skill is
   applied automatically as today; Stab from a scattered ball (no attacker) never offers it.
-* `LETHAL_FLIGHT_OPTIONAL`: thrown player lands on an opponent → offered to the thrown player's coach, armour or
+* Lethal Flight set to ask: thrown player lands on an opponent → offered to the thrown player's coach, armour or
   injury exclusively; landing on a team mate → not offered.
-* `ARM_BAR_OPTIONAL`, failed dodge with one Arm Bar player: offered to the opponent's coach, no up front player
+* Arm Bar set to ask, failed dodge with one Arm Bar player: offered to the opponent's coach, no up front player
   choice; accepted → Arm Bar player is attacker and gets the casualty SPP; declined → no attacker set.
-* `ARM_BAR_OPTIONAL`, several Arm Bar players: no up front choice; accepted → `ARM_BAR` player choice, chosen
+* Arm Bar set to ask, several Arm Bar players: no up front choice; accepted → `ARM_BAR` player choice, chosen
   player is attacker; only answers of the asked coach with an eligible player are accepted.
-* `ARM_BAR_OPTIONAL`, failed jump with Diving Tackle: the tackler's Arm Bar is offered.
+* Arm Bar set to ask, failed jump with Diving Tackle: the tackler's Arm Bar is offered.
 * Team mate block (`USE_ARMOUR_MODIFIERS_ONLY_AGAINST_TEAM_MATES`): Claws / Mighty Blow offered for armour only.

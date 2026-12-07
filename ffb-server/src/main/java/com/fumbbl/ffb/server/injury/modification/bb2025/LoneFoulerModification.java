@@ -1,12 +1,12 @@
 package com.fumbbl.ffb.server.injury.modification.bb2025;
 
 import com.fumbbl.ffb.FactoryType;
-import com.fumbbl.ffb.injury.Foul;
-import com.fumbbl.ffb.injury.FoulForSpp;
-import com.fumbbl.ffb.injury.FoulForSppWithChainsaw;
-import com.fumbbl.ffb.injury.FoulWithChainsaw;
 import com.fumbbl.ffb.injury.InjuryType;
+import com.fumbbl.ffb.injury.common.Foul;
+import com.fumbbl.ffb.injury.common.FoulWithChainsaw;
 import com.fumbbl.ffb.injury.context.ModifiedInjuryContext;
+import com.fumbbl.ffb.injury.mixed.FoulForSpp;
+import com.fumbbl.ffb.injury.mixed.FoulForSppWithChainsaw;
 import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.mechanics.SkillMechanic;
 import com.fumbbl.ffb.model.Game;

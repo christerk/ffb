@@ -6,23 +6,30 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.INamedObject;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.SendToBoxReason;
+import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.injury.InjuryType;
 import com.fumbbl.ffb.injury.context.InjuryContext;
+import com.fumbbl.ffb.json.IJsonSerializable;
+import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.mechanic.RollMechanic;
 import com.fumbbl.ffb.server.step.IStep;
 
-public abstract class InjuryTypeServer<T extends InjuryType> implements INamedObject {
+import com.eclipsesource.json.JsonObject;
+import com.eclipsesource.json.JsonValue;
 
-	T injuryType;
-	InjuryContext injuryContext;
+public abstract class InjuryTypeServer<T extends InjuryType> implements INamedObject, IJsonSerializable {
 
-	InjuryTypeServer(T injuryType) {
+	protected T injuryType;
+	protected InjuryContext injuryContext;
+
+	protected InjuryTypeServer(T injuryType) {
 		this.injuryType = injuryType;
 		this.injuryContext = new InjuryContext();
 	}
@@ -30,6 +37,38 @@ public abstract class InjuryTypeServer<T extends InjuryType> implements INamedOb
 	@Override
 	public String getName() {
 		return injuryType.getName();
+	}
+
+	/**
+	 * Writes the members of this injury type. Subclasses with members of their own have to add them. The injury type
+	 * itself is identified by its name, see {@link InjuryTypeServerSerializer}.
+	 */
+	@Override
+	public JsonObject toJsonValue() {
+		JsonObject jsonObject = new JsonObject();
+		IServerJsonOption.FAILED_ARMOUR_PLACES_PRONE.addTo(jsonObject, injuryType.failedArmourPlacesProne());
+		JsonObject contextObject = new JsonObject();
+		injuryContext.toJsonValue(contextObject);
+		IServerJsonOption.INJURY_CONTEXT.addTo(jsonObject, contextObject);
+		return jsonObject;
+	}
+
+	/**
+	 * Restores the members written by {@link #toJsonValue()} on an instance created by the default constructor. Members
+	 * missing in the json keep the values set by the default constructor.
+	 */
+	@Override
+	public InjuryTypeServer<T> initFrom(IFactorySource source, JsonValue jsonValue) {
+		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
+		if (IServerJsonOption.FAILED_ARMOUR_PLACES_PRONE.isDefinedIn(jsonObject)) {
+			injuryType.setFailedArmourPlacesProne(IServerJsonOption.FAILED_ARMOUR_PLACES_PRONE.getFrom(source, jsonObject));
+		}
+		JsonObject contextObject = IServerJsonOption.INJURY_CONTEXT.getFrom(source, jsonObject);
+		if (contextObject != null) {
+			injuryContext = new InjuryContext();
+			injuryContext.initFrom(source, contextObject);
+		}
+		return this;
 	}
 
 	public InjuryContext injuryContext() {
@@ -81,11 +120,11 @@ public abstract class InjuryTypeServer<T extends InjuryType> implements INamedOb
 	                                  FieldCoordinate fromCoordinate, InjuryContext pOldInjuryContext,
 	                                  ApothecaryMode pApothecaryMode);
 
-	void setInjury(Player<?> pDefender, GameState gameState, DiceRoller diceRoller) {
+	protected void setInjury(Player<?> pDefender, GameState gameState, DiceRoller diceRoller) {
 		setInjury(pDefender, gameState, diceRoller, injuryContext);
 	}
 
-	void setInjury(Player<?> pDefender, GameState gameState, DiceRoller diceRoller, InjuryContext injuryContext) {
+	protected void setInjury(Player<?> pDefender, GameState gameState, DiceRoller diceRoller, InjuryContext injuryContext) {
 		RollMechanic mechanic = ((RollMechanic) gameState.getGame().getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.ROLL.name()));
 		injuryContext
 			.setInjury(interpretInjury(gameState, injuryContext));
@@ -100,7 +139,7 @@ public abstract class InjuryTypeServer<T extends InjuryType> implements INamedOb
 		}
 	}
 
-	PlayerState interpretInjury(GameState gameState, InjuryContext injuryContext) {
+	protected PlayerState interpretInjury(GameState gameState, InjuryContext injuryContext) {
 
 		RollMechanic rollMechanic = (RollMechanic) gameState.getGame().getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.ROLL.name());
 

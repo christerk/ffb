@@ -23,7 +23,7 @@ import com.fumbbl.ffb.report.bb2025.ReportThrowAtPlayer;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeThrowARockStalling;
+import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypeThrowARockStalling;
 import com.fumbbl.ffb.server.model.DropPlayerContext;
 import com.fumbbl.ffb.server.model.DropPlayerContextBuilder;
 import com.fumbbl.ffb.server.model.SteadyFootingContext;

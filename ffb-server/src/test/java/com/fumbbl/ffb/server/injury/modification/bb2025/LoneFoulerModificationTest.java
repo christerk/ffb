@@ -2,7 +2,7 @@ package com.fumbbl.ffb.server.injury.modification.bb2025;
 
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.factory.INamedObjectFactory;
-import com.fumbbl.ffb.injury.Foul;
+import com.fumbbl.ffb.injury.common.Foul;
 import com.fumbbl.ffb.injury.context.ModifiedInjuryContext;
 import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.mechanics.SkillMechanic;

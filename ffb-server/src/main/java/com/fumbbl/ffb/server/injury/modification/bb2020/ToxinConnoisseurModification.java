@@ -2,7 +2,7 @@ package com.fumbbl.ffb.server.injury.modification.bb2020;
 
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.injury.InjuryType;
-import com.fumbbl.ffb.injury.Stab;
+import com.fumbbl.ffb.injury.common.Stab;
 import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.injury.context.ModifiedInjuryContext;
 import com.fumbbl.ffb.model.Game;

@@ -19,13 +19,13 @@ import com.fumbbl.ffb.report.ReportPilingOn;
 import com.fumbbl.ffb.report.ReportWeepingDaggerRoll;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.InjuryResult;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBlock;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBlockProne;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBlockStunned;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypePilingOnArmour;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypePilingOnInjury;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypePilingOnKnockedOut;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServer;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeBlockProne;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeBlockStunned;
+import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypeBlock;
+import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypePilingOnArmour;
+import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypePilingOnInjury;
+import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypePilingOnKnockedOut;
 import com.fumbbl.ffb.server.model.SkillBehaviour;
 import com.fumbbl.ffb.server.model.StepModifier;
 import com.fumbbl.ffb.server.step.StepAction;
@@ -96,7 +96,7 @@ public class PilingOnBehaviour extends SkillBehaviour<PilingOn> {
 							}
 							if (rolledDouble && UtilGameOption.isOptionEnabled(game, GameOptionId.PILING_ON_TO_KO_ON_DOUBLE)) {
 								step.publishParameter(new StepParameter(StepParameterKey.INJURY_RESULT,
-										UtilServerInjury.handleInjury(step, new InjuryTypePilingOnKnockedOut(step), null,
+										UtilServerInjury.handleInjury(step, new InjuryTypePilingOnKnockedOut(), null,
 												actingPlayer.getPlayer(), attackerCoordinate, null, null, ApothecaryMode.ATTACKER)));
 							}
 						}
