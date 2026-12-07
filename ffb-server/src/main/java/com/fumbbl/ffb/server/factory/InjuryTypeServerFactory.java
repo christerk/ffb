@@ -1,20 +1,20 @@
 package com.fumbbl.ffb.server.factory;
 
 import com.fumbbl.ffb.FactoryType;
+import com.fumbbl.ffb.FactoryType.Factory;
 import com.fumbbl.ffb.FantasyFootballException;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.factory.INamedObjectFactory;
+import com.fumbbl.ffb.factory.InjuryTypeFactory;
 import com.fumbbl.ffb.injury.InjuryType;
 import com.fumbbl.ffb.model.Game;
-import com.fumbbl.ffb.model.InjuryTypeConstants;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServer;
 import com.fumbbl.ffb.util.Scanner;
 
 import com.eclipsesource.json.JsonObject;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
@@ -42,39 +42,19 @@ import java.util.stream.Collectors;
 @RulesCollection(Rules.COMMON)
 public class InjuryTypeServerFactory implements INamedObjectFactory {
 
-	private final Map<String, InjuryType> injuryTypes;
-
 	private final Map<Class<?>, List<Class<?>>> serverTypesByInjuryType = new HashMap<>();
 	private final Map<String, Class<?>> serverTypesByClassName = new HashMap<>();
 	private Game game;
 	private Rules rulesVersion;
 
-	public InjuryTypeServerFactory() {
-		injuryTypes = new HashMap<>();
-
-		try {
-			Field[] fields = InjuryTypeConstants.class.getFields();
-			for (Field field : fields) {
-				int modifiers = field.getModifiers();
-				if (Modifier.isStatic(modifiers) && InjuryType.class.isAssignableFrom(field.getType())) {
-					InjuryType injuryType = (InjuryType) field.get(null);
-					injuryTypes.put(injuryType.getName().toLowerCase(), injuryType);
-				}
-			}
-		} catch (IllegalArgumentException | IllegalAccessException e) {
-			throw new FantasyFootballException("Could not initialize injury type factory", e);
-		}
-	}
-
 	/**
 	 * Creates the server injury type wrapping the injury type with the given name, using its default constructor.
+	 *
+	 * @throws IllegalArgumentException if the name is not known for the rules version of the game
 	 */
 	public InjuryTypeServer<?> forName(String name) {
-		if (name != null && injuryTypes.containsKey(name.toLowerCase())) {
-			return forClass(injuryTypes.get(name.toLowerCase()).getClass());
-		}
-
-		throw new IllegalArgumentException("InjuryType '" + name + "' is unknown");
+		InjuryTypeFactory injuryTypeFactory = game.getFactory(Factory.INJURY_TYPE);
+		return forClass(injuryTypeFactory.forName(name).getClass());
 	}
 
 	/**

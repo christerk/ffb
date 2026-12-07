@@ -1,8 +1,12 @@
 package com.fumbbl.ffb.injury;
 
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.SendToBoxReason;
 import com.fumbbl.ffb.model.Player;
 
+@RulesCollection(Rules.BB2020)
+@RulesCollection(Rules.BB2025)
 public class TrapDoorFall extends InjuryType {
 
 	public TrapDoorFall() {

@@ -1,8 +1,11 @@
 package com.fumbbl.ffb.injury;
 
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.SendToBoxReason;
 import com.fumbbl.ffb.model.Player;
 
+@RulesCollection(Rules.COMMON)
 public class Bitten extends InjuryType {
 
 	public Bitten() {

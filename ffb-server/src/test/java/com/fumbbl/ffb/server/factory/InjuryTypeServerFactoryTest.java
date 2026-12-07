@@ -4,12 +4,16 @@ import com.fumbbl.ffb.FactoryType.Factory;
 import com.fumbbl.ffb.FantasyFootballException;
 import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.factory.IFactorySource;
+import com.fumbbl.ffb.factory.InjuryTypeFactory;
+import com.fumbbl.ffb.injury.Block;
 import com.fumbbl.ffb.injury.Bomb;
+import com.fumbbl.ffb.injury.DropDodge;
+import com.fumbbl.ffb.injury.DropDodgeForSpp;
+import com.fumbbl.ffb.injury.DropJump;
 import com.fumbbl.ffb.injury.InjuryType;
 import com.fumbbl.ffb.injury.ThrowARock;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.GameOptions;
-import com.fumbbl.ffb.model.InjuryTypeConstants;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBomb;
@@ -27,9 +31,6 @@ import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropDodgeForSpp;
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
 import org.junit.jupiter.api.Test;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -56,6 +57,7 @@ class InjuryTypeServerFactoryTest {
 	private final InjuryTypeServerSerializer serializer = new InjuryTypeServerSerializer();
 
 	private Game game;
+	private InjuryTypeFactory injuryTypeFactory;
 	private Player<?> divingTackler;
 	private Player<?> armBarPlayer;
 	private IFactorySource source;
@@ -68,6 +70,10 @@ class InjuryTypeServerFactoryTest {
 
 		divingTackler = player(DIVING_TACKLER_ID);
 		armBarPlayer = player(ARM_BAR_PLAYER_ID);
+
+		injuryTypeFactory = new InjuryTypeFactory();
+		injuryTypeFactory.initialize(game);
+		doReturn(injuryTypeFactory).when(game).getFactory(Factory.INJURY_TYPE);
 
 		InjuryTypeServerFactory factory = new InjuryTypeServerFactory();
 		factory.initialize(game);
@@ -118,8 +124,8 @@ class InjuryTypeServerFactoryTest {
 
 	@Test
 	void resolvesBb2025CopiesByNameOnlyForBb2025() {
-		String[] names = {InjuryTypeConstants.BLOCK.getName(), InjuryTypeConstants.DROP_JUMP.getName(),
-			InjuryTypeConstants.DROP_DODGE_FOR_SPP.getName()};
+		String[] names = {new Block().getName(), new DropJump().getName()};
+		String bb2025Name = new DropDodgeForSpp().getName();
 
 		for (Rules rules : new Rules[]{Rules.BB2016, Rules.BB2020, Rules.BB2025}) {
 			setUp(rules);
@@ -131,6 +137,11 @@ class InjuryTypeServerFactoryTest {
 				} else if (serverType != null) {
 					assertFalse(serverType.getClass().getPackage().getName().endsWith(".bb2025"), rules + " " + name);
 				}
+			}
+			if (rules == Rules.BB2025) {
+				assertSame(InjuryTypeDropDodgeForSpp.class, factory.forName(bb2025Name).getClass());
+			} else {
+				assertThrows(IllegalArgumentException.class, () -> factory.forName(bb2025Name), rules.name());
 			}
 		}
 	}
@@ -154,7 +165,7 @@ class InjuryTypeServerFactoryTest {
 		InjuryTypeServer<?> restored = serializer.getFrom(source, json);
 
 		assertSame(InjuryTypeDropDodge.class, restored.getClass());
-		assertEquals(InjuryTypeConstants.DROP_DODGE.getName(), restored.getName());
+		assertEquals(new DropDodge().getName(), restored.getName());
 	}
 
 	@Test
@@ -204,23 +215,20 @@ class InjuryTypeServerFactoryTest {
 	}
 
 	@Test
-	void resolvesEveryInjuryTypeNameWithoutAmbiguity() throws IllegalAccessException {
+	void resolvesEveryInjuryTypeNameWithoutAmbiguity() {
 		for (Rules rules : new Rules[]{Rules.BB2016, Rules.BB2020, Rules.BB2025}) {
 			setUp(rules);
 			InjuryTypeServerFactory factory = source.getFactory(Factory.INJURY_TYPE_SERVER);
-			for (Field field : InjuryTypeConstants.class.getFields()) {
-				if (Modifier.isStatic(field.getModifiers()) && InjuryType.class.isAssignableFrom(field.getType())) {
-					InjuryType injuryType = (InjuryType) field.get(null);
-					String description = rules + " " + injuryType.getName();
-					try {
-						InjuryTypeServer<?> serverType = factory.forName(injuryType.getName());
-						if (serverType != null) {
-							assertSame(injuryType.getClass(), serverType.injuryType().getClass(), description);
-						}
-					} catch (FantasyFootballException e) {
-						// server types that are never serialized may require constructor arguments
-						assertTrue(e.getCause() instanceof NoSuchMethodException, description);
+			for (InjuryType injuryType : injuryTypeFactory.getInjuryTypes()) {
+				String description = rules + " " + injuryType.getName();
+				try {
+					InjuryTypeServer<?> serverType = factory.forName(injuryType.getName());
+					if (serverType != null) {
+						assertSame(injuryType.getClass(), serverType.injuryType().getClass(), description);
 					}
+				} catch (FantasyFootballException e) {
+					// server types that are never serialized may require constructor arguments
+					assertTrue(e.getCause() instanceof NoSuchMethodException, description);
 				}
 			}
 		}

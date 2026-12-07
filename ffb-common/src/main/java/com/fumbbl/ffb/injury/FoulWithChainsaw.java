@@ -1,5 +1,9 @@
 package com.fumbbl.ffb.injury;
 
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.RulesCollection.Rules;
+
+@RulesCollection(Rules.COMMON)
 public class FoulWithChainsaw extends Foul {
 
 	public FoulWithChainsaw() {
