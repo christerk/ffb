@@ -13,13 +13,32 @@ The requested direction is:
 
 ## Current Status
 
-Phase 15 is complete on `viewport-layout` (checkpoint `67f1aa249`, 2026-12-02). All four windowed layouts use the shared pitch transform introduced in Phase 14 and the same viewport-based calculation for startup and resizing.
+Phase 15 is complete on `viewport-layout` (checkpoint `67f1aa249`, 2026-12-02). All four windowed layouts use the shared pitch transform introduced in Phase 14 and the same viewport-based calculation for startup and resizing. Layout-specific geometry is implemented by `LandscapeLayout`, `PortraitLayout`, and `SquareLayout`, with shared calculations in the abstract `LayoutAreas` class. Wide currently reuses `LandscapeLayout` with its own reference component dimensions. The old `ClientLayoutCalculator` has been removed.
 
-The layout-specific geometry is now implemented by `LandscapeLayout`, `PortraitLayout`, and `SquareLayout`, with shared calculations in the abstract `LayoutAreas` class. Wide currently reuses `LandscapeLayout` with its own reference component dimensions. The old `ClientLayoutCalculator` has been removed.
+The client module passed all 122 tests at the Phase 15 checkpoint after the final Landscape reference geometry correction. Portrait and Landscape were visually checked following their reference geometry changes; Square was checked with both resize policies and required no corresponding change. This closes the windowed geometry phase, not the final visual and release validation of the entire client.
 
-The client module passed all 122 tests after the final Landscape reference geometry correction. Portrait and Landscape were visually checked following their reference geometry changes; Square was checked with both resize policies and required no corresponding change. This closes the windowed geometry phase, not the final visual and release validation of the entire client.
+Phase 16 is implemented on `layout-dialog` through `61c146879` (2026-12-07). The desktop, active dialogs, and dialog handlers now survive layout changes, and visible dialogs update their fonts, icons, geometry, and placement in place. The replay control, emoji picker, and reopened player-choice regressions have been reproduced, fixed, and manually retested. Dialog lifecycle and modal behavior fixes are also included. Full desktop validation remains open; the Phase 15 test result is not a test result for the current HEAD.
 
-Phase 16 (dialog layout and lifecycle) is next. Fullscreen, Wide redesign, settings exposure and persistence, and final visual polish remain separate phases.
+The next checkpoint is a discussion with CJ about reviewing the existing PR. Further implementation is paused pending that discussion. Fullscreen and Wide redesign, settings and persistence, and visual polish remain in Phases 17–19. Temporary field markings and in-flight animation rendering have been identified as separate future phases (20 and 21). Both are confirmed limitations of the current resize behavior and are deliberately deferred rather than treated as completed fixes.
+
+## PR Review Checkpoint
+
+Status: Pending discussion with CJ.
+
+The existing change set is already substantial. The immediate question is how to make review manageable, not how to implement the remaining phases. Discuss whether CJ would prefer reviewing the architecture first, reviewing the existing branch in logical stages, or splitting the work into smaller PRs. No split or further expansion of the implementation has been decided.
+
+The following is the read-only Git review snapshot for `layout-dialog` at `61c146879`, before this documentation update:
+
+| Comparison                                         | Files | Lines added | Lines removed |
+| -------------------------------------------------- | ----: | ----------: | ------------: |
+| `master...HEAD` (PR diff, merge base `d9186453c`)  |   192 |       6,497 |         1,686 |
+| Direct comparison of `master` and `HEAD`           |   281 |       6,544 |         6,129 |
+| `67f1aa249..HEAD` (Phase 15 checkpoint)            |   245 |       8,554 |         2,440 |
+| `5f95a3ce7..HEAD` (Phase 16, after upstream merge) |    96 |       1,677 |           628 |
+
+The full PR diff includes 165 files in `ffb-client-logic`, 24 in `ffb-client`, two in `ffb-common`, and this plan. At the time of the review, local `master`, `origin/master`, and `upstream/master` all pointed to `4c66fcc73`. The direct tip comparison includes 26 commits reachable only from master, including newer Squig Rage work. The Phase 15 checkpoint comparison also includes the upstream re-roll and Skill Settings changes merged at `5f95a3ce7`. The 192-file PR diff and the 96-file Phase 16 diff therefore describe different review scopes; the larger comparison counts should not be interpreted as additional implementation work in Phase 16.
+
+The review found a clean working tree and did not compile or run tests. These statistics describe the reviewed commit, not future changes to the plan or branch.
 
 ## Scale Concepts
 
@@ -81,6 +100,8 @@ settings + current content size
   -> final panel placement
   -> ClientLayoutResult
   -> PitchViewport + Swing component bounds
+  -> component and field initialization/refresh as needed
+  -> update visible dialog scales, sizes, and positions
 ```
 
 Rules:
@@ -91,6 +112,8 @@ Rules:
 - Viewports must not make layout decisions.
 - Components must not infer runtime layout from preferred sizes.
 - Exact pitch scale must be produced by pitch fitting, not reverse-engineered from rounded pitch bounds.
+- Layout changes must not be treated as game-state transitions. Keep existing dialog instances and active handlers; update their geometry after the field and components have been refreshed.
+- Temporary field markings and active animations are exceptions to fully reconstructible rendering today; their future lifecycle is addressed in Phases 20 and 21.
 
 ## Phase 1: Centralize Pitch Transform
 
@@ -287,19 +310,33 @@ Known dialog resizing, positioning, and lifecycle issues were deliberately defer
 
 ## Phase 16: Dialog Layout And Lifecycle
 
-Status: Next.
+Status: Implemented on `layout-dialog` through `61c146879`. Full desktop validation remains open. Temporary pitch markings and in-flight animations are deferred to Phases 20 and 21.
 
-Dialogs currently do not reliably resize or reposition when the effective GUI scale, available viewport, or selected layout changes. A layout change can also recreate dialogs, and duplicate login dialogs have been observed. The existing dialog restoration path was retained after an attempted removal was reverted; its responsibilities need to be understood before changing it.
+### Architecture and lifecycle
 
-Review `UserInterface`, `DialogManager`, dialog handlers, dialog positioning and sizing, and client-state reinitialization as one lifecycle. Distinguish a geometry update from a change in the active dialog or game state. Resizing a window or changing GUI scale should not itself be treated as a new game-state transition.
+The geometry of an active dialog is now updated independently of game-state transitions. `UserInterface` retains the current `ClientLayoutResult`, exposes the layout bounds, and preserves the existing desktop when rebuilding components. Normal resizing, GUI-scale preview, divider adjustments, and layout switching update the dimension providers and viewports and apply the new component bounds. Visible dialogs are then updated using `Dialog.updateScale()`.
 
-- Determine how open dialogs should respond to runtime GUI scale changes, including changes caused by window resizing.
-- Define positioning relative to the current layout/viewport and keep dialogs within the visible client area, including smaller windows.
-- Preserve the active dialog's contents, selections, interaction state, focus, and keyboard behavior when updating its geometry.
-- Investigate duplicate login dialogs and other unnecessary recreation during layout changes. Review the existing dialog restoration and client-state reinitialization flow before removing or replacing it.
-- Validate dialogs across layout switches, GUI scale previews, normal resize, maximize/restore, replay and active game states. Preserve dialog completion, action handling and modal behavior.
+`Dialog.updateScale()` walks the content tree, updates `Scalable` controls, packs the dialog, and reapplies its positioning policy. Placement is recalculated even when the effective scale does not change. On ordinary resizing the dialog update follows field refresh; on a full component reinitialization it follows `init(null)`, so it no longer runs before the field is initialized.
 
-The exact update mechanism, placement policy, and division of responsibilities are to be agreed after inspecting the dialog implementation. Do not assume that every dialog can be handled identically or that recreating it is safe.
+The relayout path no longer calls `ClientState.reinitializeLocalState()` or resets the `DialogManager` shown parameter to force a new handler. Startup and normal game-state updates still drive the manager. Retaining dialog instances preserves their control models, selections, close listeners, and keyboard guards instead of recreating login, progress, replay choice, or gameplay prompts. The lifecycle changes are recorded in `637c1c54e`, `b20f7827e`, and `896540c85`.
+
+### Sizing and positioning
+
+Base packing caps dialog width and height at 90% of the calculated layout bounds. Default placement centers horizontally in the layout and vertically over the pitch, with the top edge clamped to the layout. About, help and statistics dialogs, License, and standalone Buy Cards center on the full layout. The three combined or inducement purchase dialogs align 10 pixels below the top edge. Team Setup uses the common packing path without its former fixed minimum.
+
+`DialogPlayerChoice` retains its logical field coordinate and projects the anchor through `PitchViewport`. It clamps the vertical position, using default centering when no usable pitch anchor exists. Each pack tries the full list and reduces the visible row count when required, allowing rows to return when more space is available. When a coach cancels the Skip confirmation, the retained chooser is shown again and its scale and position are refreshed. The existing GTK attachment-time `pack()` behavior remains unchanged; the reopening fix is localized to the player-choice handler.
+
+What's New, Chat Commands, Credits, Game Statistics, and Key Bindings retain their editor panes and regenerate HTML when the effective GUI scale changes. Their preferred sizes are recalculated during packing. Game Statistics retains its tabs and scales the tab font. License retains its text area and recomputes its monospaced font and scroll-pane size.
+
+### Swing controls, fonts, icons, and scale policy
+
+Custom Swing wrappers implement `Scalable` and retain an unscaled reference font. Each update derives the displayed font from that baseline rather than repeatedly scaling an already rounded font. Custom styles use `setReferenceFont()`. This covers buttons, labels, checkboxes, combo boxes, lists, menus and menu items, text and password fields, progress bars, radio controls, tabs, and tables. Tables also retain a separate reference header font. Checklist renderers refresh explicitly and invalidate cached cell sizes. Chat input uses the same font-scaling mechanism instead of its previous font-reset workaround.
+
+`DimensionProvider` supplies font and icon scaling helpers, and `FontCache` can supply reference fonts. Controls retain their original dimension provider. The base dialog provider follows pitch scale, as do player checklists. HTML and License content, About artwork, and chat input use GUI scale. The relayout pass refreshes both kinds of consumers; a broad change to the dialog scale policy is not part of the retained implementation.
+
+`ScalableIcon` retains an image supplier and resolves a replacement from the current cache, factory, or renderer when rescaled. Labels and buttons retain ordinary icons and respect replacement or removal. This is used for resource icons, block and penalty-shootout dice, checklist sprites, inducement table sprites, About artwork, and Skill Settings help icons. Inducement models refresh their icon cells in place without replacing row data or selections.
+
+Game and team selection tables recompute row heights, column widths, and scroll viewport size from the current metrics. Inducement tables recompute scaled columns, icon rows, and viewports. Petty Cash and Sound Volume recompute constraints previously captured at initialization. Inducement dropdowns use the `BasicComboBoxUI` sizing changes to avoid selected-value clipping. Login recreates its titled borders during packing.
 
 ## Phase 17: Fullscreen And Wide Redesign
 
@@ -343,4 +380,61 @@ Complete the presentation work without unnecessarily reopening the geometry arch
 - Validate all layouts and resize policies at GUI 100% and reduced preferences, across narrow, wide, tall, minimum-sized, maximized and fullscreen configurations. Check maximize/restore, layout switching, dialogs, setup drag/drop, input and overlays, status/resources, log/chat scrolling and replay controls.
 - Verify settings compatibility, persistence, reset behavior and restoration across sessions. Add focused automated regression tests for defects discovered during validation, and run the full `mvn clean install` before release.
 
-Finalize change list entries and user documentation once the target release and behavior are known.
+### Known geometry and persistence issues to revisit
+
+The earlier static branch review identified the following additional cases. They have not been resolved in the current regression-fix work and should be reproduced or rechecked against the final implementation before changes are made:
+
+- Landscape at minimum divider scale: scoreboard indicators can clip or overlap, particularly Cheering Fans and weather.
+- Maximized Landscape/Wide divider: width-limited adjustments may change the effective GUI scale and miss the requested pitch height.
+- Portrait: the frame minimum width may retain the previous GUI preference after a GUI-scale change.
+- Saved normal window size: startup can read local properties before server settings arrive; the received remote value may not be applied to the open frame. Revisit under Phase 18 when defining persistence behavior.
+
+Finalize change list entries and user documentation once the target release and behavior are known. Release validation should cover the phases included in the intended release; Phase 19 is a validation gate, not a requirement to execute all numbered phases in order.
+
+## Phase 20: Temporary Field Marking Rendering
+
+Status: Deferred. Confirmed resize regression; design not yet agreed.
+
+The Kick skill prompt can remain visible while its two shaded landing squares and K marker disappear after resizing. The handler currently draws the squares directly into `FieldLayerRangeRuler` and draws a `FieldMarker` directly into `FieldLayerMarker`. Field refresh reconstructs the layers from the game/field model, but these particular temporary markings are not part of that reconstructible state. The existing dialog remains open and is not recreated, so the original drawing code is not invoked again. Correcting the order of dialog scaling relative to field initialization does not by itself restore the markings.
+
+This exposes a broader distinction between the logical lifetime of a marking and its rendered pixels. Normal and transient field markers already have a model-backed rendering path; range-ruler content is reconstructed from the range-ruler model. Temporary client-side highlights do not consistently use equivalent state-driven rendering. The existing transient marker mechanism may be suitable for the K marker, but the two colored squares do not have a verified equivalent. Its ownership, synchronization, and removal behavior need investigation before choosing that approach.
+
+The goal is to make temporary field visuals reconstructible at the current viewport without altering game decisions or extending their intended lifetime. The scope should include Kick, temporary target selections and other client-side highlights, with an audit of related marking paths. Distinguish regressions introduced by the new layout from older limitations rather than treating all temporary-marking issues as new defects.
+
+- Establish the existing ownership and lifecycle of each marking, including explicit clearing, dialog completion, handler replacement, and game-state changes.
+- Keep logical coordinates and appearance separate from pixel buffers where needed; redraw using the current pitch geometry.
+- Reuse existing marking mechanisms where appropriate. Decide whether a generalized field-layer solution or a smaller handler-based refresh is the better fit after inspection; neither is an agreed implementation.
+- Ensure a resize neither resurrects dismissed markings nor changes game state, sends commands, or recreates a gameplay prompt.
+- Test Kick both before and after answering, across resize, orientation changes, and layout switches. Verify normal and transient field markers, range rulers, and other temporary selection highlights do not regress.
+
+No Kick fix is claimed in the current branch. The attempted local and generic redraw approaches have not produced an agreed solution. This work is intentionally separated from the current PR review checkpoint.
+
+## Phase 21: Animation Rendering And Rescaling
+
+Status: Deferred. Confirmed in-flight resize limitation; proposed architecture requires further design.
+
+Ball, bomb, and kickoff animations have been observed not to rescale correctly during client resizing. The subsequent read-only animation investigation identified two related causes:
+
+- `AnimationProjector` retains projected pixel endpoints, current position and interception cutoff. Several sequences also retain scaled sprites, square centers, field centers, or orientation-dependent scale curves from construction. After a viewport change, the next frame can use stale geometry or a stale image even though the icon cache was invalidated.
+- Animations currently draw into the range-ruler layer. Field resizing replaces buffers, and `refreshField()` reinitializes that layer even when buffer dimensions do not change. This erases the displayed animation frame. A kickoff banner can disappear during a timed hold because no drawing occurs until the hold finishes.
+
+The source audit identifies the following affected or potentially affected animation paths:
+
+| Animation family                                                                             | Dependencies to address                                                                                                              |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Ball passes, Hail Mary passes, kickoff flight, bomb throws, thrown teammates, rocks and kegs | Shared `AnimationProjector` pixel path and `AnimationSequenceThrowing` scaled sprite.                                                |
+| Kickoff event and prayer banners                                                             | `AnimationSequenceKickoff` cached field center and orientation-dependent scale curve.                                                |
+| Breathe Fire, Trickster, Then I Started Blastin'                                             | Shared projector or `AnimationSequenceChained` cached square centers; Trickster captures a player sprite before `IN_THE_AIR`.        |
+| Cards, bomb explosions, Fireball, Lightning, Zap, fumbled kegs                               | Card center and generated image; square-based effects generally retain logical coordinates but still need their held frame restored. |
+
+The intended behavior is to retain logical animation progress (world-space path fraction or frame index), project the current frame through the current `PitchViewport`, and redraw it at its current scale. Resizing must not advance or restart an animation, replay its sound, change its completion timing, or interfere with game-command processing.
+
+The following is the proposed design direction, not an approved implementation:
+
+1. Separate animation drawing from the range-ruler layer using a dedicated animation `FieldLayer`, if the existing compositor supports the separation cleanly. Keep dirty bounds and buffer replacement local to animation rendering. Preserve rendering order and partial repaint behavior.
+2. Track flight progress independently of pixels in `AnimationProjector`. Preserve launch-time timing, interception cutoff, and size curves, including stationary/same-square effects. Resolve current positions, orientation and sprite scale when rendering. Regenerate cached card and player sprites when needed without losing their original appearance.
+3. Separate frame advancement from drawing the current frame. Timer ticks advance and render; field reconstruction only renders the retained frame, including during a timed hold. Keep completion and restoration of hidden game objects in `ClientCommandHandlerModelSync`.
+
+These changes should be designed, tested, and committed in coherent stages. Verification should include an intercepted pass, bomb and kickoff flights, an orientation switch during a kickoff banner hold, a thrown teammate, Trickster and stationary Breathe Fire, and normal animation behavior without resizing. Check timing, sounds, final cleanup, replay behavior, and resumption of command processing.
+
+This is a separate refactor because of its breadth and potential timing regressions. It is not required to expand the current branch before discussing the existing PR review with CJ.
