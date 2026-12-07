@@ -24,10 +24,12 @@ public interface IServerJsonOption extends IJsonOption {
 
     JsonObjectOption ACTIVE_EFFECTS = new JsonObjectOption("activeEffects");
     JsonBooleanOption ADD_BLOCK_DIE_HANDLED = new JsonBooleanOption("addBlockDieHandled");
+    JsonBooleanOption ADD_DEFENDER_CHAINSAW = new JsonBooleanOption("addDefenderChainsaw");
     JsonBooleanOption ADMIN_MODE = new JsonBooleanOption("adminMode");
     JsonBooleanOption ALREADY_REPORTED = new JsonBooleanOption("alreadyReported");
     JsonBooleanOption ALLOW_MOVE_AFTER_BOMB = new JsonBooleanOption("allowMoveAfterBomb");
     JsonBooleanOption ALLOW_SECOND_BLOCK_ACTION = new JsonBooleanOption("allowSecondBlockAction");
+    JsonBooleanOption ALLOW_ATTACKER_CHAINSAW = new JsonBooleanOption("allowAttackerChainsaw");
     JsonStringOption ALTERNATE_GOTO_LABEL = new JsonStringOption("gotoLabelOnBlock");
     JsonBooleanOption ALREADY_DROPPED = new JsonBooleanOption("alreadyDropped");
     JsonBooleanOption ARGUE_THE_CALL_CHOICE_AWAY = new JsonBooleanOption("argueTheCallChoiceAway");
@@ -93,6 +95,7 @@ public interface IServerJsonOption extends IJsonOption {
     JsonBooleanOption END_TURN_WITHOUT_KNOCKDOWN = new JsonBooleanOption("endTurnWithoutKnockdown");
     JsonBooleanOption EVALUATE = new JsonBooleanOption("evaluate");
     JsonStringArrayOption FAN_INTERACTION = new JsonStringArrayOption("fanInteraction");
+    JsonBooleanOption FAILED_ARMOUR_PLACES_PRONE = new JsonBooleanOption("failedArmourPlacesProne");
     JsonBooleanOption FEED_ON_PLAYER_CHOICE = new JsonBooleanOption("feedOnPlayerChoice");
     JsonBooleanOption FEEDING_ALLOWED = new JsonBooleanOption("feedingAllowed");
     JsonStringArrayOption FRIENDS_WITH_REF = new JsonStringArrayOption("friendsWithRef");
@@ -144,6 +147,7 @@ public interface IServerJsonOption extends IJsonOption {
     JsonArrayOption INJURY_RESULTS_REGENERATION_FAILED = new JsonArrayOption("injuryResultsRegenerationFailed");
     JsonObjectOption INJURY_RESULT_DEFENDER = new JsonObjectOption("injuryResultDefender");
     JsonObjectOption INJURY_TYPE_SERVER_STATE = new JsonObjectOption("injuryTypeServerState");
+    JsonStringOption INJURY_TYPE_SERVER_MODE = new JsonStringOption("injuryTypeServerMode");
     JsonBooleanOption INTERCEPTION_SUCCESSFUL = new JsonBooleanOption("interceptionSuccessfull");
     JsonBooleanOption INTERCEPTOR_CHOSEN = new JsonBooleanOption("interceptorChosen");
     JsonBooleanOption IS_KICKED_PLAYER = new JsonBooleanOption("isKickedPlayer");
@@ -226,6 +230,8 @@ public interface IServerJsonOption extends IJsonOption {
     JsonBooleanOption TOUCHDOWN = new JsonBooleanOption("touchdown");
     JsonBooleanOption USE_ALTERNATE_LABEL = new JsonBooleanOption("useAlternateLabel");
     JsonBooleanOption USE_ARM_BAR_MODIFIERS = new JsonBooleanOption("useArmBarModifiers");
+    JsonBooleanOption USE_CHAINSAW = new JsonBooleanOption("useChainsaw");
+    JsonBooleanOption USE_INJURY_MODIFIERS = new JsonBooleanOption("useInjuryModifiers");
     JsonBooleanOption USE_KICK_CHOICE = new JsonBooleanOption("useKickChoice");
     JsonBooleanOption USE_STAR_OF_THE_SHOW = new JsonBooleanOption("useStarOfTheShow");
     JsonBooleanOption USING_BLAST_IT = new JsonBooleanOption("usingBlastIt");

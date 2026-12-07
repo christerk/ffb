@@ -4,9 +4,11 @@ import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.factory.InjuryModifierFactory;
 import com.fumbbl.ffb.injury.common.DropJump;
 import com.fumbbl.ffb.injury.context.InjuryContext;
+import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
@@ -21,6 +23,7 @@ import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
 
 import com.eclipsesource.json.JsonObject;
+import com.eclipsesource.json.JsonValue;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -32,7 +35,7 @@ import java.util.stream.Collectors;
 @RulesCollection(Rules.BB2025)
 public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJump> {
 
-	private Player<?> divingTackler;
+	private String divingTacklerId;
 
 	public InjuryTypeDropJump() {
 		this(null);
@@ -40,21 +43,21 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 
 	public InjuryTypeDropJump(Player<?> divingTackler) {
 		super(new DropJump());
-		this.divingTackler = divingTackler;
+		this.divingTacklerId = divingTackler != null ? divingTackler.getId() : null;
 	}
 
 	@Override
-	public void addStateTo(JsonObject jsonObject) {
-		super.addStateTo(jsonObject);
-		if (divingTackler != null) {
-			IServerJsonOption.DIVING_TACKLER_ID.addTo(jsonObject, divingTackler.getId());
-		}
+	public JsonObject toJsonValue() {
+		JsonObject jsonObject = super.toJsonValue();
+		IServerJsonOption.DIVING_TACKLER_ID.addTo(jsonObject, divingTacklerId);
+		return jsonObject;
 	}
 
 	@Override
-	public void initStateFrom(Game game, JsonObject jsonObject) {
-		super.initStateFrom(game, jsonObject);
-		divingTackler = game.getPlayerById(IServerJsonOption.DIVING_TACKLER_ID.getFrom(game.getRules(), jsonObject));
+	public InjuryTypeDropJump initFrom(IFactorySource source, JsonValue jsonValue) {
+		super.initFrom(source, jsonValue);
+		divingTacklerId = IServerJsonOption.DIVING_TACKLER_ID.getFrom(source, UtilJson.toJsonObject(jsonValue));
+		return this;
 	}
 
 	@Override
@@ -152,6 +155,7 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 			return jumpArmBarPlayer;
 		}
 
+		Player<?> divingTackler = game.getPlayerById(divingTacklerId);
 		if (divingTackler != null && divingTackler.getSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnDodge) != null) {
 			return Optional.of(divingTackler);
 		}

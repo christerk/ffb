@@ -12,8 +12,6 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServer;
 import com.fumbbl.ffb.util.Scanner;
 
-import com.eclipsesource.json.JsonObject;
-
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -47,20 +45,20 @@ public class InjuryTypeServerFactory implements INamedObjectFactory {
 	}
 
 	/**
-	 * Creates the server injury type wrapping the given injury type class, using its default constructor.
+	 * Creates the server injury type wrapping the given injury type class, using its default constructor. If there is
+	 * none for the class itself, the one for its closest superclass is used (e.g. a foul with chainsaw is handled by the
+	 * server injury type for fouls).
 	 *
 	 * @return the server injury type or null if there is none for the given class
 	 */
 	public InjuryTypeServer<?> forClass(Class<? extends InjuryType> injuryTypeClass) {
-		Class<?> serverType = serverTypes.get(injuryTypeClass);
-		return serverType != null ? instantiate(serverType) : null;
-	}
-
-	/**
-	 * Restores the constructor arguments written by {@link InjuryTypeServer#addStateTo(JsonObject)}.
-	 */
-	public void initState(InjuryTypeServer<?> injuryType, JsonObject state) {
-		injuryType.initStateFrom(game, state);
+		for (Class<?> cls = injuryTypeClass; cls != null && InjuryType.class.isAssignableFrom(cls); cls = cls.getSuperclass()) {
+			Class<?> serverType = serverTypes.get(cls);
+			if (serverType != null) {
+				return instantiate(serverType);
+			}
+		}
+		return null;
 	}
 
 	private InjuryTypeServer<?> instantiate(Class<?> serverType) {

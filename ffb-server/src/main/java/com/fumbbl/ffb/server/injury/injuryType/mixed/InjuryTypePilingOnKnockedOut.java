@@ -17,7 +17,7 @@ import com.fumbbl.ffb.server.step.IStep;
 @RulesCollection(Rules.BB2016)
 @RulesCollection(Rules.BB2020)
 public class InjuryTypePilingOnKnockedOut extends InjuryTypeServer<PilingOnKnockedOut> {
-	public InjuryTypePilingOnKnockedOut(IStep step) {
+	public InjuryTypePilingOnKnockedOut() {
 		super(new PilingOnKnockedOut());
 	}
 

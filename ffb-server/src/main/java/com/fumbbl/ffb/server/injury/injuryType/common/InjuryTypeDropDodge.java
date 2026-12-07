@@ -4,9 +4,11 @@ import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.factory.InjuryModifierFactory;
 import com.fumbbl.ffb.injury.common.DropDodge;
 import com.fumbbl.ffb.injury.context.InjuryContext;
+import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
@@ -20,6 +22,7 @@ import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
 
 import com.eclipsesource.json.JsonObject;
+import com.eclipsesource.json.JsonValue;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -29,7 +32,7 @@ import java.util.stream.Collectors;
 
 @RulesCollection(Rules.COMMON)
 public class InjuryTypeDropDodge extends ModificationAwareInjuryTypeServer<DropDodge> {
-	private Player<?> divingTackler;
+	private String divingTacklerId;
 	private boolean useArmBarModifiers;
 
 	public InjuryTypeDropDodge() {
@@ -46,26 +49,27 @@ public class InjuryTypeDropDodge extends ModificationAwareInjuryTypeServer<DropD
 
 	private InjuryTypeDropDodge(Player<?> divingTackler, boolean useArmBarModifiers) {
 		super(new DropDodge());
-		this.divingTackler = divingTackler;
+		this.divingTacklerId = divingTackler != null ? divingTackler.getId() : null;
 		this.useArmBarModifiers = useArmBarModifiers;
 	}
 
 	@Override
-	public void addStateTo(JsonObject jsonObject) {
-		super.addStateTo(jsonObject);
-		if (divingTackler != null) {
-			IServerJsonOption.DIVING_TACKLER_ID.addTo(jsonObject, divingTackler.getId());
-		}
+	public JsonObject toJsonValue() {
+		JsonObject jsonObject = super.toJsonValue();
+		IServerJsonOption.DIVING_TACKLER_ID.addTo(jsonObject, divingTacklerId);
 		IServerJsonOption.USE_ARM_BAR_MODIFIERS.addTo(jsonObject, useArmBarModifiers);
+		return jsonObject;
 	}
 
 	@Override
-	public void initStateFrom(Game game, JsonObject jsonObject) {
-		super.initStateFrom(game, jsonObject);
-		divingTackler = game.getPlayerById(IServerJsonOption.DIVING_TACKLER_ID.getFrom(game.getRules(), jsonObject));
+	public InjuryTypeDropDodge initFrom(IFactorySource source, JsonValue jsonValue) {
+		super.initFrom(source, jsonValue);
+		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
+		divingTacklerId = IServerJsonOption.DIVING_TACKLER_ID.getFrom(source, jsonObject);
 		if (IServerJsonOption.USE_ARM_BAR_MODIFIERS.isDefinedIn(jsonObject)) {
-			useArmBarModifiers = IServerJsonOption.USE_ARM_BAR_MODIFIERS.getFrom(game.getRules(), jsonObject);
+			useArmBarModifiers = IServerJsonOption.USE_ARM_BAR_MODIFIERS.getFrom(source, jsonObject);
 		}
+		return this;
 	}
 
 	@Override
@@ -140,6 +144,7 @@ public class InjuryTypeDropDodge extends ModificationAwareInjuryTypeServer<DropD
 				.map(player -> player.getSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnDodge))
 				.filter(Objects::nonNull).findFirst().orElseGet(() -> {
 
+					Player<?> divingTackler = game.getPlayerById(divingTacklerId);
 					if (divingTackler != null && game.getFieldModel().getPlayerCoordinate(divingTackler).equals(fromCoordinate)) {
 						return divingTackler.getSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnDodge);
 					}

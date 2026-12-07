@@ -6,20 +6,25 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.INamedObject;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.SendToBoxReason;
+import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.injury.InjuryType;
 import com.fumbbl.ffb.injury.context.InjuryContext;
+import com.fumbbl.ffb.json.IJsonSerializable;
+import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.mechanic.RollMechanic;
 import com.fumbbl.ffb.server.step.IStep;
 
 import com.eclipsesource.json.JsonObject;
+import com.eclipsesource.json.JsonValue;
 
-public abstract class InjuryTypeServer<T extends InjuryType> implements INamedObject {
+public abstract class InjuryTypeServer<T extends InjuryType> implements INamedObject, IJsonSerializable {
 
 	protected T injuryType;
 	protected InjuryContext injuryContext;
@@ -35,17 +40,35 @@ public abstract class InjuryTypeServer<T extends InjuryType> implements INamedOb
 	}
 
 	/**
-	 * Adds the state needed to restore this injury type, i.e. the arguments passed to its constructor, to the given
-	 * json object. Subclasses with constructor arguments have to add them.
+	 * Writes the members of this injury type. Subclasses with members of their own have to add them. The injury type
+	 * itself is identified by its name, see {@link InjuryTypeServerSerializer}.
 	 */
-	public void addStateTo(JsonObject jsonObject) {
+	@Override
+	public JsonObject toJsonValue() {
+		JsonObject jsonObject = new JsonObject();
+		IServerJsonOption.FAILED_ARMOUR_PLACES_PRONE.addTo(jsonObject, injuryType.failedArmourPlacesProne());
+		JsonObject contextObject = new JsonObject();
+		injuryContext.toJsonValue(contextObject);
+		IServerJsonOption.INJURY_CONTEXT.addTo(jsonObject, contextObject);
+		return jsonObject;
 	}
 
 	/**
-	 * Restores the constructor arguments written by {@link #addStateTo(JsonObject)} on an instance created by the
-	 * default constructor.
+	 * Restores the members written by {@link #toJsonValue()} on an instance created by the default constructor. Members
+	 * missing in the json keep the values set by the default constructor.
 	 */
-	public void initStateFrom(Game game, JsonObject jsonObject) {
+	@Override
+	public InjuryTypeServer<T> initFrom(IFactorySource source, JsonValue jsonValue) {
+		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
+		if (IServerJsonOption.FAILED_ARMOUR_PLACES_PRONE.isDefinedIn(jsonObject)) {
+			injuryType.setFailedArmourPlacesProne(IServerJsonOption.FAILED_ARMOUR_PLACES_PRONE.getFrom(source, jsonObject));
+		}
+		JsonObject contextObject = IServerJsonOption.INJURY_CONTEXT.getFrom(source, jsonObject);
+		if (contextObject != null) {
+			injuryContext = new InjuryContext();
+			injuryContext.initFrom(source, contextObject);
+		}
+		return this;
 	}
 
 	public InjuryContext injuryContext() {

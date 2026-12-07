@@ -5,9 +5,11 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.factory.ArmorModifierFactory;
+import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.factory.InjuryModifierFactory;
 import com.fumbbl.ffb.injury.common.Stab;
 import com.fumbbl.ffb.injury.context.InjuryContext;
+import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
@@ -17,8 +19,12 @@ import com.fumbbl.ffb.modifiers.InjuryModifier;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
 import com.fumbbl.ffb.util.UtilCards;
+
+import com.eclipsesource.json.JsonObject;
+import com.eclipsesource.json.JsonValue;
 
 import java.util.Optional;
 import java.util.Set;
@@ -26,8 +32,12 @@ import java.util.Set;
 @RulesCollection(Rules.BB2016)
 @RulesCollection(Rules.BB2020)
 public class InjuryTypeStab extends ModificationAwareInjuryTypeServer<Stab> {
-	private final boolean useInjuryModifiers;
-	private final boolean addDefenderChainsaw;
+	private boolean useInjuryModifiers;
+	private boolean addDefenderChainsaw;
+
+	public InjuryTypeStab() {
+		this(true);
+	}
 
 	public InjuryTypeStab(boolean useInjuryModifiers) {
 		this(useInjuryModifiers, false);
@@ -38,6 +48,27 @@ public class InjuryTypeStab extends ModificationAwareInjuryTypeServer<Stab> {
 		this.useInjuryModifiers = useInjuryModifiers;
 		this.addDefenderChainsaw = addDefenderChainsaw;
 		super.setFailedArmourPlacesProne(false);
+	}
+
+	@Override
+	public JsonObject toJsonValue() {
+		JsonObject jsonObject = super.toJsonValue();
+		IServerJsonOption.USE_INJURY_MODIFIERS.addTo(jsonObject, useInjuryModifiers);
+		IServerJsonOption.ADD_DEFENDER_CHAINSAW.addTo(jsonObject, addDefenderChainsaw);
+		return jsonObject;
+	}
+
+	@Override
+	public InjuryTypeStab initFrom(IFactorySource source, JsonValue jsonValue) {
+		super.initFrom(source, jsonValue);
+		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
+		if (IServerJsonOption.USE_INJURY_MODIFIERS.isDefinedIn(jsonObject)) {
+			useInjuryModifiers = IServerJsonOption.USE_INJURY_MODIFIERS.getFrom(source, jsonObject);
+		}
+		if (IServerJsonOption.ADD_DEFENDER_CHAINSAW.isDefinedIn(jsonObject)) {
+			addDefenderChainsaw = IServerJsonOption.ADD_DEFENDER_CHAINSAW.getFrom(source, jsonObject);
+		}
+		return this;
 	}
 
 	@Override

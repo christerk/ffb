@@ -5,10 +5,12 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.factory.ArmorModifierFactory;
+import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.factory.InjuryModifierFactory;
 import com.fumbbl.ffb.injury.common.Foul;
 import com.fumbbl.ffb.injury.common.FoulWithChainsaw;
 import com.fumbbl.ffb.injury.context.InjuryContext;
+import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
@@ -19,9 +21,13 @@ import com.fumbbl.ffb.modifiers.InjuryModifier;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
+
+import com.eclipsesource.json.JsonObject;
+import com.eclipsesource.json.JsonValue;
 
 import java.util.Optional;
 import java.util.Set;
@@ -29,11 +35,33 @@ import java.util.Set;
 @RulesCollection(Rules.BB2016)
 @RulesCollection(Rules.BB2020)
 public class InjuryTypeFoul extends ModificationAwareInjuryTypeServer<Foul> {
-	private final boolean useChainsaw;
+	private boolean useChainsaw;
+
+	public InjuryTypeFoul() {
+		this(false);
+	}
 
 	public InjuryTypeFoul(boolean useChainsaw) {
 		super(useChainsaw ? new FoulWithChainsaw() : new Foul());
 		this.useChainsaw = useChainsaw;
+	}
+
+	@Override
+	public JsonObject toJsonValue() {
+		JsonObject jsonObject = super.toJsonValue();
+		IServerJsonOption.USE_CHAINSAW.addTo(jsonObject, useChainsaw);
+		return jsonObject;
+	}
+
+	@Override
+	public InjuryTypeFoul initFrom(IFactorySource source, JsonValue jsonValue) {
+		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
+		if (IServerJsonOption.USE_CHAINSAW.isDefinedIn(jsonObject)) {
+			useChainsaw = IServerJsonOption.USE_CHAINSAW.getFrom(source, jsonObject);
+			injuryType = useChainsaw ? new FoulWithChainsaw() : new Foul();
+		}
+		super.initFrom(source, jsonValue);
+		return this;
 	}
 
 	@Override

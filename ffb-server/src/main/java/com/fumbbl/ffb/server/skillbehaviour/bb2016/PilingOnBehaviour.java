@@ -96,7 +96,7 @@ public class PilingOnBehaviour extends SkillBehaviour<PilingOn> {
 							}
 							if (rolledDouble && UtilGameOption.isOptionEnabled(game, GameOptionId.PILING_ON_TO_KO_ON_DOUBLE)) {
 								step.publishParameter(new StepParameter(StepParameterKey.INJURY_RESULT,
-										UtilServerInjury.handleInjury(step, new InjuryTypePilingOnKnockedOut(step), null,
+										UtilServerInjury.handleInjury(step, new InjuryTypePilingOnKnockedOut(), null,
 												actingPlayer.getPlayer(), attackerCoordinate, null, null, ApothecaryMode.ATTACKER)));
 							}
 						}

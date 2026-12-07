@@ -1,7 +1,6 @@
 package com.fumbbl.ffb.server.factory;
 
 import com.fumbbl.ffb.FactoryType.Factory;
-import com.fumbbl.ffb.FantasyFootballException;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -22,11 +21,14 @@ import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServerSerializer;
 import com.fumbbl.ffb.server.injury.injuryType.bb2016.InjuryTypeBomb;
 import com.fumbbl.ffb.server.injury.injuryType.bb2016.InjuryTypeThrowARock;
 import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropDodgeForSpp;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeStab;
 import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeCrowdPush;
 import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeDropDodge;
 import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeDropGFI;
+import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypeBlock;
 import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypeBombWithModifier;
 import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypeDropJump;
+import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypeFoul;
 import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypeThrowARockStalling;
 import com.fumbbl.ffb.util.Scanner;
 
@@ -35,12 +37,13 @@ import com.eclipsesource.json.JsonValue;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
-import java.util.Collections;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -56,7 +59,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * Verifies that server injury types serialized by steps and contexts can be restored per rules version, including
- * their constructor state.
+ * their members.
  */
 class InjuryTypeServerFactoryTest {
 
@@ -90,6 +93,7 @@ class InjuryTypeServerFactoryTest {
 		source = mock(IFactorySource.class);
 		when(source.forContext(any())).thenReturn(source);
 		doReturn(factory).when(source).getFactory(Factory.INJURY_TYPE_SERVER);
+		doReturn(injuryTypeFactory).when(source).getFactory(Factory.INJURY_TYPE);
 	}
 
 	private Player<?> player(String id) {
@@ -182,12 +186,14 @@ class InjuryTypeServerFactoryTest {
 		setUp(Rules.BB2025);
 		JsonObject withState = new JsonObject();
 		serializer.addTo(withState, new com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJump(divingTackler));
-		JsonObject withoutState = new JsonObject();
-		serializer.addTo(withoutState, new InjuryTypeCrowdPush());
+		JsonObject withoutMembers = new JsonObject();
+		serializer.addTo(withoutMembers, new InjuryTypeCrowdPush());
 
 		assertFalse(withState.toString().contains("com.fumbbl"), withState.toString());
+		assertFalse(withoutMembers.toString().contains("com.fumbbl"), withoutMembers.toString());
 		assertEquals(DIVING_TACKLER_ID, divingTacklerId(IServerJsonOption.INJURY_TYPE_SERVER_STATE.getFrom(source, withState)));
-		assertEquals(Collections.singletonList(IServerJsonOption.INJURY_TYPE_SERVER.getKey()), withoutState.names());
+		assertEquals(Arrays.asList(IServerJsonOption.INJURY_TYPE_SERVER.getKey(), IServerJsonOption.INJURY_TYPE_SERVER_STATE.getKey()),
+			withoutMembers.names());
 	}
 
 	@Test
@@ -254,14 +260,10 @@ class InjuryTypeServerFactoryTest {
 			InjuryTypeServerFactory factory = source.getFactory(Factory.INJURY_TYPE_SERVER);
 			for (InjuryType injuryType : injuryTypeFactory.getInjuryTypes()) {
 				String description = rules + " " + injuryType.getName();
-				try {
-					InjuryTypeServer<?> serverType = factory.forName(injuryType.getName());
-					if (serverType != null) {
-						assertSame(injuryType.getClass(), serverType.injuryType().getClass(), description);
-					}
-				} catch (FantasyFootballException e) {
-					// server types that are never serialized may require constructor arguments
-					assertTrue(e.getCause() instanceof NoSuchMethodException, description);
+				InjuryTypeServer<?> serverType = factory.forName(injuryType.getName());
+				if (serverType != null) {
+					// variants like a foul with chainsaw are handled by the server type of their superclass
+					assertTrue(serverType.injuryType().getClass().isAssignableFrom(injuryType.getClass()), description);
 				}
 			}
 		}
@@ -296,6 +298,78 @@ class InjuryTypeServerFactoryTest {
 	}
 
 	@Test
+	void restoresEveryServerInjuryTypeCreatedByItsDefaultConstructor() throws ReflectiveOperationException {
+		for (Rules rules : new Rules[]{Rules.BB2016, Rules.BB2020, Rules.BB2025}) {
+			GameOptions options = mock(GameOptions.class);
+			when(options.getRulesVersion()).thenReturn(rules);
+			setUp(rules);
+			InjuryTypeServerFactory factory = source.getFactory(Factory.INJURY_TYPE_SERVER);
+			Collection<Class<InjuryTypeServer>> serverTypes =
+				new Scanner<>(InjuryTypeServer.class).getSubclasses(options, factory::wrappedInjuryType);
+			assertFalse(serverTypes.isEmpty(), rules.name());
+			for (Class<InjuryTypeServer> serverType : serverTypes) {
+				assertRoundTrip(serverType.getConstructor().newInstance());
+			}
+		}
+	}
+
+	@Test
+	void restoresBlockMembers() {
+		for (Rules rules : new Rules[]{Rules.BB2020, Rules.BB2025}) {
+			setUp(rules);
+			InjuryTypeServer<?> block = rules == Rules.BB2025
+				? new com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeBlock(
+				com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeBlock.Mode.DO_NOT_USE_MODIFIERS, false)
+				: new InjuryTypeBlock(InjuryTypeBlock.Mode.DO_NOT_USE_MODIFIERS, false);
+
+			JsonObject state = assertRoundTrip(block);
+
+			assertEquals(InjuryTypeBlock.Mode.DO_NOT_USE_MODIFIERS.name(), IServerJsonOption.INJURY_TYPE_SERVER_MODE.getFrom(source, state));
+			assertFalse(IServerJsonOption.ALLOW_ATTACKER_CHAINSAW.getFrom(source, state));
+		}
+	}
+
+	@Test
+	void restoresFoulWithChainsaw() {
+		setUp(Rules.BB2020);
+		assertTrue(assertRestored(new InjuryTypeFoul(true)).isChainsaw());
+		assertFalse(assertRestored(new InjuryTypeFoul(false)).isChainsaw());
+		assertTrue(assertRestored(new com.fumbbl.ffb.server.injury.injuryType.bb2020.InjuryTypeFoulForSpp(true)).isChainsaw());
+
+		setUp(Rules.BB2025);
+		assertTrue(assertRestored(new com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeFoul(true)).isChainsaw());
+		assertTrue(assertRestored(new com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeFoulForSpp(true)).isChainsaw());
+	}
+
+	@Test
+	void restoresStabMembers() {
+		setUp(Rules.BB2025);
+
+		InjuryTypeStab restored = (InjuryTypeStab) assertRestored(new InjuryTypeStab(false, true));
+
+		assertFalse(restored.isUseInjuryModifiers());
+		assertTrue(IServerJsonOption.ADD_DEFENDER_CHAINSAW.getFrom(source, state(restored)));
+		assertFalse(restored.injuryType().failedArmourPlacesProne());
+	}
+
+	@Test
+	void restoresFailedArmourPlacesProneAndInjuryContext() {
+		setUp(Rules.BB2025);
+		InjuryTypeDropGFI injuryType = new InjuryTypeDropGFI();
+		injuryType.setFailedArmourPlacesProne(false);
+		injuryType.injuryContext().setDefenderId(DIVING_TACKLER_ID);
+		injuryType.injuryContext().setArmorRoll(new int[]{3, 4});
+		injuryType.injuryContext().setArmorBroken(true);
+
+		InjuryTypeServer<?> restored = assertRestored(injuryType);
+
+		assertFalse(restored.injuryType().failedArmourPlacesProne());
+		assertEquals(DIVING_TACKLER_ID, restored.injuryContext().getDefenderId());
+		assertArrayEquals(new int[]{3, 4}, restored.injuryContext().getArmorRoll());
+		assertTrue(restored.injuryContext().isArmorBroken());
+	}
+
+	@Test
 	void rejectsUnknownInjuryTypeName() {
 		setUp(Rules.BB2025);
 		InjuryTypeServerFactory factory = source.getFactory(Factory.INJURY_TYPE_SERVER);
@@ -307,6 +381,10 @@ class InjuryTypeServerFactoryTest {
 	 * @return the state of the restored injury type
 	 */
 	private JsonObject assertRoundTrip(InjuryTypeServer<?> injuryType) {
+		return state(assertRestored(injuryType));
+	}
+
+	private InjuryTypeServer<?> assertRestored(InjuryTypeServer<?> injuryType) {
 		JsonObject json = new JsonObject();
 		serializer.addTo(json, injuryType);
 
@@ -316,15 +394,13 @@ class InjuryTypeServerFactoryTest {
 		assertNotSame(injuryType, restored);
 		assertSame(injuryType.getClass(), restored.getClass());
 		assertEquals(injuryType.getName(), restored.getName());
-		JsonObject restoredState = state(restored);
-		assertEquals(state(injuryType), restoredState, injuryType.getClass().getSimpleName());
-		return restoredState;
+		assertSame(injuryType.injuryType().getClass(), restored.injuryType().getClass());
+		assertEquals(state(injuryType), state(restored), injuryType.getClass().getSimpleName());
+		return restored;
 	}
 
 	private JsonObject state(InjuryTypeServer<?> injuryType) {
-		JsonObject state = new JsonObject();
-		injuryType.addStateTo(state);
-		return state;
+		return injuryType.toJsonValue();
 	}
 
 	private boolean isValidFor(Class<?> serverType, Rules rules) {

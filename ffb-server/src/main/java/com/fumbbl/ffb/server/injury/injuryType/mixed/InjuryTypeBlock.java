@@ -5,9 +5,11 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.factory.ArmorModifierFactory;
+import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.factory.InjuryModifierFactory;
 import com.fumbbl.ffb.injury.common.Block;
 import com.fumbbl.ffb.injury.context.InjuryContext;
+import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
@@ -19,8 +21,12 @@ import com.fumbbl.ffb.option.UtilGameOption;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
 import com.fumbbl.ffb.util.UtilCards;
+
+import com.eclipsesource.json.JsonObject;
+import com.eclipsesource.json.JsonValue;
 
 import java.util.HashSet;
 import java.util.Optional;
@@ -29,8 +35,8 @@ import java.util.Set;
 @RulesCollection(Rules.BB2016)
 @RulesCollection(Rules.BB2020)
 public class InjuryTypeBlock extends ModificationAwareInjuryTypeServer<Block> {
-	private final Mode mode;
-	private final boolean allowAttackerChainsaw;
+	private Mode mode;
+	private boolean allowAttackerChainsaw;
 
 	public InjuryTypeBlock() {
 		this(Mode.REGULAR, true);
@@ -44,6 +50,28 @@ public class InjuryTypeBlock extends ModificationAwareInjuryTypeServer<Block> {
 		super(new Block());
 		this.mode = mode;
 		this.allowAttackerChainsaw = allowAttackerChainsaw;
+	}
+
+	@Override
+	public JsonObject toJsonValue() {
+		JsonObject jsonObject = super.toJsonValue();
+		IServerJsonOption.INJURY_TYPE_SERVER_MODE.addTo(jsonObject, mode.name());
+		IServerJsonOption.ALLOW_ATTACKER_CHAINSAW.addTo(jsonObject, allowAttackerChainsaw);
+		return jsonObject;
+	}
+
+	@Override
+	public InjuryTypeBlock initFrom(IFactorySource source, JsonValue jsonValue) {
+		super.initFrom(source, jsonValue);
+		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
+		String modeName = IServerJsonOption.INJURY_TYPE_SERVER_MODE.getFrom(source, jsonObject);
+		if (modeName != null) {
+			mode = Mode.valueOf(modeName);
+		}
+		if (IServerJsonOption.ALLOW_ATTACKER_CHAINSAW.isDefinedIn(jsonObject)) {
+			allowAttackerChainsaw = IServerJsonOption.ALLOW_ATTACKER_CHAINSAW.getFrom(source, jsonObject);
+		}
+		return this;
 	}
 
 	@Override
