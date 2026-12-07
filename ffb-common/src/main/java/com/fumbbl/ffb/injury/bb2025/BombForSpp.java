@@ -17,4 +17,9 @@ public class BombForSpp extends InjuryType {
 		return true;
 	}
 
+	@Override
+	public boolean isBomb() {
+		return true;
+	}
+
 }

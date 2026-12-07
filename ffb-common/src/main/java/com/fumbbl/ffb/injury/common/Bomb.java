@@ -12,4 +12,9 @@ public class Bomb extends InjuryType {
 		super("bomb", false, SendToBoxReason.BOMB);
 	}
 
+	@Override
+	public boolean isBomb() {
+		return true;
+	}
+
 }
