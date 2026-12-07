@@ -1,10 +1,10 @@
 package com.fumbbl.ffb.skill.bb2025;
 
 import com.fumbbl.ffb.PlayerState;
-import com.fumbbl.ffb.injury.Block;
-import com.fumbbl.ffb.injury.Bomb;
-import com.fumbbl.ffb.injury.BombForSpp;
 import com.fumbbl.ffb.injury.InjuryType;
+import com.fumbbl.ffb.injury.bb2025.BombForSpp;
+import com.fumbbl.ffb.injury.common.Block;
+import com.fumbbl.ffb.injury.common.Bomb;
 import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;

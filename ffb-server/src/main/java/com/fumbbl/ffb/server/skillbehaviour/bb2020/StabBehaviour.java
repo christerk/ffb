@@ -10,7 +10,7 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.server.InjuryResult;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeStab;
+import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypeStab;
 import com.fumbbl.ffb.server.model.DropPlayerContext;
 import com.fumbbl.ffb.server.model.SkillBehaviour;
 import com.fumbbl.ffb.server.model.StepModifier;

@@ -42,7 +42,7 @@ import com.fumbbl.ffb.server.ActionStatus;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeDropDodge;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeDropDodge;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServer;
 import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropDodgeForSpp;
 import com.fumbbl.ffb.server.model.SteadyFootingContext;

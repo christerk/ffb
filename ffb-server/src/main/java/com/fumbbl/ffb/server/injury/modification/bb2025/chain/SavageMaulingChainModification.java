@@ -2,15 +2,15 @@ package com.fumbbl.ffb.server.injury.modification.bb2025.chain;
 
 import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.SkillUse;
-import com.fumbbl.ffb.injury.Block;
-import com.fumbbl.ffb.injury.BlockProne;
-import com.fumbbl.ffb.injury.BlockStunned;
-import com.fumbbl.ffb.injury.Foul;
-import com.fumbbl.ffb.injury.FoulForSpp;
 import com.fumbbl.ffb.injury.InjuryType;
-import com.fumbbl.ffb.injury.ProjectileVomit;
-import com.fumbbl.ffb.injury.Stab;
+import com.fumbbl.ffb.injury.common.Block;
+import com.fumbbl.ffb.injury.common.BlockProne;
+import com.fumbbl.ffb.injury.common.BlockStunned;
+import com.fumbbl.ffb.injury.common.Foul;
+import com.fumbbl.ffb.injury.common.Stab;
 import com.fumbbl.ffb.injury.context.InjuryContext;
+import com.fumbbl.ffb.injury.mixed.FoulForSpp;
+import com.fumbbl.ffb.injury.mixed.ProjectileVomit;
 import com.fumbbl.ffb.model.Game;
 
 import java.util.EnumSet;

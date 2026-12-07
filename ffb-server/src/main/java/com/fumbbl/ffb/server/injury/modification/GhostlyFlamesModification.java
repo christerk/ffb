@@ -1,8 +1,8 @@
 package com.fumbbl.ffb.server.injury.modification;
 
 import com.fumbbl.ffb.SkillUse;
-import com.fumbbl.ffb.injury.Chainsaw;
 import com.fumbbl.ffb.injury.InjuryType;
+import com.fumbbl.ffb.injury.common.Chainsaw;
 import com.fumbbl.ffb.injury.context.ModifiedInjuryContext;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.Game;

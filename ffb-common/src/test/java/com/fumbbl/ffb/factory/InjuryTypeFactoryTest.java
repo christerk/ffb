@@ -2,12 +2,12 @@ package com.fumbbl.ffb.factory;
 
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
-import com.fumbbl.ffb.injury.Block;
-import com.fumbbl.ffb.injury.BlockProneForSpp;
 import com.fumbbl.ffb.injury.InjuryType;
-import com.fumbbl.ffb.injury.KTMFumbleInjury;
-import com.fumbbl.ffb.injury.Lightning;
-import com.fumbbl.ffb.injury.PilingOnArmour;
+import com.fumbbl.ffb.injury.bb2016.Lightning;
+import com.fumbbl.ffb.injury.bb2025.BlockProneForSpp;
+import com.fumbbl.ffb.injury.common.Block;
+import com.fumbbl.ffb.injury.mixed.KTMFumbleInjury;
+import com.fumbbl.ffb.injury.mixed.PilingOnArmour;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.GameOptions;
 import com.fumbbl.ffb.util.RawScanner;

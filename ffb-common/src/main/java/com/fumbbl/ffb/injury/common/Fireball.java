@@ -1,0 +1,15 @@
+package com.fumbbl.ffb.injury.common;
+
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.SendToBoxReason;
+import com.fumbbl.ffb.injury.InjuryType;
+
+@RulesCollection(Rules.COMMON)
+public class Fireball extends InjuryType {
+
+	public Fireball() {
+		super("fireball", false, SendToBoxReason.FIREBALL);
+	}
+
+}

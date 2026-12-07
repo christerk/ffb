@@ -2,8 +2,8 @@ package com.fumbbl.ffb.server.injury.modification.bb2025.chain;
 
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.injury.InjuryType;
-import com.fumbbl.ffb.injury.Stab;
-import com.fumbbl.ffb.injury.StabForSpp;
+import com.fumbbl.ffb.injury.bb2025.StabForSpp;
+import com.fumbbl.ffb.injury.common.Stab;
 
 import java.util.EnumSet;
 import java.util.HashSet;

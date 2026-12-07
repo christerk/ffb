@@ -1,12 +1,12 @@
 package com.fumbbl.ffb.server.injury.modification.bb2025.chain;
 
-import com.fumbbl.ffb.injury.Foul;
-import com.fumbbl.ffb.injury.FoulForSpp;
-import com.fumbbl.ffb.injury.FoulForSppWithChainsaw;
-import com.fumbbl.ffb.injury.FoulWithChainsaw;
 import com.fumbbl.ffb.injury.InjuryType;
-import com.fumbbl.ffb.injury.Stab;
-import com.fumbbl.ffb.injury.StabForSpp;
+import com.fumbbl.ffb.injury.bb2025.StabForSpp;
+import com.fumbbl.ffb.injury.common.Foul;
+import com.fumbbl.ffb.injury.common.FoulWithChainsaw;
+import com.fumbbl.ffb.injury.common.Stab;
+import com.fumbbl.ffb.injury.mixed.FoulForSpp;
+import com.fumbbl.ffb.injury.mixed.FoulForSppWithChainsaw;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeStab;
 import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeStabForSpp;

@@ -1,6 +1,6 @@
 package com.fumbbl.ffb.server.injury.modification.bb2025.chain;
 
-import com.fumbbl.ffb.injury.Block;
+import com.fumbbl.ffb.injury.common.Block;
 
 import java.util.Collections;
 
