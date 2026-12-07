@@ -176,13 +176,9 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	public void reinitializeComponents() {
 		if (appliedLayout != layoutSettings.getLayout()) {
-			Dimension minimum = windowSizeFor(LayoutAreas.forSettings(layoutSettings).minimumContentSize());
-			if ((getWidth() < minimum.width || getHeight() < minimum.height)
-				&& getExtendedState() == JFrame.NORMAL) {
-				setWindowSize(getSize());
-			} else {
-				updateMinimumWindowSize();
-			}
+			Dimension minimumContent = LayoutAreas.forSettings(layoutSettings).minimumContentSize();
+
+			windowSizing.enforceMinimumSize(this, fDesktop, minimumContent);
 		}
 		appliedLayout = layoutSettings.getLayout();
 		menuResizeTimer.restart();
@@ -274,14 +270,14 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		}
 
 		Dimension content = availableClientContentSize();
-		Rectangle screen = usableScreen();
+		Rectangle screen = windowSizing.usableScreen(this);
 
 		int maximumViewportWidth;
 
 		if (maximized) {
 			maximumViewportWidth = content.width;
 		} else {
-			maximumViewportWidth = screen.width - (getWidth() - content.width);
+			maximumViewportWidth = windowSizing.maximumContentWidth(this, content, screen);
 		}
 
 		LayoutAreas layout = LayoutAreas.forSettings(layoutSettings);
@@ -299,12 +295,15 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		layoutSettings.setDividerScale(adjustment.dividerScale());
 
 		if (!maximized) {
-			if (adjustment.viewportWidth() != content.width) {
-				Dimension size = windowSizeFor(new Dimension(adjustment.viewportWidth(), content.height));
+			Dimension minimumContent = layout.minimumContentSize();
 
-				applyWindowSize(size, screen);
+			if (adjustment.viewportWidth() != content.width) {
+				Dimension size = windowSizing.windowSizeFor(this, fDesktop,
+						new Dimension(adjustment.viewportWidth(), content.height));
+
+				windowSizing.applyWindowSize(this, fDesktop, size, screen, minimumContent);
 			} else {
-				updateMinimumWindowSize();
+				windowSizing.updateMinimumSize(this, fDesktop, minimumContent);
 			}
 		}
 
@@ -348,7 +347,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	void resetWindowSize() {
-		resizeWindow(windowSizeFor(LayoutAreas.forSettings(layoutSettings).defaultContentSize()));
+		resizeWindow(
+				windowSizing.windowSizeFor(this, fDesktop, LayoutAreas.forSettings(layoutSettings).defaultContentSize()));
 	}
 
 	private void resizeWindow(Dimension desired) {
@@ -356,33 +356,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		setWindowSize(desired);
 	}
 
-	private Dimension windowSizeFor(Dimension contentSize) {
-		return new Dimension(contentSize.width + getWidth() - fDesktop.getWidth(),
-			contentSize.height + getHeight() - fDesktop.getHeight());
-	}
-
-	private Rectangle usableScreen() {
-		GraphicsConfiguration screen = getGraphicsConfiguration();
-		Rectangle bounds = screen.getBounds();
-		Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(screen);
-		return new Rectangle(bounds.x + insets.left, bounds.y + insets.top,
-			bounds.width - insets.left - insets.right, bounds.height - insets.top - insets.bottom);
-	}
-
-	private void updateMinimumWindowSize() {
-		Dimension screen = usableScreen().getSize();
-		Dimension minimum = windowSizeFor(LayoutAreas.forSettings(layoutSettings).minimumContentSize());
-		setMinimumSize(new Dimension(Math.min(getWidth(), Math.min(minimum.width, screen.width)),
-			Math.min(getHeight(), Math.min(minimum.height, screen.height))));
-	}
-
 	private void setWindowSize(Dimension desired) {
-		Rectangle screen = usableScreen();
-		Dimension minimum = windowSizeFor(LayoutAreas.forSettings(layoutSettings).minimumContentSize());
-
-		Dimension size = windowSizing.constrain(desired, minimum, screen.getSize());
-
-		applyWindowSize(size, screen);
+		windowSizing.setWindowSize(this, fDesktop, desired, LayoutAreas.forSettings(layoutSettings).minimumContentSize());
 	}
 
 	public void persistWindowSize() {
@@ -393,18 +368,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 				fClient.saveUserSettings(false);
 			}
 		}
-	}
-
-	private void applyWindowSize(Dimension size, Rectangle screen) {
-		setMinimumSize(null);
-
-		setBounds(
-				Math.max(screen.x, Math.min(getX(), screen.x + screen.width - size.width)),
-				Math.max(screen.y, Math.min(getY(), screen.y + screen.height - size.height)),
-				size.width, size.height);
-
-		validate();
-		updateMinimumWindowSize();
 	}
 
 	public ClientSketchManager getSketchManager() {
