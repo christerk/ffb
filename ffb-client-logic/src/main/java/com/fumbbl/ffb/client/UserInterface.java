@@ -37,6 +37,7 @@ import java.awt.event.ComponentEvent;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.util.EnumMap;
+import java.util.OptionalInt;
 
 /**
  * @author Kalimar
@@ -94,9 +95,15 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fClient = pClient;
 
 		ClientLayout layout = LayoutSettings.parseLayout(fClient.getProperty(CommonProperty.SETTING_UI_LAYOUT));
+		// TODO: Load divider scales and resizing preferences from client settings.
+		EnumMap<ClientLayout, Double> dividerScales = new EnumMap<>(ClientLayout.class);
+		boolean preservePitchSize = false;
+		boolean flexiblePortraitResize = false;
+		boolean flexibleSquareResize = false;
+
 		LayoutSettings settings = new LayoutSettings(layout,
 				LayoutSettings.parseGuiScale(pClient.getProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR)),
-				new EnumMap<>(ClientLayout.class), false, false, false);
+				dividerScales, preservePitchSize, flexiblePortraitResize, flexibleSquareResize);
 		activeLayout = LayoutAreas.forSettings(settings);
 		double guiScale = settings.getGuiScale();
 
@@ -251,50 +258,20 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	private void dragLogDivider(int dividerScreenY) {
-		int windowState = getExtendedState();
-		boolean maximized = windowState == JFrame.MAXIMIZED_BOTH;
-
-		if (windowState != JFrame.NORMAL && !maximized) {
+		OptionalInt widthLimit = windowSizing.contentWidthLimit(this, fDesktop);
+		if (!widthLimit.isPresent()) {
 			return;
 		}
 
-		Dimension content = fDesktop.getSize();
-		Rectangle screen = windowSizing.usableScreen(this);
-
-		int maximumViewportWidth;
-
-		if (maximized) {
-			maximumViewportWidth = content.width;
-		} else {
-			maximumViewportWidth = windowSizing.maximumContentWidth(this, content, screen);
-		}
-
-		ClientLayoutResult current = activeLayout.calculate(content);
-
-		int targetPitchHeight = dividerScreenY - layoutPanel.getLocationOnScreen().y - current.fieldBounds().y;
-
-		LayoutAreas.DividerAdjustment adjustment = activeLayout.dividerAdjustment(current, targetPitchHeight,
-				maximumViewportWidth);
-
+		int dividerY = dividerScreenY - layoutPanel.getLocationOnScreen().y;
+		LayoutAreas.DividerAdjustment adjustment = activeLayout.dividerAdjustment(fDesktop.getSize(), dividerY,
+				widthLimit.getAsInt());
 		if (adjustment == null) {
 			return;
 		}
 
-		activeLayout = LayoutAreas.forSettings(activeLayout.getSettings().withDividerScale(adjustment.dividerScale()));
-
-		if (!maximized) {
-			Dimension minimumContent = activeLayout.minimumContentSize();
-
-			if (adjustment.viewportWidth() != content.width) {
-				Dimension size = windowSizing.windowSizeFor(this, fDesktop,
-						new Dimension(adjustment.viewportWidth(), content.height));
-
-				windowSizing.applyWindowSize(this, fDesktop, size, screen, minimumContent);
-			} else {
-				windowSizing.updateMinimumSize(this, fDesktop, minimumContent);
-			}
-		}
-
+		activeLayout = adjustment.layout();
+		windowSizing.applyContentWidth(this, fDesktop, adjustment.viewportWidth(), activeLayout.minimumContentSize());
 		applyClientLayout();
 	}
 

@@ -106,7 +106,7 @@ settings + current content size
 
 Rules:
 
-- Runtime layout calculations must not mutate settings. Divider adjustment returns a proposed scale and viewport width; `UserInterface` applies the settings and window changes.
+- Runtime layout calculations must not mutate settings. Divider adjustment returns the next layout and requested viewport width. `UserInterface` installs the layout and passes the width request to `WindowSizing`.
 - Each layout owns its geometry and resizing policies. New layouts should not require changes to the mathematics of existing layout implementations.
 - The reference geometry must reflect the chosen policy where necessary, so proportional scaling does not reserve avoidable lateral space. Spare space due to viewport aspect ratio or an active fitting constraint is legitimate.
 - Viewports must not make layout decisions.

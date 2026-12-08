@@ -128,7 +128,7 @@ public abstract class LayoutAreas {
 				(int) (reserveBox.height * guiScale));
 	}
 
-	public DividerAdjustment dividerAdjustment(ClientLayoutResult current, int targetPitchHeight,
+	public DividerAdjustment dividerAdjustment(Dimension contentSize, int dividerY,
 			int maximumViewportWidth) {
 
 		return null;
@@ -136,16 +136,16 @@ public abstract class LayoutAreas {
 
 	public static final class DividerAdjustment {
 
-		private final double dividerScale;
+		private final LayoutAreas layout;
 		private final int viewportWidth;
 
-		DividerAdjustment(double dividerScale, int viewportWidth) {
-			this.dividerScale = dividerScale;
+		DividerAdjustment(LayoutAreas layout, int viewportWidth) {
+			this.layout = layout;
 			this.viewportWidth = viewportWidth;
 		}
 
-		public double dividerScale() {
-			return dividerScale;
+		public LayoutAreas layout() {
+			return layout;
 		}
 
 		public int viewportWidth() {

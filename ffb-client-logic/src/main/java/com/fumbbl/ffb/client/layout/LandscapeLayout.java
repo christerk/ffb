@@ -120,10 +120,13 @@ final class LandscapeLayout extends LayoutAreas {
 	}
 
 	@Override
-	public DividerAdjustment dividerAdjustment(ClientLayoutResult current, int targetPitchHeight,
+	public DividerAdjustment dividerAdjustment(Dimension contentSize, int dividerY,
 			int maximumViewportWidth) {
 
-		int currentPitchHeight = current.fieldBounds().height;
+		ClientLayoutResult current = calculate(contentSize);
+		Rectangle field = current.fieldBounds();
+		int targetPitchHeight = dividerY - field.y;
+		int currentPitchHeight = field.height;
 
 		if (targetPitchHeight == currentPitchHeight) {
 			return null;
@@ -165,7 +168,8 @@ final class LandscapeLayout extends LayoutAreas {
 			viewportWidth = Math.min(maximumViewportWidth, Math.max(viewportWidth, current.contentSize().width));
 		}
 
-		return new DividerAdjustment(dividerScale, viewportWidth);
+		LayoutAreas layout = forSettings(settings.withDividerScale(dividerScale));
+		return new DividerAdjustment(layout, viewportWidth);
 	}
 
 	private double manualPitchHeightLimit(int layoutHeight, double guiScale) {

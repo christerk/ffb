@@ -5,6 +5,7 @@ import java.awt.GraphicsConfiguration;
 import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
+import java.util.OptionalInt;
 
 import javax.swing.JDesktopPane;
 import javax.swing.JFrame;
@@ -50,7 +51,7 @@ class WindowSizing {
 		return new Dimension((int) Math.round(current.width * factor), (int) Math.round(current.height * factor));
 	}
 
-	Rectangle usableScreen(JFrame window) {
+	private Rectangle usableScreen(JFrame window) {
 		GraphicsConfiguration screen = window.getGraphicsConfiguration();
 		Rectangle bounds = screen.getBounds();
 		Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(screen);
@@ -70,11 +71,34 @@ class WindowSizing {
 				contentSize.height + window.getHeight() - desktop.getHeight());
 	}
 
-	int maximumContentWidth(JFrame window, Dimension content, Rectangle screen) {
-		return screen.width - (window.getWidth() - content.width);
+	OptionalInt contentWidthLimit(JFrame window, JDesktopPane desktop) {
+		switch (window.getExtendedState()) {
+			case JFrame.NORMAL:
+				int frameWidthOutsideDesktop = window.getWidth() - desktop.getWidth();
+				return OptionalInt.of(usableScreen(window).width - frameWidthOutsideDesktop);
+			case JFrame.MAXIMIZED_BOTH:
+				return OptionalInt.of(desktop.getWidth());
+			default:
+				return OptionalInt.empty();
+		}
 	}
 
-	void updateMinimumSize(JFrame window, JDesktopPane desktop, Dimension minimumContent) {
+	void applyContentWidth(JFrame window, JDesktopPane desktop, int contentWidth, Dimension minimumContent) {
+		if (window.getExtendedState() != JFrame.NORMAL) {
+			return;
+		}
+
+		if (contentWidth == desktop.getWidth()) {
+			updateMinimumSize(window, desktop, minimumContent);
+			return;
+		}
+
+		Dimension contentSize = new Dimension(contentWidth, desktop.getHeight());
+		Dimension size = windowSizeFor(window, desktop, contentSize);
+		applyWindowSize(window, desktop, size, usableScreen(window), minimumContent);
+	}
+
+	private void updateMinimumSize(JFrame window, JDesktopPane desktop, Dimension minimumContent) {
 
 		Dimension screen = usableScreen(window).getSize();
 		Dimension minimum = windowSizeFor(window, desktop, minimumContent);
@@ -93,7 +117,7 @@ class WindowSizing {
 		applyWindowSize(window, desktop, size, screen, minimumContent);
 	}
 
-	void applyWindowSize(JFrame window, JDesktopPane desktop, Dimension size, Rectangle screen,
+	private void applyWindowSize(JFrame window, JDesktopPane desktop, Dimension size, Rectangle screen,
 			Dimension minimumContent) {
 
 		window.setMinimumSize(null);

@@ -493,20 +493,16 @@ class LayoutAreasTest {
 			int delta = 30;
 
 			LayoutAreas.DividerAdjustment adjustment = layoutAreas.dividerAdjustment(
-					original,
+					viewport,
 					original.fieldBounds().height + delta,
 					viewport.width + 300);
 
 			assertNotNull(adjustment);
 
-			LayoutSettings adjustedSettings = settings.withDividerScale(adjustment.dividerScale());
-			LayoutAreas adjustedLayout = LayoutAreas.forSettings(adjustedSettings);
-
 			Dimension resizedViewport = new Dimension(
 					adjustment.viewportWidth(), viewport.height);
 
-			ClientLayoutResult adjusted = adjustedLayout.calculate(
-					resizedViewport);
+			ClientLayoutResult adjusted = adjustment.layout().calculate(resizedViewport);
 
 			assertEquals(original.viewportScale(),
 					adjusted.viewportScale(), 0.001);
@@ -537,21 +533,17 @@ class LayoutAreasTest {
 		int maximumWidth = viewport.width + 25;
 
 		LayoutAreas.DividerAdjustment adjustment = layoutAreas.dividerAdjustment(
-				original,
+				viewport,
 				original.fieldBounds().height + 100,
 				maximumWidth);
 
 		assertNotNull(adjustment);
 		assertEquals(maximumWidth, adjustment.viewportWidth());
 
-		LayoutSettings adjustedSettings = settings.withDividerScale(adjustment.dividerScale());
-		LayoutAreas adjustedLayout = LayoutAreas.forSettings(adjustedSettings);
-
 		Dimension resizedViewport = new Dimension(
 				adjustment.viewportWidth(), viewport.height);
 
-		ClientLayoutResult adjusted = adjustedLayout.calculate(
-				resizedViewport);
+		ClientLayoutResult adjusted = adjustment.layout().calculate(resizedViewport);
 
 		assertEquals(original.viewportScale(),
 				adjusted.viewportScale(), 0.001);
