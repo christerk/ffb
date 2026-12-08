@@ -2,7 +2,6 @@ package com.fumbbl.ffb.client;
 
 import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.CommonProperty;
-import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.client.dialog.Dialog;
 import com.fumbbl.ffb.client.dialog.DialogHandler;
 import com.fumbbl.ffb.client.dialog.DialogInformation;
@@ -237,12 +236,10 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 		boolean orientationChanged = settings.getLayout() != layout;
 
-		activeLayout = LayoutAreas.forSettings(
-				settings.withLayoutAndGuiScale(layout, guiScale));
+		activeLayout = LayoutAreas.forSettings(settings.withLayoutAndGuiScale(layout, guiScale));
 
 		if (orientationChanged) {
-			windowSizing.enforceMinimumSize(this, fDesktop,
-					activeLayout.minimumContentSize());
+			windowSizing.enforceMinimumSize(this, fDesktop, activeLayout.minimumContentSize());
 		}
 
 		applyClientLayout();
