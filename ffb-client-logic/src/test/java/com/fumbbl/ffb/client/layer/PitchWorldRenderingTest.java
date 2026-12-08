@@ -105,9 +105,8 @@ class PitchWorldRenderingTest {
 		Dimension defaults = layoutAreas.defaultContentSize();
 		Dimension size = new Dimension((int) (defaults.width * scale), (int) (defaults.height * scale));
 		ClientLayoutResult result = layoutAreas.calculate(size);
-		PitchViewport viewport = new PitchViewport(settings);
-		viewport.setRuntimePitchScale(result.pitchScale());
-		viewport.setViewportBounds(result.fieldBounds());
+		PitchViewport viewport = new PitchViewport(layout);
+		viewport.configure(layout, result.pitchScale(), result.fieldBounds());
 		return viewport;
 	}
 

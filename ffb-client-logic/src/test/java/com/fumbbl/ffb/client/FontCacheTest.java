@@ -12,15 +12,14 @@ class FontCacheTest {
 
 	@Test
 	void cachesFontsByDimensionProviderCacheKey() {
-		LayoutSettings layoutSettings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
-		PitchViewport pitchViewport = new PitchViewport(layoutSettings);
-		PitchDimensionProvider pitchDimensionProvider = new PitchDimensionProvider(layoutSettings, pitchViewport);
+		PitchViewport pitchViewport = new PitchViewport(ClientLayout.LANDSCAPE);
+		PitchDimensionProvider pitchDimensionProvider = new PitchDimensionProvider(pitchViewport);
 		FontCache fontCache = new FontCache();
 
 		Font initial = fontCache.font(Font.BOLD, 12, pitchDimensionProvider);
 		Font cached = fontCache.font(Font.BOLD, 12, pitchDimensionProvider);
 
-		pitchViewport.setRuntimePitchScale(1.5);
+		pitchViewport.configure(ClientLayout.LANDSCAPE, 1.5, pitchViewport.viewportBounds());
 		Font resized = fontCache.font(Font.BOLD, 12, pitchDimensionProvider);
 
 		assertSame(initial, cached);

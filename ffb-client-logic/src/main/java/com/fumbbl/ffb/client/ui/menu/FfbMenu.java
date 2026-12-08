@@ -3,7 +3,6 @@ package com.fumbbl.ffb.client.ui.menu;
 import com.fumbbl.ffb.client.ClientData;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PlayerIconFactory;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.UserInterface;
@@ -24,14 +23,12 @@ public abstract class FfbMenu extends JMenu implements ActionListener, IDialogCl
     protected final FantasyFootballClient client;
     protected final DimensionProvider dimensionProvider;
     protected final StyleProvider styleProvider;
-    protected final LayoutSettings layoutSettings;
 
-    protected FfbMenu(String text, FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider, LayoutSettings layoutSettings) {
+    protected FfbMenu(String text, FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider) {
         super(dimensionProvider, text);
         this.client = client;
         this.dimensionProvider = dimensionProvider;
         this.styleProvider = styleProvider;
-        this.layoutSettings = layoutSettings;
     }
 
     public abstract void init();

@@ -5,7 +5,6 @@ import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.ui.ColorIcon;
 import com.fumbbl.ffb.client.ui.menu.FfbMenu;
@@ -117,8 +116,8 @@ public class ClientGraphicsMenu extends FfbMenu {
 	private JMenuItem resetBackgroundColors;
 	private JMenuItem resetFontColors;
 
-	protected ClientGraphicsMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider, LayoutSettings layoutSettings) {
-		super("Client Graphics", client, dimensionProvider, styleProvider, layoutSettings);
+	protected ClientGraphicsMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider) {
+		super("Client Graphics", client, dimensionProvider, styleProvider);
 		setMnemonic(KeyEvent.VK_C);
 	}
 

@@ -3,7 +3,6 @@ package com.fumbbl.ffb.client.ui.menu.settings;
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.dialog.DialogSelectLocalStoredProperties;
 import com.fumbbl.ffb.client.dialog.IDialog;
@@ -23,8 +22,8 @@ public class UserSettingsMenu extends FfbMenu {
 	private JMenuItem localPropertiesItem;
 	private Set<FfbMenu> subMenus;
 
-	public UserSettingsMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider, LayoutSettings layoutSettings) {
-		super("User Settings", client, dimensionProvider, styleProvider, layoutSettings);
+	public UserSettingsMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider) {
+		super("User Settings", client, dimensionProvider, styleProvider);
 		setMnemonic(KeyEvent.VK_U);
 	}
 
@@ -40,13 +39,13 @@ public class UserSettingsMenu extends FfbMenu {
 	public void init() {
 		subMenus = new HashSet<>();
 
-		ClientGraphicsMenu clientGraphicsMenu = new ClientGraphicsMenu(client, dimensionProvider, styleProvider, layoutSettings);
+		ClientGraphicsMenu clientGraphicsMenu = new ClientGraphicsMenu(client, dimensionProvider, styleProvider);
 		add(clientGraphicsMenu);
 
-		ClientSettingsMenu clientSettingsMenu = new ClientSettingsMenu(client, dimensionProvider, styleProvider, layoutSettings);
+		ClientSettingsMenu clientSettingsMenu = new ClientSettingsMenu(client, dimensionProvider, styleProvider);
 		add(clientSettingsMenu);
 
-		gamePlayMenu = new GamePlayMenu(client, dimensionProvider, styleProvider, layoutSettings);
+		gamePlayMenu = new GamePlayMenu(client, dimensionProvider, styleProvider);
 		add(gamePlayMenu);
 
 		createLocalPropertiesItem();

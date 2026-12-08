@@ -25,15 +25,16 @@ public class PitchViewport {
 	public static final int WORLD_WIDTH = FieldCoordinate.FIELD_WIDTH * BASE_SQUARE_SIZE;
 	public static final int WORLD_HEIGHT = FieldCoordinate.FIELD_HEIGHT * BASE_SQUARE_SIZE;
 
-	private final LayoutSettings layoutSettings;
+	private ClientLayout layout;
 	private Rectangle viewportBounds;
 	private double runtimePitchScale;
 
-	public PitchViewport(LayoutSettings layoutSettings) {
-		this.layoutSettings = layoutSettings;
+	public PitchViewport(ClientLayout layout) {
+		this.layout = layout;
 		this.runtimePitchScale = 1.0;
-		Dimension fieldSize = Component.FIELD.dimension(layoutSettings.getLayout());
-		this.viewportBounds = new Rectangle(0, 0, fieldSize.width, fieldSize.height);
+
+		Dimension fieldSize = Component.FIELD.dimension(layout);
+		this.viewportBounds = new Rectangle(fieldSize);
 	}
 
 	public Dimension fieldSize() {
@@ -44,12 +45,18 @@ public class PitchViewport {
 		return runtimePitchScale;
 	}
 
-	public void setRuntimePitchScale(double runtimePitchScale) {
-		this.runtimePitchScale = runtimePitchScale;
+	public void configure(ClientLayout layout, double scale, Rectangle bounds) {
+		this.layout = layout;
+		this.runtimePitchScale = scale;
+		this.viewportBounds = new Rectangle(bounds);
+	}
+
+	public ClientLayout getLayout() {
+		return layout;
 	}
 
 	public double effectiveScale() {
-		return runtimePitchScale * layoutSettings.getLayout().getPitchScale();
+		return runtimePitchScale * layout.getPitchScale();
 	}
 
 	/** Rounded display length for decorations; use worldSquare/localSquare for tile coverage. */
@@ -73,7 +80,7 @@ public class PitchViewport {
 	 */
 	public AffineTransform worldToLocalTransform() {
 		double scale = effectiveScale();
-		boolean portrait = layoutSettings.getLayout().isPortrait();
+		boolean portrait = layout.isPortrait();
 		double width = (portrait ? WORLD_HEIGHT : WORLD_WIDTH) * scale;
 		double height = (portrait ? WORLD_WIDTH : WORLD_HEIGHT) * scale;
 		AffineTransform transform = AffineTransform.getTranslateInstance(
@@ -136,7 +143,7 @@ public class PitchViewport {
 			// Portrait reverses world X: its intervals are (left, right], not [left, right).
 			double column = squareIndex(world.getX());
 			double row = squareIndex(world.getY());
-			int x = layoutSettings.getLayout().isPortrait()
+			int x = layout.isPortrait()
 				? (int) Math.ceil(column) - 1 : (int) Math.floor(column);
 			int y = (int) Math.floor(row);
 			if (x < 0 || y < 0 || x >= FieldCoordinate.FIELD_WIDTH
@@ -163,7 +170,7 @@ public class PitchViewport {
 	}
 
 	public Direction toLocal(Direction direction) {
-		if (layoutSettings.getLayout().isPortrait()) {
+		if (layout.isPortrait()) {
 			switch (direction) {
 				case NORTHEAST:
 					return Direction.NORTHWEST;
@@ -189,7 +196,7 @@ public class PitchViewport {
 
 	public Direction getLocalDirection(FieldCoordinate from, FieldCoordinate to) {
 		Direction direction = from.getDirection(to);
-		if (layoutSettings.getLayout().isPortrait()) {
+		if (layout.isPortrait()) {
 			return toLocal(direction);
 		}
 		return direction;
@@ -199,12 +206,8 @@ public class PitchViewport {
 		return new Rectangle(viewportBounds);
 	}
 
-	public void setViewportBounds(Rectangle viewportBounds) {
-		this.viewportBounds = new Rectangle(viewportBounds);
-	}
-
 	private int unscaledFieldSquare() {
-		return Component.FIELD_SQUARE.dimension(layoutSettings.getLayout()).width;
+		return Component.FIELD_SQUARE.dimension(layout).width;
 	}
 
 }

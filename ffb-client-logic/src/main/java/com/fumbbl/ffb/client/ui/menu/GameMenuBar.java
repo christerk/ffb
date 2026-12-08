@@ -6,7 +6,6 @@ import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.FontCache;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.dialog.IDialog;
 import com.fumbbl.ffb.client.dialog.IDialogCloseListener;
@@ -43,7 +42,6 @@ public class GameMenuBar extends JMenuBar implements ActionListener, IDialogClos
 
 	private final StyleProvider styleProvider;
 	private final DimensionProvider dimensionProvider;
-	private final LayoutSettings layoutSettings;
 	private final ClientSketchManager sketchManager;
 	private final ClickStrategyRegistry clickStrategyRegistry;
 
@@ -57,7 +55,6 @@ public class GameMenuBar extends JMenuBar implements ActionListener, IDialogClos
 		this.sketchManager = sketchManager;
 		this.styleProvider = styleProvider;
 		this.dimensionProvider = dimensionProvider;
-		this.layoutSettings = dimensionProvider.getLayoutSettings();
 		this.clickStrategyRegistry = clickStrategyRegistry;
 
 		init();
@@ -92,32 +89,32 @@ public class GameMenuBar extends JMenuBar implements ActionListener, IDialogClos
 
 		// Create and store the appropriate game mode menu
 		if (getClient().getMode() == ClientMode.REPLAY) {
-			gameModeMenu = new ReplayMenu(getClient(), dimensionProvider, getClient().getCommunication(), styleProvider, layoutSettings, sketchManager, clickStrategyRegistry);
+			gameModeMenu = new ReplayMenu(getClient(), dimensionProvider, getClient().getCommunication(), styleProvider, sketchManager, clickStrategyRegistry);
 		} else {
-			gameModeMenu = new StandardGameMenu(getClient(), dimensionProvider, getClient().getCommunication(), styleProvider, layoutSettings);
+			gameModeMenu = new StandardGameMenu(getClient(), dimensionProvider, getClient().getCommunication(), styleProvider);
 		}
 
 		add(gameModeMenu);
 
-		setupMenu = new SetupMenu(getClient(), dimensionProvider, styleProvider, layoutSettings);
+		setupMenu = new SetupMenu(getClient(), dimensionProvider, styleProvider);
 		add(setupMenu);
 
-		userSettingsMenu = new UserSettingsMenu(getClient(), dimensionProvider, styleProvider, layoutSettings);
+		userSettingsMenu = new UserSettingsMenu(getClient(), dimensionProvider, styleProvider);
 		add(userSettingsMenu);
 
-		missingPlayersMenu = new MissingPlayersMenu(getClient(), dimensionProvider, styleProvider, layoutSettings);
+		missingPlayersMenu = new MissingPlayersMenu(getClient(), dimensionProvider, styleProvider);
 		add(missingPlayersMenu);
 
-		inducementsMenu = new InducementsMenu(getClient(), dimensionProvider, styleProvider, layoutSettings);
+		inducementsMenu = new InducementsMenu(getClient(), dimensionProvider, styleProvider);
 		add(inducementsMenu);
 
-		PrayersMenu prayersMenu = new PrayersMenu(getClient(), dimensionProvider, styleProvider, layoutSettings);
+		PrayersMenu prayersMenu = new PrayersMenu(getClient(), dimensionProvider, styleProvider);
 		add(prayersMenu);
 
-		OptionsMenu optionsMenu = new OptionsMenu(getClient(), dimensionProvider, styleProvider, layoutSettings);
+		OptionsMenu optionsMenu = new OptionsMenu(getClient(), dimensionProvider, styleProvider);
 		add(optionsMenu);
 
-		HelpMenu helpMenu = new HelpMenu(getClient(), dimensionProvider, styleProvider, layoutSettings);
+		HelpMenu helpMenu = new HelpMenu(getClient(), dimensionProvider, styleProvider);
 		add(helpMenu);
 
 		subMenus.forEach(FfbMenu::init);

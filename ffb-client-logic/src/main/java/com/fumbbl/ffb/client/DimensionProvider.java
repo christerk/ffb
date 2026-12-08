@@ -12,16 +12,10 @@ import java.awt.image.BufferedImage;
 
 public abstract class DimensionProvider {
 
-	private final LayoutSettings layoutSettings;
 	private final RenderContext renderContext;
 
-	public DimensionProvider(LayoutSettings layoutSettings, RenderContext renderContext) {
-		this.layoutSettings = layoutSettings;
+	protected DimensionProvider(RenderContext renderContext) {
 		this.renderContext = renderContext;
-	}
-
-	public LayoutSettings getLayoutSettings() {
-		return layoutSettings;
 	}
 
 	public RenderContext getRenderContext() {
@@ -51,23 +45,16 @@ public abstract class DimensionProvider {
 		return height;
 	}
 
+	public abstract ClientLayout getLayout();
+
+	public abstract double effectiveScale();
+
 	public Dimension unscaledDimension(Component component) {
-		return component.dimension(layoutSettings.getLayout());
+		return component.dimension(getLayout());
 	}
 
 	public boolean isPitchPortrait() {
-		return layoutSettings.getLayout().isPortrait();
-	}
-
-	public double effectiveScale() {
-		switch (renderContext) {
-			case ON_PITCH:
-				return layoutSettings.effectivePitchScale();
-			case DUGOUT:
-				return layoutSettings.effectiveDugoutScale();
-			default:
-				return layoutSettings.getGuiScale();
-		}
+		return getLayout().isPortrait();
 	}
 
 	public Dimension scale(Dimension dimension) {

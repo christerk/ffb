@@ -2,6 +2,7 @@ package com.fumbbl.ffb.client;
 
 import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.CommonProperty;
+import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.client.dialog.Dialog;
 import com.fumbbl.ffb.client.dialog.DialogHandler;
 import com.fumbbl.ffb.client.dialog.DialogInformation;
@@ -92,17 +93,22 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		markerService = new MarkerService();
 
 		fClient = pClient;
-		layoutSettings = new LayoutSettings(pClient.getParameters().getLayout(),
+		// Apply the saved orientation before constructing the menu bar and viewports.
+		ClientLayout layout = preferredLayout();
+		layoutSettings = new LayoutSettings(layout,
 			LayoutSettings.parseGuiScale(pClient.getProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR)));
-		uiDimensionProvider = new UiDimensionProvider(layoutSettings);
-		menuDimensionProvider = new UiDimensionProvider(layoutSettings);
-		pitchViewport = new PitchViewport(layoutSettings);
-		pitchDimensionProvider = new PitchDimensionProvider(layoutSettings, pitchViewport);
+		double guiScale = layoutSettings.getGuiScale();
+
+		uiDimensionProvider = new UiDimensionProvider(layout, guiScale);
+		menuDimensionProvider = new UiDimensionProvider(layout, guiScale);
+		pitchViewport = new PitchViewport(layout);
+		pitchDimensionProvider = new PitchDimensionProvider(pitchViewport);
+		dugoutDimensionProvider = new DugoutDimensionProvider(uiDimensionProvider);
 		reserveBoxViewport = new ReserveBoxViewport(uiDimensionProvider);
 		setupDragHitTester = new SetupDragHitTester(pitchViewport, reserveBoxViewport);
 		coordinateConverter = new CoordinateConverter(pitchViewport);
 		sketchManager = new ClientSketchManager(pClient.getParameters().getCoach(), pitchDimensionProvider, pitchViewport);
-		dugoutDimensionProvider = new DugoutDimensionProvider(layoutSettings);
+
 		fIconCache = iconCache;
 		fontCache = new FontCache();
 		fSoundEngine = soundEngine;
@@ -196,10 +202,9 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		String dugoutScale = dugoutDimensionProvider.cacheKey();
 		String pitchScale = pitchDimensionProvider.cacheKey();
 
-		uiDimensionProvider.setRuntimeGuiScale(layoutResult.runtimeGuiScale());
-		dugoutDimensionProvider.setRuntimeDugoutScale(layoutResult.runtimeGuiScale());
-		pitchViewport.setRuntimePitchScale(layoutResult.pitchScale());
-		pitchViewport.setViewportBounds(layoutResult.fieldBounds());
+		ClientLayout layout = layoutSettings.getLayout();
+		uiDimensionProvider.configure(layout, layoutResult.runtimeGuiScale());
+		pitchViewport.configure(layout, layoutResult.pitchScale(), layoutResult.fieldBounds());
 		reserveBoxViewport.setViewportBounds(layoutResult.homeReserveBoxBounds());
 
 		if (!guiScale.equals(uiDimensionProvider.cacheKey())
@@ -254,6 +259,49 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			return fDesktop.getSize();
 		}
 		return LayoutAreas.forSettings(layoutSettings).defaultContentSize();
+	}
+
+	public double getGuiScalePreference() {
+		return layoutSettings.getGuiScale();
+	}
+
+	/**
+	 * @return whether the menu refresh needs to rebuild the client layout
+	 */
+	public boolean applyLayoutPreferences() {
+		double previousGuiScale = layoutSettings.getGuiScale();
+		if (!isGuiScaleDialogOpen()) {
+			layoutSettings.setGuiScale(
+				LayoutSettings.parseGuiScale(fClient.getProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR)));
+		}
+
+		ClientLayout layout = preferredLayout();
+		boolean orientationChanged = layout != layoutSettings.getLayout();
+		if (orientationChanged) {
+			layoutSettings.setLayout(layout);
+			menuDimensionProvider.configure(layout, menuDimensionProvider.effectiveScale());
+			fIconCache.clear();
+			fontCache.clear();
+		}
+
+		return orientationChanged || previousGuiScale != layoutSettings.getGuiScale();
+	}
+
+	private ClientLayout preferredLayout() {
+		String orientation = fClient.getProperty(CommonProperty.SETTING_UI_LAYOUT);
+		if (orientation == null) {
+			return ClientLayout.LANDSCAPE;
+		}
+		switch (orientation) {
+			case IClientPropertyValue.SETTING_LAYOUT_PORTRAIT:
+				return ClientLayout.PORTRAIT;
+			case IClientPropertyValue.SETTING_LAYOUT_SQUARE:
+				return ClientLayout.SQUARE;
+			case IClientPropertyValue.SETTING_LAYOUT_WIDE:
+				return ClientLayout.WIDE;
+			default:
+				return ClientLayout.LANDSCAPE;
+		}
 	}
 
 	public void previewGuiScale(double guiScale) {
@@ -324,7 +372,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		if (scale == menuDimensionProvider.effectiveScale()) {
 			return;
 		}
-		menuDimensionProvider.setRuntimeGuiScale(scale);
+		menuDimensionProvider.configure(layoutSettings.getLayout(), scale);
 		getGameMenuBar().init();
 		if (fClient.getClientState() != null) {
 			getGameMenuBar().changeState(fClient.getClientState().getId());

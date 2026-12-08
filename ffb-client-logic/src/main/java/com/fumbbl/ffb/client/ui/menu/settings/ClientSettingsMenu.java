@@ -3,12 +3,10 @@ package com.fumbbl.ffb.client.ui.menu.settings;
 import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.IClientPropertyValue;
-import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.FontCache;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.StyleProvider;
+import com.fumbbl.ffb.client.UserInterface;
 import com.fumbbl.ffb.client.dialog.DialogAutoMarking;
 import com.fumbbl.ffb.client.dialog.DialogInformation;
 import com.fumbbl.ffb.client.dialog.DialogScalingFactor;
@@ -23,9 +21,7 @@ import com.fumbbl.ffb.util.StringTool;
 
 import javax.swing.ButtonGroup;
 import javax.swing.JFileChooser;
-import javax.swing.UIManager;
 import java.awt.Desktop;
-import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.io.File;
@@ -81,8 +77,8 @@ public class ClientSettingsMenu extends FfbMenu {
 	private final Map<JRadioButtonMenuItem, String> dialogKeyDelayMenuItems = new LinkedHashMap<>();
 
 	
-	protected ClientSettingsMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider, LayoutSettings layoutSettings) {
-		super("Client Settings", client, dimensionProvider, styleProvider, layoutSettings);
+	protected ClientSettingsMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider) {
+		super("Client Settings", client, dimensionProvider, styleProvider);
 		setMnemonic(KeyEvent.VK_S);
 	}
 
@@ -137,10 +133,8 @@ public class ClientSettingsMenu extends FfbMenu {
 		String dialogKeyDelaySetting = dialogKeyDelaySetting();
 		dialogKeyDelayMenuItems.forEach((item, value) -> item.setSelected(value.equals(dialogKeyDelaySetting)));
 
-		boolean refreshUi = updateGuiScale();
-		refreshUi |= updateOrientation();
-
-		return refreshUi;
+		UserInterface userInterface = client.getUserInterface();
+		return userInterface != null && userInterface.applyLayoutPreferences();
 	}
 
 	@Override
@@ -430,15 +424,6 @@ public class ClientSettingsMenu extends FfbMenu {
 		add(scalingItem);
 	}
 
-	private boolean updateGuiScale() {
-		if (client.getUserInterface() != null && client.getUserInterface().isGuiScaleDialogOpen()) {
-			return false;
-		}
-		double previous = layoutSettings.getGuiScale();
-		layoutSettings.setGuiScale(LayoutSettings.parseGuiScale(client.getProperty(SETTING_GUI_SCALE_FACTOR)));
-		return previous != layoutSettings.getGuiScale();
-	}
-
 	private void createClientUiMenu() {
 
 		JMenu orientationMenu = new JMenu(dimensionProvider, SETTING_UI_LAYOUT);
@@ -466,42 +451,6 @@ public class ClientSettingsMenu extends FfbMenu {
 		layoutWideMenuItem.addActionListener(this);
 		orientationGroup.add(layoutWideMenuItem);
 		orientationMenu.add(layoutWideMenuItem);
-	}
-
-	private boolean updateOrientation() {
-
-		ClientLayout layout = ClientLayout.LANDSCAPE;
-
-		String orientation = client.getProperty(CommonProperty.SETTING_UI_LAYOUT);
-
-		if (orientation != null) {
-			switch (orientation) {
-				case IClientPropertyValue.SETTING_LAYOUT_PORTRAIT:
-					layout = ClientLayout.PORTRAIT;
-					break;
-				case IClientPropertyValue.SETTING_LAYOUT_SQUARE:
-					layout = ClientLayout.SQUARE;
-					break;
-				case IClientPropertyValue.SETTING_LAYOUT_WIDE:
-					layout = ClientLayout.WIDE;
-					break;
-				default:
-					break;
-			}
-		}
-
-		if (layout != layoutSettings.getLayout()) {
-			layoutSettings.setLayout(layout);
-			if (client.getUserInterface() != null) {
-				client.getUserInterface().getIconCache().clear();
-				FontCache fontCache = client.getUserInterface().getFontCache();
-				fontCache.clear();
-				UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, dimensionProvider));
-			}
-			return true;
-		}
-
-		return false;
 	}
 
 	private void createLogMenu() {

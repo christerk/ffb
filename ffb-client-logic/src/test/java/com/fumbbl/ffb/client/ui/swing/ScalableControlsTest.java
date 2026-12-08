@@ -1,7 +1,6 @@
 package com.fumbbl.ffb.client.ui.swing;
 
 import com.fumbbl.ffb.client.ClientLayout;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UiDimensionProvider;
 import org.junit.jupiter.api.Test;
 
@@ -30,24 +29,23 @@ class ScalableControlsTest {
 	@Test
 	void buttonScalingDoesNotAccumulate() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
-			UiDimensionProvider provider = new UiDimensionProvider(
-					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+			UiDimensionProvider provider = new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0);
 
 			JButton button = new JButton(provider, "Confirm");
 			Font reference = button.getReferenceFont();
 
-			provider.setRuntimeGuiScale(0.5);
+			provider.configure(ClientLayout.LANDSCAPE, 0.5);
 			button.updateScale();
 			assertEquals(reference.getSize() / 2, button.getFont().getSize());
 
 			button.updateScale();
 			assertEquals(reference.getSize() / 2, button.getFont().getSize());
 
-			provider.setRuntimeGuiScale(1.5);
+			provider.configure(ClientLayout.LANDSCAPE, 1.5);
 			button.updateScale();
 			assertEquals((int) (reference.getSize() * 1.5), button.getFont().getSize());
 
-			provider.setRuntimeGuiScale(1.0);
+			provider.configure(ClientLayout.LANDSCAPE, 1.0);
 			button.updateScale();
 			assertEquals(reference.getSize(), button.getFont().getSize());
 			assertEquals(reference, button.getReferenceFont());
@@ -58,8 +56,7 @@ class ScalableControlsTest {
 	@Test
 	void labelPreservesCustomReferenceFont() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
-			UiDimensionProvider provider = new UiDimensionProvider(
-					new LayoutSettings(ClientLayout.LANDSCAPE, 0.5));
+			UiDimensionProvider provider = new UiDimensionProvider(ClientLayout.LANDSCAPE, 0.5);
 
 			JLabel label = new JLabel(provider, "Available Gold");
 			Font reference = new Font(Font.SANS_SERIF, Font.BOLD, 16);
@@ -68,11 +65,11 @@ class ScalableControlsTest {
 			assertEquals(8, label.getFont().getSize());
 			assertEquals(Font.BOLD, label.getFont().getStyle());
 
-			provider.setRuntimeGuiScale(1.5);
+			provider.configure(ClientLayout.LANDSCAPE, 1.5);
 			label.updateScale();
 			assertEquals(24, label.getFont().getSize());
 
-			provider.setRuntimeGuiScale(1.0);
+			provider.configure(ClientLayout.LANDSCAPE, 1.0);
 			label.updateScale();
 			assertEquals(16, label.getFont().getSize());
 			assertEquals(Font.BOLD, label.getFont().getStyle());
@@ -85,8 +82,7 @@ class ScalableControlsTest {
 	@Test
 	void labelAndButtonRescaleIconsWithoutAccumulatingChanges() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
-			UiDimensionProvider provider = new UiDimensionProvider(
-					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+			UiDimensionProvider provider = new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0);
 			BufferedImage source = new BufferedImage(4, 2, BufferedImage.TYPE_INT_ARGB);
 			int[] sourcePixels = {
 					Color.RED.getRGB(), Color.BLUE.getRGB(), Color.WHITE.getRGB(), Color.BLACK.getRGB(),
@@ -98,7 +94,7 @@ class ScalableControlsTest {
 			JButton button = new JButton(provider, icon);
 
 			for (double scale : new double[] { 0.5, 0.5, 1.5, 1.5, 1.0 }) {
-				provider.setRuntimeGuiScale(scale);
+				provider.configure(ClientLayout.LANDSCAPE, scale);
 				int[] expectedPixels = scale == 1.0
 						? sourcePixels
 						: iconPixels(new ImageIcon(provider.scaleImage(source)));
@@ -121,8 +117,7 @@ class ScalableControlsTest {
 	@Test
 	void labelAndButtonReplaceScalableIconsWithoutChangingTheOriginal() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
-			UiDimensionProvider provider = new UiDimensionProvider(
-					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+			UiDimensionProvider provider = new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0);
 			BufferedImage source = new BufferedImage(4, 2, BufferedImage.TYPE_INT_ARGB);
 			source.setRGB(0, 0, Color.RED.getRGB());
 			ScalableIcon original = new ScalableIcon(() -> provider.scaleImage(source));
@@ -130,7 +125,7 @@ class ScalableControlsTest {
 			JButton button = new JButton(provider, original);
 			int[] originalPixels = iconPixels(original);
 
-			provider.setRuntimeGuiScale(1.5);
+			provider.configure(ClientLayout.LANDSCAPE, 1.5);
 			label.updateScale();
 			button.updateScale();
 
@@ -145,13 +140,12 @@ class ScalableControlsTest {
 	@Test
 	void labelAndButtonPreserveOrdinaryIconsDuringScaling() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
-			UiDimensionProvider provider = new UiDimensionProvider(
-					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+			UiDimensionProvider provider = new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0);
 			ImageIcon icon = new ImageIcon(new BufferedImage(4, 2, BufferedImage.TYPE_INT_ARGB));
 			JLabel label = new JLabel(provider, icon);
 			JButton button = new JButton(provider, icon);
 
-			provider.setRuntimeGuiScale(1.5);
+			provider.configure(ClientLayout.LANDSCAPE, 1.5);
 			label.updateScale();
 			button.updateScale();
 
@@ -165,15 +159,14 @@ class ScalableControlsTest {
 	@Test
 	void labelAndButtonScaleFontsWithoutIcons() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
-			UiDimensionProvider provider = new UiDimensionProvider(
-					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+			UiDimensionProvider provider = new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0);
 			JLabel label = new JLabel(provider, "Available Gold");
 			JButton button = new JButton(provider, "Confirm");
 			int labelFontSize = label.getFont().getSize();
 			int buttonFontSize = button.getFont().getSize();
 
 			for (double scale : new double[] { 0.5, 1.5, 1.0 }) {
-				provider.setRuntimeGuiScale(scale);
+				provider.configure(ClientLayout.LANDSCAPE, scale);
 				label.updateScale();
 				button.updateScale();
 
@@ -188,21 +181,20 @@ class ScalableControlsTest {
 	@Test
 	void labelAndButtonKeepAnOrdinaryReplacementIconDuringScaling() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
-			UiDimensionProvider provider = new UiDimensionProvider(
-					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+			UiDimensionProvider provider = new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0);
 			BufferedImage source = new BufferedImage(4, 2, BufferedImage.TYPE_INT_ARGB);
 			ScalableIcon scalable = new ScalableIcon(() -> provider.scaleImage(source));
 			JLabel label = new JLabel(provider, scalable);
 			JButton button = new JButton(provider, scalable);
 
-			provider.setRuntimeGuiScale(1.5);
+			provider.configure(ClientLayout.LANDSCAPE, 1.5);
 			label.updateScale();
 			button.updateScale();
 			ImageIcon replacement = new ImageIcon(new BufferedImage(3, 3, BufferedImage.TYPE_INT_ARGB));
 			label.setIcon(replacement);
 			button.setIcon(replacement);
 
-			provider.setRuntimeGuiScale(0.5);
+			provider.configure(ClientLayout.LANDSCAPE, 0.5);
 			label.updateScale();
 			button.updateScale();
 
@@ -214,20 +206,19 @@ class ScalableControlsTest {
 	@Test
 	void labelAndButtonStayIconlessAfterRemovingScalableIcons() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
-			UiDimensionProvider provider = new UiDimensionProvider(
-					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+			UiDimensionProvider provider = new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0);
 			BufferedImage source = new BufferedImage(4, 2, BufferedImage.TYPE_INT_ARGB);
 			ScalableIcon icon = new ScalableIcon(() -> provider.scaleImage(source));
 			JLabel label = new JLabel(provider, icon);
 			JButton button = new JButton(provider, icon);
 
-			provider.setRuntimeGuiScale(1.5);
+			provider.configure(ClientLayout.LANDSCAPE, 1.5);
 			label.updateScale();
 			button.updateScale();
 			label.setIcon(null);
 			button.setIcon(null);
 
-			provider.setRuntimeGuiScale(0.5);
+			provider.configure(ClientLayout.LANDSCAPE, 0.5);
 			label.updateScale();
 			button.updateScale();
 
@@ -239,8 +230,7 @@ class ScalableControlsTest {
 	@Test
 	void controlsScaleWithoutAccumulation() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
-			UiDimensionProvider provider = new UiDimensionProvider(
-					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+			UiDimensionProvider provider = new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0);
 
 			List<JComponent> controls = Arrays.asList(
 					new JCheckBox(provider, "Check"),
@@ -262,7 +252,7 @@ class ScalableControlsTest {
 				String name = control.getClass().getSimpleName();
 
 				for (double scale : new double[] { 0.5, 0.5, 1.5, 1.5, 1.0 }) {
-					provider.setRuntimeGuiScale(scale);
+					provider.configure(ClientLayout.LANDSCAPE, scale);
 					scalable.updateScale();
 
 					assertEquals(provider.scale(reference.getSize()),
@@ -281,14 +271,13 @@ class ScalableControlsTest {
 	@Test
 	void tableHeaderScalingDoesNotAccumulate() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
-			UiDimensionProvider provider = new UiDimensionProvider(
-					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+			UiDimensionProvider provider = new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0);
 
 			JTable table = new JTable(provider, new DefaultTableModel());
 			Font reference = table.getTableHeader().getFont();
 
 			for (double scale : new double[] { 0.5, 0.5, 1.5, 1.5, 1.0 }) {
-				provider.setRuntimeGuiScale(scale);
+				provider.configure(ClientLayout.LANDSCAPE, scale);
 				table.updateScale();
 
 				assertEquals(provider.scale(reference.getSize()),
@@ -302,14 +291,13 @@ class ScalableControlsTest {
 	@Test
 	void textFieldPreservesStateDuringScaling() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
-			UiDimensionProvider provider = new UiDimensionProvider(
-					new LayoutSettings(ClientLayout.LANDSCAPE, 1.0));
+			UiDimensionProvider provider = new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0);
 
 			JTextField field = new JTextField(provider, "Hello world");
 			field.select(2, 7);
 
 			for (double scale : new double[] { 0.5, 1.5, 1.0 }) {
-				provider.setRuntimeGuiScale(scale);
+				provider.configure(ClientLayout.LANDSCAPE, scale);
 				field.updateScale();
 
 				assertEquals("Hello world", field.getText());

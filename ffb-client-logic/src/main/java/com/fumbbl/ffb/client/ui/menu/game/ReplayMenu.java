@@ -6,7 +6,6 @@ import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.net.ClientCommunication;
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
@@ -50,9 +49,9 @@ public class ReplayMenu extends GameModeMenu {
 	private Set<ClickStrategyMenuItem> endSketchItems;
 
 	public ReplayMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, ClientCommunication communication,
-										StyleProvider styleProvider, LayoutSettings layoutSettings, ClientSketchManager sketchManager,
+										StyleProvider styleProvider, ClientSketchManager sketchManager,
 										ClickStrategyRegistry clickStrategyRegistry) {
-		super("Replay", client, dimensionProvider, communication, styleProvider, layoutSettings);
+		super("Replay", client, dimensionProvider, communication, styleProvider);
 		setMnemonic(KeyEvent.VK_R);
 		this.sketchManager = sketchManager;
 		this.clickStrategyRegistry = clickStrategyRegistry;

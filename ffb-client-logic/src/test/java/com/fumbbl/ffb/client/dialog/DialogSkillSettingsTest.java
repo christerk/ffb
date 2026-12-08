@@ -4,7 +4,6 @@ import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.CommonPropertyValue;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
 import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.client.StyleProvider;
@@ -202,12 +201,11 @@ class DialogSkillSettingsTest {
 		FantasyFootballClient client = mock(FantasyFootballClient.class);
 		UserInterface userInterface = mock(UserInterface.class);
 		SideBarComponent sideBar = mock(SideBarComponent.class);
-		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
 		when(client.getUserInterface()).thenReturn(userInterface);
 		when(sideBar.getClient()).thenReturn(client);
 		when(userInterface.isBackgroundInteractionBlocked()).thenReturn(true);
 		TurnDiceStatusComponent component = new TurnDiceStatusComponent(sideBar,
-			new UiDimensionProvider(settings), new StyleProvider());
+			new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0), new StyleProvider());
 
 		component.mouseReleased(new MouseEvent(new JPanel(), MouseEvent.MOUSE_RELEASED,
 			System.currentTimeMillis(), 0, 0, 0, 1, false));
@@ -249,13 +247,12 @@ class DialogSkillSettingsTest {
 		FantasyFootballClient client = mock(FantasyFootballClient.class, RETURNS_DEEP_STUBS);
 		UserInterface userInterface = mock(UserInterface.class, RETURNS_DEEP_STUBS);
 		GameMenuBar menuBar = mock(GameMenuBar.class);
-		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
-		PitchViewport viewport = new PitchViewport(settings);
+		PitchViewport viewport = new PitchViewport(ClientLayout.LANDSCAPE);
 		when(client.getUserInterface()).thenReturn(userInterface);
 		when(userInterface.getGameMenuBar()).thenReturn(menuBar);
 		when(userInterface.getPitchViewport()).thenReturn(viewport);
-		when(userInterface.getPitchDimensionProvider()).thenReturn(new PitchDimensionProvider(settings, viewport));
-		when(userInterface.getUiDimensionProvider()).thenReturn(new UiDimensionProvider(settings));
+		when(userInterface.getPitchDimensionProvider()).thenReturn(new PitchDimensionProvider(viewport));
+		when(userInterface.getUiDimensionProvider()).thenReturn(new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0));
 		when(userInterface.getSize()).thenReturn(new Dimension(1000, 800));
 		when(menuBar.menuName(CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN)).thenReturn("Ask for Whirling Dervish");
 		when(menuBar.menuName(CommonProperty.SETTING_DODGE_BLOCK)).thenReturn("Ask for Dodge on Stumble");

@@ -98,14 +98,13 @@ class SetupDragHitTesterTest {
 
 	private SetupDragHitTester hitTester(ClientLayout layout) {
 		LayoutSettings layoutSettings = new LayoutSettings(layout, 1.0);
-		UiDimensionProvider uiDimensionProvider = new UiDimensionProvider(layoutSettings);
-		PitchViewport pitchViewport = new PitchViewport(layoutSettings);
+		UiDimensionProvider uiDimensionProvider = new UiDimensionProvider(layout, layoutSettings.getGuiScale());
+		PitchViewport pitchViewport = new PitchViewport(layout);
 
 		ClientLayoutResult layoutResult = LayoutAreas.forSettings(layoutSettings)
 				.calculate(defaultLayoutSize(layout));
 
-		pitchViewport.setRuntimePitchScale(layoutResult.pitchScale());
-		pitchViewport.setViewportBounds(layoutResult.fieldBounds());
+		pitchViewport.configure(layout, layoutResult.pitchScale(), layoutResult.fieldBounds());
 
 		ReserveBoxViewport reserveBoxViewport = new ReserveBoxViewport(uiDimensionProvider);
 		reserveBoxViewport.setViewportBounds(layoutResult.homeReserveBoxBounds());

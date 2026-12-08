@@ -2,7 +2,6 @@ package com.fumbbl.ffb.client.dialog;
 
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.UserInterface;
@@ -34,7 +33,7 @@ import static org.mockito.Mockito.when;
 
 class DialogScalingFactorTest {
 	@Test
-	void guiSliderUsesFixedRangeFrom25To100Percent() throws Exception {
+	void guiSliderUsesFixedRangeAndStartsAtTheGuiScalePreference() throws Exception {
 		UserInterface window = mock(UserInterface.class);
 		SwingUtilities.invokeAndWait(() -> {
 			DialogScalingFactor dialog = dialog(window);
@@ -105,16 +104,16 @@ class DialogScalingFactorTest {
 
 	private DialogScalingFactor dialog(UserInterface window) {
 		FantasyFootballClient client = mock(FantasyFootballClient.class);
-		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
 		JDesktopPane desktop = new JDesktopPane();
 		desktop.setSize(1072, 712);
 		when(client.getUserInterface()).thenReturn(window);
 		when(window.getSize()).thenReturn(new Dimension(800, 600));
 		when(window.getLayoutBounds()).thenReturn(new Rectangle(0, 0, 800, 600));
 		when(window.getDesktop()).thenReturn(desktop);
-		UiDimensionProvider dimensions = new UiDimensionProvider(settings);
+		UiDimensionProvider dimensions = new UiDimensionProvider(ClientLayout.LANDSCAPE, 0.8);
 		when(window.getUiDimensionProvider()).thenReturn(dimensions);
-		when(window.getPitchViewport()).thenReturn(new PitchViewport(settings));
+		when(window.getGuiScalePreference()).thenReturn(1.0);
+		when(window.getPitchViewport()).thenReturn(new PitchViewport(ClientLayout.LANDSCAPE));
 		return new DialogScalingFactor(client);
 	}
 

@@ -26,9 +26,8 @@ class FieldLayerPitchTest {
 				Dimension defaults = layoutAreas.defaultContentSize();
 				Dimension size = new Dimension((int) (defaults.width * scale), (int) (defaults.height * scale));
 				ClientLayoutResult result = layoutAreas.calculate(size);
-				PitchViewport viewport = new PitchViewport(settings);
-				viewport.setRuntimePitchScale(result.pitchScale());
-				viewport.setViewportBounds(result.fieldBounds());
+				PitchViewport viewport = new PitchViewport(layout);
+				viewport.configure(layout, result.pitchScale(), result.fieldBounds());
 				for (int resolution : new int[] { 1, 2 }) {
 					BufferedImage artwork = new BufferedImage(782 * resolution, 452 * resolution, BufferedImage.TYPE_INT_ARGB);
 					Graphics2D graphics = artwork.createGraphics();

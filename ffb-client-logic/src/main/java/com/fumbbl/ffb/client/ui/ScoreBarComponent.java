@@ -3,7 +3,13 @@ package com.fumbbl.ffb.client.ui;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.Weather;
-import com.fumbbl.ffb.client.*;
+import com.fumbbl.ffb.client.ClientData;
+import com.fumbbl.ffb.client.ClientLayout;
+import com.fumbbl.ffb.client.DimensionProvider;
+import com.fumbbl.ffb.client.FantasyFootballClient;
+import com.fumbbl.ffb.client.FontCache;
+import com.fumbbl.ffb.client.IconCache;
+import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.util.UtilClientGraphics;
 import com.fumbbl.ffb.mechanics.GameMechanic;
 import com.fumbbl.ffb.mechanics.Mechanic;
@@ -39,7 +45,6 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 	private Font turnTextFont;
 
 	private final DimensionProvider dimensionProvider;
-	private final LayoutSettings layoutSettings;
 	private final StyleProvider styleProvider;
 	private Rectangle weatherLocation;
 	private Rectangle spectatorLocation;
@@ -71,7 +76,6 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 													 StyleProvider styleProvider, FontCache fontCache) {
 		fClient = pClient;
 		this.dimensionProvider = dimensionProvider;
-		this.layoutSettings = dimensionProvider.getLayoutSettings();
 		this.styleProvider = styleProvider;
 		setLayout(null);
 		ToolTipManager.sharedInstance().registerComponent(this);
@@ -84,7 +88,7 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 		Graphics2D g2d = fImage.createGraphics();
 		if (styleProvider.getFrameBackground() == null) {
 			IconCache iconCache = getClient().getUserInterface().getIconCache();
-			String scorebarBackground = layoutSettings.getLayout() ==
+			String scorebarBackground = dimensionProvider.getLayout() ==
 				ClientLayout.SQUARE ? IIconProperty.SCOREBAR_BACKGROUND_SQUARE : IIconProperty.SCOREBAR_BACKGROUND;
 			BufferedImage background = iconCache.getIconByProperty(scorebarBackground, dimensionProvider);
 			g2d.drawImage(background, 0, 0, fImage.getWidth(), fImage.getHeight(), null);
@@ -111,7 +115,7 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 		int scoreOffset = dimensionProvider.scale(40);
 		x = ((fImage.getWidth() - (int) boundsHome.getWidth()) / 2) - scoreOffset;
 		int y = ((lineHeight() + fontMetrics.getHeight()) / 2) - fontMetrics.getDescent() - 1;
-		if (layoutSettings.getLayout() == ClientLayout.SQUARE) {
+		if (dimensionProvider.getLayout() == ClientLayout.SQUARE) {
 			y += lineHeight();
 		}
 		UtilClientGraphics.drawShadowedText(g2d, scoreHome, x, y, styleProvider);
@@ -151,7 +155,7 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 		Rectangle2D halfBounds = metricsText.getStringBounds(half, g2d);
 
 		int x;
-		if (layoutSettings.getLayout() == ClientLayout.SQUARE) {
+		if (dimensionProvider.getLayout() == ClientLayout.SQUARE) {
 			int length = (int) (turnPrefixBounds.getWidth() + turnBounds.getWidth() + halfBounds.getWidth() + dimensionProvider.scale(20));
 			x = (getWidth() - length) / 2;
 		} else {
@@ -283,7 +287,7 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 		int center = getWidth() / 2;
 		int right = getWidth();
 
-		switch (layoutSettings.getLayout()) {
+		switch (dimensionProvider.getLayout()) {
 			case SQUARE:
 				coachBannedHome = anchoredBounds(left, 1, 0, 36, 32);
 				coachBannedAway = anchoredBounds(right, -37, 0, 36, 32);

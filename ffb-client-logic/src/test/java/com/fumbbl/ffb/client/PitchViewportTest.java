@@ -14,8 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class PitchViewportTest {
 
 	private PitchViewport viewport(ClientLayout layout) {
-		LayoutSettings layoutSettings = new LayoutSettings(layout, 1.0);
-		return new PitchViewport(layoutSettings);
+		return new PitchViewport(layout);
 	}
 
 	@Test
@@ -167,7 +166,7 @@ class PitchViewportTest {
 	void viewportBoundsCanBeUpdatedFromLayoutResult() {
 		PitchViewport viewport = viewport(ClientLayout.LANDSCAPE);
 
-		viewport.setViewportBounds(new Rectangle(145, 0, 782, 452));
+		viewport.configure(ClientLayout.LANDSCAPE, 1.0, new Rectangle(145, 0, 782, 452));
 
 		assertEquals(new Rectangle(145, 0, 782, 452), viewport.viewportBounds());
 	}
@@ -177,7 +176,7 @@ class PitchViewportTest {
 		PitchViewport viewport = viewport(ClientLayout.LANDSCAPE);
 		Rectangle bounds = new Rectangle(145, 0, 782, 452);
 
-		viewport.setViewportBounds(bounds);
+		viewport.configure(ClientLayout.LANDSCAPE, 1.0, bounds);
 		bounds.x = 999;
 
 		assertEquals(new Rectangle(145, 0, 782, 452), viewport.viewportBounds());
@@ -191,7 +190,7 @@ class PitchViewportTest {
 	@Test
 	void landscapeWorldCoordinateMapsToScreenPointUsingViewportOffset() {
 		PitchViewport viewport = viewport(ClientLayout.LANDSCAPE);
-		viewport.setViewportBounds(new Rectangle(145, 0, 782, 452));
+		viewport.configure(ClientLayout.LANDSCAPE, 1.0, new Rectangle(145, 0, 782, 452));
 
 		assertEquals(new Point(146, 1), viewport.worldToScreen(new FieldCoordinate(0, 0)));
 		assertEquals(new Point(896, 421), viewport.worldToScreen(new FieldCoordinate(25, 14)));
@@ -200,7 +199,7 @@ class PitchViewportTest {
 	@Test
 	void landscapeWorldCoordinateMapsToCenteredScreenPointUsingViewportOffset() {
 		PitchViewport viewport = viewport(ClientLayout.LANDSCAPE);
-		viewport.setViewportBounds(new Rectangle(145, 0, 782, 452));
+		viewport.configure(ClientLayout.LANDSCAPE, 1.0, new Rectangle(145, 0, 782, 452));
 
 		assertEquals(new Point(161, 16), viewport.worldToScreen(new FieldCoordinate(0, 0), true));
 		assertEquals(new Point(911, 436), viewport.worldToScreen(new FieldCoordinate(25, 14), true));
@@ -209,7 +208,7 @@ class PitchViewportTest {
 	@Test
 	void portraitWorldCoordinateMapsToScreenPointUsingViewportOffset() {
 		PitchViewport viewport = viewport(ClientLayout.PORTRAIT);
-		viewport.setViewportBounds(new Rectangle(165, 0, 452, 782));
+		viewport.configure(ClientLayout.PORTRAIT, 1.0, new Rectangle(165, 0, 452, 782));
 
 		assertEquals(new Point(166, 751), viewport.worldToScreen(new FieldCoordinate(0, 0)));
 		assertEquals(new Point(586, 1), viewport.worldToScreen(new FieldCoordinate(25, 14)));
@@ -218,7 +217,7 @@ class PitchViewportTest {
 	@Test
 	void landscapeScreenPointMapsToWorldCoordinateUsingViewportOffset() {
 		PitchViewport viewport = viewport(ClientLayout.LANDSCAPE);
-		viewport.setViewportBounds(new Rectangle(145, 0, 782, 452));
+		viewport.configure(ClientLayout.LANDSCAPE, 1.0, new Rectangle(145, 0, 782, 452));
 
 		assertEquals(new FieldCoordinate(0, 0), viewport.screenToWorld(new Point(146, 1)));
 		assertEquals(new FieldCoordinate(1, 0), viewport.screenToWorld(new Point(176, 1)));
@@ -228,7 +227,7 @@ class PitchViewportTest {
 	@Test
 	void portraitScreenPointMapsToWorldCoordinateUsingViewportOffset() {
 		PitchViewport viewport = viewport(ClientLayout.PORTRAIT);
-		viewport.setViewportBounds(new Rectangle(165, 0, 452, 782));
+		viewport.configure(ClientLayout.PORTRAIT, 1.0, new Rectangle(165, 0, 452, 782));
 
 		assertEquals(new FieldCoordinate(25, 0), viewport.screenToWorld(new Point(166, 1)));
 		assertEquals(new FieldCoordinate(24, 0), viewport.screenToWorld(new Point(166, 31)));
@@ -238,7 +237,7 @@ class PitchViewportTest {
 	@Test
 	void screenPointOutsideViewportMapsToNullUsingCurrentLocalBounds() {
 		PitchViewport viewport = viewport(ClientLayout.LANDSCAPE);
-		viewport.setViewportBounds(new Rectangle(145, 0, 782, 452));
+		viewport.configure(ClientLayout.LANDSCAPE, 1.0, new Rectangle(145, 0, 782, 452));
 
 		assertNull(viewport.screenToWorld(new Point(145, 1)));
 		assertNull(viewport.screenToWorld(new Point(146, 0)));
@@ -250,7 +249,7 @@ class PitchViewportTest {
 	void fieldSizeUsesCurrentViewportBoundsSize() {
 		PitchViewport viewport = viewport(ClientLayout.LANDSCAPE);
 
-		viewport.setViewportBounds(new Rectangle(158, 0, 955, 552));
+		viewport.configure(ClientLayout.LANDSCAPE, 1.0, new Rectangle(158, 0, 955, 552));
 
 		assertEquals(new Dimension(955, 552), viewport.fieldSize());
 	}
@@ -260,7 +259,7 @@ class PitchViewportTest {
 		for (ClientLayout layout : new ClientLayout[]{ClientLayout.PORTRAIT, ClientLayout.SQUARE}) {
 			PitchViewport viewport = viewport(layout);
 			// Half-pixel grid origin places boundaries exactly at pixel centers.
-			viewport.setViewportBounds(new Rectangle(0, 0, 451, 781));
+			viewport.configure(layout, 1.0, new Rectangle(0, 0, 451, 781));
 			assertEquals(new FieldCoordinate(13, 0), viewport.toFieldCoordinate(new Point(15, 389)));
 			assertEquals(new FieldCoordinate(12, 0), viewport.toFieldCoordinate(new Point(15, 390)));
 			assertEquals(new FieldCoordinate(12, 0), viewport.toFieldCoordinate(new Point(15, 391)));
@@ -270,14 +269,15 @@ class PitchViewportTest {
 	}
 
 	@Test
-	void pitchScaleCanChangeWithoutMutatingLayoutSettings() {
-		LayoutSettings layoutSettings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
-		PitchViewport viewport = new PitchViewport(layoutSettings);
+	void configurationUpdatesOrientationPitchScaleAndBounds() {
+		PitchViewport viewport = viewport(ClientLayout.LANDSCAPE);
+		Rectangle bounds = new Rectangle(165, 0, 677, 1172);
 
-		viewport.setRuntimePitchScale(1.5);
+		viewport.configure(ClientLayout.PORTRAIT, 1.5, bounds);
 
-		assertEquals(1.0, layoutSettings.getGuiScale(), 0.0001);
+		assertEquals(ClientLayout.PORTRAIT, viewport.getLayout());
 		assertEquals(1.5, viewport.runtimePitchScale(), 0.0001);
 		assertEquals(1.5, viewport.effectiveScale(), 0.0001);
+		assertEquals(bounds, viewport.viewportBounds());
 	}
 }

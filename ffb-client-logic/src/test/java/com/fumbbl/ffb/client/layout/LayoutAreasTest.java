@@ -265,8 +265,8 @@ class LayoutAreasTest {
 		for (ClientLayout layout : ClientLayout.values()) {
 			LayoutSettings settings = new LayoutSettings(layout, 1.0);
 			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
-			UiDimensionProvider dimensions = new UiDimensionProvider(settings);
-			PitchViewport viewport = new PitchViewport(settings);
+			UiDimensionProvider dimensions = new UiDimensionProvider(layout, settings.getGuiScale());
+			PitchViewport viewport = new PitchViewport(layout);
 			ReserveBoxViewport reserves = new ReserveBoxViewport(dimensions);
 			CoordinateConverter input = new CoordinateConverter(viewport);
 			SetupDragHitTester setup = new SetupDragHitTester(viewport, reserves);
@@ -278,10 +278,9 @@ class LayoutAreasTest {
 				for (double guiScale : new double[] { 1.0, 0.65 }) {
 					settings.setGuiScale(guiScale);
 					ClientLayoutResult result = layoutAreas.calculate(size);
-					dimensions.setRuntimeGuiScale(result.runtimeGuiScale());
+					dimensions.configure(layout, result.runtimeGuiScale());
 					reserves.setViewportBounds(result.homeReserveBoxBounds());
-					viewport.setRuntimePitchScale(result.pitchScale());
-					viewport.setViewportBounds(result.fieldBounds());
+					viewport.configure(layout, result.pitchScale(), result.fieldBounds());
 					panel.apply(result);
 
 					assertEquals(size, panel.getSize());
