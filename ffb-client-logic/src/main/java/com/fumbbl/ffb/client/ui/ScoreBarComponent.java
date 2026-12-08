@@ -68,7 +68,6 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 	private boolean fCoachBannedAway;
 	private boolean fRefreshNecessary;
 	private BufferedImage fImage;
-	private double layoutScale;
 	private Font spectatorFont;
 	private final List<String> spectators = new ArrayList<>();
 
@@ -280,7 +279,6 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 	}
 
 	public void initLayout() {
-		layoutScale = dimensionProvider.effectiveScale();
 		fImage = new BufferedImage(getWidth(), getHeight(), BufferedImage.TYPE_INT_ARGB);
 
 		int left = 0;
@@ -306,18 +304,7 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 				weatherLocation = anchoredBounds(right, -101, 0, 100, 32);
 				break;
 		}
-	}
-
-	public boolean resizeIfNeeded() {
-		if (fImage != null && fImage.getWidth() == getWidth() && fImage.getHeight() == getHeight()
-			&& layoutScale == dimensionProvider.effectiveScale()) {
-			return false;
-		}
-
-		initLayout();
 		fRefreshNecessary = true;
-		refresh();
-		return true;
 	}
 
 	private Rectangle anchoredBounds(int anchorX, int x, int y, int width, int height) {

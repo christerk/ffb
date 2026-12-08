@@ -6,7 +6,6 @@ import com.fumbbl.ffb.client.util.UiDispatcher;
 import javax.swing.JPanel;
 import javax.swing.text.BadLocationException;
 import java.awt.BorderLayout;
-import java.awt.Dimension;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionListener;
 import java.util.HashMap;
@@ -23,7 +22,6 @@ public class LogComponent extends JPanel implements MouseMotionListener, IReplay
 	private final Map<Integer, CommandHighlightArea> fCommandHighlightAreaByCommandNr;
 	private CommandHighlightArea fCurrentCommandHighlight;
 	private int fMinimumCommandNr;
-	private final DimensionProvider dimensionProvider;
 	private final StyleProvider styleProvider;
 
 	private final FantasyFootballClient fClient;
@@ -31,7 +29,6 @@ public class LogComponent extends JPanel implements MouseMotionListener, IReplay
 
 	public LogComponent(FantasyFootballClient pClient, StyleProvider styleProvider, DimensionProvider dimensionProvider) {
 		fClient = pClient;
-		this.dimensionProvider = dimensionProvider;
 		this.styleProvider = styleProvider;
 		fLogTextPane = new ChatLogTextPane(styleProvider, dimensionProvider);
 		fLogScrollPane = new ChatLogScrollPane(fLogTextPane);
@@ -46,24 +43,10 @@ public class LogComponent extends JPanel implements MouseMotionListener, IReplay
 	}
 
 	public void initLayout() {
-		Dimension size = dimensionProvider.dimension(Component.LOG);
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
 		setBackground(styleProvider.getLogBackground());
 		fLogScrollPane.setBackground(styleProvider.getLogBackground());
 		fLogTextPane.setBackground(styleProvider.getLogBackground());
 		fLogTextPane.update();
-	}
-
-	public boolean resizeIfNeeded() {
-		Dimension size = dimensionProvider.dimension(Component.LOG);
-		if (size.equals(getPreferredSize())) {
-			return false;
-		}
-
-		initLayout();
-		return true;
 	}
 
 	public void append(ParagraphStyle pTextIndent, TextStyle pStyle, String pText) {

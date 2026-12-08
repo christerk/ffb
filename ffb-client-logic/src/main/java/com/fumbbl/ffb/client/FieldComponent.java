@@ -106,7 +106,6 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 	}
 
 	public void initLayout() {
-
 		fLayerField.initLayout();
 		fLayerTeamLogo.initLayout();
 		fLayerBloodspots.initLayout();
@@ -122,21 +121,6 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 
 		Dimension size = pitchViewport.fieldSize();
 		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
-
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
-
-	}
-
-	public synchronized boolean resizeFieldIfNeeded() {
-		Dimension size = pitchViewport.fieldSize();
-		if (fImage != null && fImage.getWidth() == size.width && fImage.getHeight() == size.height) {
-			return false;
-		}
-
-		initLayout();
-		return true;
 	}
 
 	public FieldLayerPitch getLayerField() {

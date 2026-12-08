@@ -3,10 +3,10 @@ package com.fumbbl.ffb.client.ui.menu.settings;
 import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.IClientPropertyValue;
+import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.StyleProvider;
-import com.fumbbl.ffb.client.UserInterface;
 import com.fumbbl.ffb.client.dialog.DialogAutoMarking;
 import com.fumbbl.ffb.client.dialog.DialogInformation;
 import com.fumbbl.ffb.client.dialog.DialogScalingFactor;
@@ -133,8 +133,7 @@ public class ClientSettingsMenu extends FfbMenu {
 		String dialogKeyDelaySetting = dialogKeyDelaySetting();
 		dialogKeyDelayMenuItems.forEach((item, value) -> item.setSelected(value.equals(dialogKeyDelaySetting)));
 
-		UserInterface userInterface = client.getUserInterface();
-		return userInterface != null && userInterface.applyLayoutPreferences();
+		return false;
 	}
 
 	@Override
@@ -194,20 +193,27 @@ public class ClientSettingsMenu extends FfbMenu {
 		}
 
 		if (source == pitchLandscapeMenuItem) {
-			client.setProperty(CommonProperty.SETTING_UI_LAYOUT, IClientPropertyValue.SETTING_LAYOUT_LANDSCAPE);
-			client.saveUserSettings(true);
+			client.setProperty(SETTING_UI_LAYOUT, IClientPropertyValue.SETTING_LAYOUT_LANDSCAPE);
+			client.getUserInterface().setLayout(ClientLayout.LANDSCAPE, client.getUserInterface().getGuiScalePreference());
+			client.saveUserSettings(false);
 		}
+
 		if (source == pitchPortraitMenuItem) {
-			client.setProperty(CommonProperty.SETTING_UI_LAYOUT, IClientPropertyValue.SETTING_LAYOUT_PORTRAIT);
-			client.saveUserSettings(true);
+			client.setProperty(SETTING_UI_LAYOUT, IClientPropertyValue.SETTING_LAYOUT_PORTRAIT);
+			client.getUserInterface().setLayout(ClientLayout.PORTRAIT, client.getUserInterface().getGuiScalePreference());
+			client.saveUserSettings(false);
 		}
+
 		if (source == layoutSquareMenuItem) {
-			client.setProperty(CommonProperty.SETTING_UI_LAYOUT, IClientPropertyValue.SETTING_LAYOUT_SQUARE);
-			client.saveUserSettings(true);
+			client.setProperty(SETTING_UI_LAYOUT, IClientPropertyValue.SETTING_LAYOUT_SQUARE);
+			client.getUserInterface().setLayout(ClientLayout.SQUARE, client.getUserInterface().getGuiScalePreference());
+			client.saveUserSettings(false);
 		}
+
 		if (source == layoutWideMenuItem) {
-			client.setProperty(CommonProperty.SETTING_UI_LAYOUT, IClientPropertyValue.SETTING_LAYOUT_WIDE);
-			client.saveUserSettings(true);
+			client.setProperty(SETTING_UI_LAYOUT, IClientPropertyValue.SETTING_LAYOUT_WIDE);
+			client.getUserInterface().setLayout(ClientLayout.WIDE, client.getUserInterface().getGuiScalePreference());
+			client.saveUserSettings(false);
 		}
 
 		if (source == logOffMenuItem) {

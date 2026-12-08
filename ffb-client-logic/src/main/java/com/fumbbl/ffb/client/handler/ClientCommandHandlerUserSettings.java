@@ -41,6 +41,8 @@ public class ClientCommandHandlerUserSettings extends ClientCommandHandler imple
 		getClient().updateLocalPropertiesStore();
 
 		if (pMode == ClientCommandHandlerMode.PLAYING) {
+			// TODO: Define how incoming server layout preferences should interact
+			// with layout and window size changes made during the current session.
 			refreshGameMenuBar();
 		}
 

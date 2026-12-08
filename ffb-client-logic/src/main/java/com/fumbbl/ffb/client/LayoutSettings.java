@@ -1,5 +1,7 @@
 package com.fumbbl.ffb.client;
 
+import com.fumbbl.ffb.IClientPropertyValue;
+
 import java.util.EnumMap;
 
 public class LayoutSettings {
@@ -95,6 +97,20 @@ public class LayoutSettings {
 
 		return new LayoutSettings(layout, guiScale, scales, preservePitchSize, flexiblePortraitResize,
 				flexibleSquareResize);
+	}
+
+	public static ClientLayout parseLayout(String orientation) {
+		if (orientation != null) {
+			switch (orientation) {
+				case IClientPropertyValue.SETTING_LAYOUT_PORTRAIT:
+					return ClientLayout.PORTRAIT;
+				case IClientPropertyValue.SETTING_LAYOUT_SQUARE:
+					return ClientLayout.SQUARE;
+				case IClientPropertyValue.SETTING_LAYOUT_WIDE:
+					return ClientLayout.WIDE;
+			}
+		}
+		return ClientLayout.LANDSCAPE;
 	}
 
 }

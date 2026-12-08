@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -34,7 +33,6 @@ class SideBarComponentTest {
 
 		sidebar.initLayout();
 
-		assertFalse(sidebar.resizeIfNeeded());
 		verify(client, never()).getUserInterface();
 	}
 }

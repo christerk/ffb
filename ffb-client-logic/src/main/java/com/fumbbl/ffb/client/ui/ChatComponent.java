@@ -1,5 +1,6 @@
 package com.fumbbl.ffb.client.ui;
 
+import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FantasyFootballException;
 import com.fumbbl.ffb.client.*;
 import com.fumbbl.ffb.client.ui.chat.Autocomplete;
@@ -16,7 +17,6 @@ import javax.swing.JPanel;
 import javax.swing.border.Border;
 
 import java.awt.BorderLayout;
-import java.awt.Dimension;
 import java.awt.GridBagLayout;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -61,6 +61,8 @@ public class ChatComponent extends JPanel implements MouseMotionListener {
 		fInputLogPosition = -1;
 
 		fChatTextPane = new ChatLogTextPane(styleProvider, dimensionProvider);
+		fChatTextPane.setEditorKit(new WrappingEditorKit());
+		fChatTextPane.attachDocument();
 		fChatScrollPane = new ChatLogScrollPane(fChatTextPane);
 		getClient().getActionKeyBindings().addKeyBindings(fChatScrollPane, ActionKeyGroup.ALL);
 
@@ -157,11 +159,8 @@ public class ChatComponent extends JPanel implements MouseMotionListener {
 	}
 
 	public void initLayout() {
-		Dimension size = dimensionProvider.dimension(Component.CHAT);
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
 		fReplayControl.initLayout();
+
 		setBackground(styleProvider.getChatBackground());
 		fChatTextPane.setBackground(styleProvider.getChatBackground());
 		fChatScrollPane.setBackground(styleProvider.getChatBackground());
@@ -169,28 +168,17 @@ public class ChatComponent extends JPanel implements MouseMotionListener {
 		fChatInputField.setForeground(styleProvider.getInput());
 
 		fChatInputField.updateScale();
-	  
-		fChatTextPane.setEditorKit(new WrappingEditorKit());
-		fChatTextPane.attachDocument();
 		fChatTextPane.update();
 
 		autocomplete.refresh();
-		
 		fChatButtonComponent.initLayout(fChatTextPane);
 
-	}
+		fReplayControl.setActive(getClient().getMode() != ClientMode.REPLAY
+				|| getClient().getReplayer() != null && getClient().getReplayer().hasControl());
 
-	public boolean resizeIfNeeded() {
-		Dimension size = dimensionProvider.dimension(Component.CHAT);
-		if (size.equals(getPreferredSize())) {
-			return false;
-		}
-
-		initLayout();
 		if (fReplayShown) {
 			fReplayControl.refresh();
 		}
-		return true;
 	}
 
 	public void append(TextStyle pStyle, String pText) {
