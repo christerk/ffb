@@ -1,6 +1,13 @@
 package com.fumbbl.ffb.client.ui;
 
-import com.fumbbl.ffb.client.*;
+import com.fumbbl.ffb.client.ActionKeyGroup;
+import com.fumbbl.ffb.client.ClientLayout;
+import com.fumbbl.ffb.client.ClientReplayer;
+import com.fumbbl.ffb.client.DimensionProvider;
+import com.fumbbl.ffb.client.FantasyFootballClient;
+import com.fumbbl.ffb.client.ParagraphStyle;
+import com.fumbbl.ffb.client.StyleProvider;
+import com.fumbbl.ffb.client.TextStyle;
 import com.fumbbl.ffb.client.util.UiDispatcher;
 
 import javax.swing.JPanel;
@@ -23,6 +30,9 @@ public class LogComponent extends JPanel implements MouseMotionListener, IReplay
 	private CommandHighlightArea fCurrentCommandHighlight;
 	private int fMinimumCommandNr;
 	private final StyleProvider styleProvider;
+	private final DimensionProvider dimensionProvider;
+	private ClientLayout renderedLayout;
+	private double renderedGuiScale;
 
 	private final FantasyFootballClient fClient;
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
@@ -30,6 +40,7 @@ public class LogComponent extends JPanel implements MouseMotionListener, IReplay
 	public LogComponent(FantasyFootballClient pClient, StyleProvider styleProvider, DimensionProvider dimensionProvider) {
 		fClient = pClient;
 		this.styleProvider = styleProvider;
+		this.dimensionProvider = dimensionProvider;
 		fLogTextPane = new ChatLogTextPane(styleProvider, dimensionProvider);
 		fLogScrollPane = new ChatLogScrollPane(fLogTextPane);
 		getClient().getActionKeyBindings().addKeyBindings(fLogScrollPane, ActionKeyGroup.ALL);
@@ -42,11 +53,20 @@ public class LogComponent extends JPanel implements MouseMotionListener, IReplay
 		fCommandHighlightAreaByCommandNr = new HashMap<>();
 	}
 
-	public void initLayout() {
+	public void layoutChanged() {
+		if (renderedLayout != dimensionProvider.getLayout()
+				|| renderedGuiScale != dimensionProvider.effectiveScale()) {
+			refreshGraphics();
+		}
+	}
+
+	public void refreshGraphics() {
 		setBackground(styleProvider.getLogBackground());
 		fLogScrollPane.setBackground(styleProvider.getLogBackground());
 		fLogTextPane.setBackground(styleProvider.getLogBackground());
 		fLogTextPane.update();
+		renderedLayout = dimensionProvider.getLayout();
+		renderedGuiScale = dimensionProvider.effectiveScale();
 	}
 
 	public void append(ParagraphStyle pTextIndent, TextStyle pStyle, String pText) {

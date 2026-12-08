@@ -68,6 +68,8 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 	private boolean fCoachBannedAway;
 	private boolean fRefreshNecessary;
 	private BufferedImage fImage;
+	private ClientLayout renderedLayout;
+	private double renderedGuiScale;
 	private Font spectatorFont;
 	private final List<String> spectators = new ArrayList<>();
 
@@ -278,7 +280,15 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 		refresh();
 	}
 
-	public void initLayout() {
+	public void layoutChanged() {
+		if (fImage == null || fImage.getWidth() != getWidth() || fImage.getHeight() != getHeight()
+				|| renderedLayout != dimensionProvider.getLayout()
+				|| renderedGuiScale != dimensionProvider.effectiveScale()) {
+			refreshGraphics();
+		}
+	}
+
+	public void refreshGraphics() {
 		fImage = new BufferedImage(getWidth(), getHeight(), BufferedImage.TYPE_INT_ARGB);
 
 		int left = 0;
@@ -305,6 +315,9 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 				break;
 		}
 		fRefreshNecessary = true;
+		refresh();
+		renderedLayout = dimensionProvider.getLayout();
+		renderedGuiScale = dimensionProvider.effectiveScale();
 	}
 
 	private Rectangle anchoredBounds(int anchorX, int x, int y, int width, int height) {

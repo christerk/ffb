@@ -114,7 +114,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fIconCache = iconCache;
 		fontCache = new FontCache();
 		fSoundEngine = soundEngine;
-		UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
 		fDialogManager = new DialogManager(getClient());
 		styleProvider = new StyleProvider();
 		clickStrategyRegistry = new ClickStrategyRegistry();
@@ -181,23 +180,33 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 		ClientLayout layout = activeLayout.getSettings().getLayout();
 
-		String guiScale = uiDimensionProvider.cacheKey();
-		String dugoutScale = dugoutDimensionProvider.cacheKey();
-		String pitchScale = pitchDimensionProvider.cacheKey();
+		ClientLayout previousLayout = uiDimensionProvider.getLayout();
+		double previousGuiScale = uiDimensionProvider.effectiveScale();
+		double previousPitchScale = pitchDimensionProvider.effectiveScale();
 
 		uiDimensionProvider.configure(layout, layoutResult.runtimeGuiScale());
 		pitchViewport.configure(layout, layoutResult.pitchScale(), layoutResult.fieldBounds());
 		reserveBoxViewport.setViewportBounds(layoutResult.homeReserveBoxBounds());
 
-		if (!guiScale.equals(uiDimensionProvider.cacheKey())
-				|| !dugoutScale.equals(dugoutDimensionProvider.cacheKey())
-				|| !pitchScale.equals(pitchDimensionProvider.cacheKey())) {
+		if (previousLayout != layout
+				|| previousGuiScale != uiDimensionProvider.effectiveScale()
+				|| previousPitchScale != pitchDimensionProvider.effectiveScale()) {
 			fIconCache.clear();
 			fontCache.clear();
 		}
 
 		layoutPanel.apply(layoutResult);
-		refreshGraphics();
+		UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
+
+		fSideBarHome.layoutChanged();
+		fSideBarAway.layoutChanged();
+		fScoreBar.layoutChanged();
+		fLog.layoutChanged();
+		fChat.layoutChanged();
+		fFieldComponent.layoutChanged();
+
+		fDesktop.revalidate();
+		fDesktop.repaint();
 
 		for (JInternalFrame frame : fDesktop.getAllFrames()) {
 			if (frame instanceof Dialog && frame.isVisible()) {
@@ -207,18 +216,13 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	public void refreshGraphics() {
-		UIManager.put("ToolTip.font",
-				fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
 
-		fFieldComponent.initLayout();
-		fSideBarHome.initLayout();
-		fSideBarAway.initLayout();
-		fScoreBar.initLayout();
-		fLog.initLayout();
-		fChat.initLayout();
-
-		refreshSideBars();
-		fFieldComponent.refreshField();
+		fSideBarHome.refreshGraphics();
+		fSideBarAway.refreshGraphics();
+		fScoreBar.refreshGraphics();
+		fLog.refreshGraphics();
+		fChat.refreshGraphics();
+		fFieldComponent.refreshGraphics();
 
 		fDesktop.revalidate();
 		fDesktop.repaint();

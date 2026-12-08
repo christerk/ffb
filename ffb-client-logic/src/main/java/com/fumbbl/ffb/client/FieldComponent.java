@@ -67,6 +67,8 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 	private final FieldLayerSketches layerSketches;
 	private final FieldLayerTackleZones layerTackleZones;
 	private BufferedImage fImage;
+	private ClientLayout renderedLayout;
+	private double renderedPitchScale;
 
 	// we need to keep some old model values for a redraw (if those get set to null)
 	private FieldCoordinate fBallCoordinate;
@@ -105,7 +107,16 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 
 	}
 
-	public void initLayout() {
+	public void layoutChanged() {
+		Dimension size = pitchViewport.fieldSize();
+		if (fImage == null || fImage.getWidth() != size.width || fImage.getHeight() != size.height
+				|| renderedLayout != pitchViewport.getLayout()
+				|| renderedPitchScale != pitchViewport.effectiveScale()) {
+			refreshGraphics();
+		}
+	}
+
+	public void refreshGraphics() {
 		fLayerField.initLayout();
 		fLayerTeamLogo.initLayout();
 		fLayerBloodspots.initLayout();
@@ -121,6 +132,9 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 
 		Dimension size = pitchViewport.fieldSize();
 		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
+		refreshField();
+		renderedLayout = pitchViewport.getLayout();
+		renderedPitchScale = pitchViewport.effectiveScale();
 	}
 
 	public FieldLayerPitch getLayerField() {

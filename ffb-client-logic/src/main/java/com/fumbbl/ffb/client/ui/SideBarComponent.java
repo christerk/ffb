@@ -1,7 +1,13 @@
 package com.fumbbl.ffb.client.ui;
 
 import com.fumbbl.ffb.BoxType;
-import com.fumbbl.ffb.client.*;
+import com.fumbbl.ffb.client.ClientLayout;
+import com.fumbbl.ffb.client.DugoutDimensionProvider;
+import com.fumbbl.ffb.client.FantasyFootballClient;
+import com.fumbbl.ffb.client.FontCache;
+import com.fumbbl.ffb.client.StyleProvider;
+import com.fumbbl.ffb.client.UiDimensionProvider;
+import com.fumbbl.ffb.client.UserInterface;
 import com.fumbbl.ffb.client.util.MarkerService;
 import com.fumbbl.ffb.model.Player;
 
@@ -25,12 +31,16 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 	private final ResourceComponent fResourceComponent;
 	private final TurnDiceStatusComponent fTurnDiceStatusComponent;
 	private final StyleProvider styleProvider;
+	private final UiDimensionProvider uiDimensionProvider;
+	private ClientLayout renderedLayout;
+	private double renderedGuiScale;
 
 	public SideBarComponent(FantasyFootballClient pClient, boolean pHomeSide, UiDimensionProvider uiDimensionProvider,
 													DugoutDimensionProvider dugoutDimensionProvider, StyleProvider styleProvider, FontCache fontCache,
 													MarkerService markerService) {
 		fClient = pClient;
 		this.styleProvider = styleProvider;
+		this.uiDimensionProvider = uiDimensionProvider;
 		fHomeSide = pHomeSide;
 		fPlayerDetail = new PlayerDetailComponent(this, uiDimensionProvider, styleProvider, fontCache);
 		fBoxComponent = new BoxComponent(this, uiDimensionProvider, dugoutDimensionProvider, styleProvider, fontCache, markerService);
@@ -44,6 +54,20 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 		fBoxButtons.addMouseMotionListener(this);
 		fResourceComponent.addMouseMotionListener(this);
 		fTurnDiceStatusComponent.addMouseMotionListener(this);
+	}
+
+	public void layoutChanged() {
+		if (renderedLayout != uiDimensionProvider.getLayout()
+				|| renderedGuiScale != uiDimensionProvider.effectiveScale()) {
+			refreshGraphics();
+		}
+	}
+
+	public void refreshGraphics() {
+		initLayout();
+		refresh();
+		renderedLayout = uiDimensionProvider.getLayout();
+		renderedGuiScale = uiDimensionProvider.effectiveScale();
 	}
 
 	public void initLayout() {
