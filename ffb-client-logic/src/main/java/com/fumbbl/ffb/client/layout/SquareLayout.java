@@ -7,12 +7,11 @@ import java.awt.Rectangle;
 
 final class SquareLayout extends LayoutAreas {
 
+	private final ReferenceSize reference;
+
 	SquareLayout(LayoutSettings settings) {
 		super(settings);
-	}
 
-	@Override
-	protected ReferenceSize referenceContentSize() {
 		int gameWidth = pitchSize.width + 2 * sidebar.width;
 		int gameHeight = Math.max(pitchSize.height, sidebar.height);
 
@@ -20,7 +19,12 @@ final class SquareLayout extends LayoutAreas {
 
 		int rightHeight = score.height + log.height + chat.height + 2 * PANEL_BORDER;
 
-		return new ReferenceSize(gameWidth + rightWidth, Math.max(gameHeight, rightHeight));
+		reference = new ReferenceSize(gameWidth + rightWidth, Math.max(gameHeight, rightHeight));
+	}
+
+	@Override
+	protected ReferenceSize referenceContentSize() {
+		return reference;
 	}
 
 	@Override

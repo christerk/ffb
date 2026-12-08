@@ -13,6 +13,7 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.image.BufferedImage;
+import java.util.EnumMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -21,7 +22,8 @@ class FieldLayerPitchTest {
 	void artworkAndInputUseTheSameGridInEveryLayoutAndAtDifferentSourceResolutions() {
 		for (ClientLayout layout : ClientLayout.values()) {
 			for (double scale : new double[] { 0.73, 1.0, 1.25 }) {
-				LayoutSettings settings = new LayoutSettings(layout, 0.5);
+				LayoutSettings settings = new LayoutSettings(layout, 0.5,
+						new EnumMap<>(ClientLayout.class), false, false, false);
 				LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
 				Dimension defaults = layoutAreas.defaultContentSize();
 				Dimension size = new Dimension((int) (defaults.width * scale), (int) (defaults.height * scale));

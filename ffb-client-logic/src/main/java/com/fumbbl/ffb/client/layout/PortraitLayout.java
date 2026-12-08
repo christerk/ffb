@@ -7,12 +7,11 @@ import java.awt.Rectangle;
 
 final class PortraitLayout extends LayoutAreas {
 
+	private final ReferenceSize reference;
+
 	PortraitLayout(LayoutSettings settings) {
 		super(settings);
-	}
 
-	@Override
-	protected ReferenceSize referenceContentSize() {
 		double guiPreference = settings.getGuiScale();
 
 		int gameHeight = Math.max(pitchSize.height, sidebar.height);
@@ -26,7 +25,12 @@ final class PortraitLayout extends LayoutAreas {
 
 		double referenceWidth = pitchWidth + 2 * sidebar.width * guiPreference;
 
-		return new ReferenceSize(referenceWidth, referenceHeight);
+		reference = new ReferenceSize(referenceWidth, referenceHeight);
+	}
+
+	@Override
+	protected ReferenceSize referenceContentSize() {
+		return reference;
 	}
 
 	@Override

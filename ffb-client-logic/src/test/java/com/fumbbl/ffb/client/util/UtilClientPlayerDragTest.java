@@ -19,6 +19,7 @@ import java.awt.Canvas;
 import java.awt.Dimension;
 import java.awt.Point;
 import java.awt.event.MouseEvent;
+import java.util.EnumMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -90,7 +91,8 @@ class UtilClientPlayerDragTest {
 	}
 
 	private FantasyFootballClient client(ClientLayout layout, int boxTitleOffset) {
-		LayoutSettings layoutSettings = new LayoutSettings(layout, 1.0);
+		LayoutSettings layoutSettings = new LayoutSettings(layout, 1.0,
+				new EnumMap<>(ClientLayout.class), false, false, false);
 		UiDimensionProvider uiDimensionProvider = new UiDimensionProvider(layout, layoutSettings.getGuiScale());
 		PitchViewport pitchViewport = new PitchViewport(layout);
 

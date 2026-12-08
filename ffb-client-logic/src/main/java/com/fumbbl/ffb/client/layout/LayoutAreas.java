@@ -174,4 +174,8 @@ public abstract class LayoutAreas {
 			this.height = height;
 		}
 	}
+
+	public LayoutSettings getSettings() {
+		return settings;
+	}
 }

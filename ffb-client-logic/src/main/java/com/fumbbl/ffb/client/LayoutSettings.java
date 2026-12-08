@@ -11,30 +11,32 @@ public class LayoutSettings {
 	public static final int BASE_SQUARE_SIZE = 30;
 	public static final int TITLE_BAR_HEIGHT = 29;
 
-	private double guiScale;
-	private ClientLayout layout;
-	private final EnumMap<ClientLayout, Double> dividerScales = new EnumMap<>(ClientLayout.class);
-	private boolean preservePitchSize = false; // TODO: add settings to menu
-	private boolean flexiblePortraitResize = false; // TODO: add settings to menu
-	private boolean flexibleSquareResize = false; // TODO: add settings to menu
+	private final ClientLayout layout;
+	private final double guiScale;
+	private final EnumMap<ClientLayout, Double> dividerScales;
+	private final boolean preservePitchSize;
+	private final boolean flexiblePortraitResize;
+	private final boolean flexibleSquareResize;
 
-	public LayoutSettings(ClientLayout layout, double guiScale) {
+	public LayoutSettings(ClientLayout layout, double guiScale,
+			EnumMap<ClientLayout, Double> dividerScales,
+			boolean preservePitchSize,
+			boolean flexiblePortraitResize,
+			boolean flexibleSquareResize) {
+
 		this.layout = layout;
-		setGuiScale(guiScale);
+		this.guiScale = Double.isFinite(guiScale)
+				? Math.max(MIN_GUI_SCALE, Math.min(guiScale, MAX_GUI_SCALE))
+				: MAX_GUI_SCALE;
+
+		this.dividerScales = new EnumMap<>(dividerScales);
+		this.preservePitchSize = preservePitchSize;
+		this.flexiblePortraitResize = flexiblePortraitResize;
+		this.flexibleSquareResize = flexibleSquareResize;
 	}
 
 	public ClientLayout getLayout() {
 		return layout;
-	}
-
-	public void setLayout(ClientLayout layout) {
-		this.layout = layout;
-	}
-
-	public void setGuiScale(double guiScale) {
-		this.guiScale = Double.isFinite(guiScale)
-				? Math.max(MIN_GUI_SCALE, Math.min(guiScale, MAX_GUI_SCALE))
-				: MAX_GUI_SCALE;
 	}
 
 	public double getGuiScale() {
@@ -45,25 +47,8 @@ public class LayoutSettings {
 		return dividerScales.get(layout);
 	}
 
-	public void setDividerScale(Double dividerScale) {
-		if (dividerScale != null
-				&& (!Double.isFinite(dividerScale) || dividerScale <= 0)) {
-			throw new IllegalArgumentException("Invalid divider scale");
-		}
-
-		if (dividerScale == null) {
-			dividerScales.remove(layout);
-		} else {
-			dividerScales.put(layout, dividerScale);
-		}
-	}
-
 	public boolean isPreservePitchSize() {
 		return preservePitchSize;
-	}
-
-	public void setPreservePitchSize(boolean preservePitchSize) {
-		this.preservePitchSize = preservePitchSize;
 	}
 
 	public static double parseGuiScale(String value) {
@@ -90,16 +75,26 @@ public class LayoutSettings {
 		return flexiblePortraitResize;
 	}
 
-	public void setFlexiblePortraitResize(boolean flexiblePortraitResize) {
-		this.flexiblePortraitResize = flexiblePortraitResize;
-	}
-
 	public boolean isFlexibleSquareResize() {
 		return flexibleSquareResize;
 	}
 
-	public void setFlexibleSquareResize(boolean flexibleSquareResize) {
-		this.flexibleSquareResize = flexibleSquareResize;
+	public LayoutSettings withLayoutAndGuiScale(ClientLayout layout, double guiScale) {
+		return new LayoutSettings(layout, guiScale, dividerScales,
+				preservePitchSize, flexiblePortraitResize, flexibleSquareResize);
+	}
+
+	public LayoutSettings withDividerScale(Double dividerScale) {
+		EnumMap<ClientLayout, Double> scales = new EnumMap<>(dividerScales);
+
+		if (dividerScale == null) {
+			scales.remove(layout);
+		} else {
+			scales.put(layout, dividerScale);
+		}
+
+		return new LayoutSettings(layout, guiScale, scales, preservePitchSize, flexiblePortraitResize,
+				flexibleSquareResize);
 	}
 
 }

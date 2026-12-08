@@ -19,6 +19,7 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
+import java.util.EnumMap;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -100,7 +101,8 @@ class PitchWorldRenderingTest {
 	}
 
 	private PitchViewport viewport(ClientLayout layout, double scale) {
-		LayoutSettings settings = new LayoutSettings(layout, 0.5);
+		LayoutSettings settings = new LayoutSettings(layout, 0.5,
+				new EnumMap<>(ClientLayout.class), false, false, false);
 		LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
 		Dimension defaults = layoutAreas.defaultContentSize();
 		Dimension size = new Dimension((int) (defaults.width * scale), (int) (defaults.height * scale));

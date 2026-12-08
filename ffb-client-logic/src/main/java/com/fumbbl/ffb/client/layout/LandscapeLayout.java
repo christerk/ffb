@@ -13,17 +13,14 @@ final class LandscapeLayout extends LayoutAreas {
 	private static final double MIN_LOG_HEIGHT_SCALE = 0.25;
 	private static final double MINIMUM_DIVIDER_SCALE = 0.5;
 
+	private final ReferenceSize reference;
+
 	LandscapeLayout(LayoutSettings settings) {
 		super(settings);
-	}
 
-	@Override
-	protected ReferenceSize referenceContentSize() {
-		int bottomWidth = Math.max(
-				score.width, log.width + chat.width + LOG_CHAT_GAP + 2 * PANEL_BORDER);
+		int bottomWidth = Math.max(score.width, log.width + chat.width + LOG_CHAT_GAP + 2 * PANEL_BORDER);
 
-		int bottomHeight = score.height + Math.max(log.height, chat.height)
-				+ 2 * PANEL_BORDER;
+		int bottomHeight = score.height + Math.max(log.height, chat.height) + 2 * PANEL_BORDER;
 
 		double centerWidth = Math.max(pitchSize.width, bottomWidth);
 		double referenceRails = 2.0 * sidebar.width;
@@ -33,9 +30,13 @@ final class LandscapeLayout extends LayoutAreas {
 			referenceRails = manualReferenceRails();
 		}
 
-		return new ReferenceSize(
-				centerWidth + referenceRails,
+		reference = new ReferenceSize(centerWidth + referenceRails,
 				Math.max(sidebar.height, pitchSize.height + bottomHeight));
+	}
+
+	@Override
+	protected ReferenceSize referenceContentSize() {
+		return reference;
 	}
 
 	@Override
