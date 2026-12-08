@@ -3,10 +3,11 @@ package com.fumbbl.ffb.client.ui.menu;
 import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.ClientStateId;
 import com.fumbbl.ffb.CommonProperty;
-import com.fumbbl.ffb.client.DimensionProvider;
+import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.StyleProvider;
+import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.dialog.IDialog;
 import com.fumbbl.ffb.client.dialog.IDialogCloseListener;
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
@@ -41,13 +42,13 @@ public class GameMenuBar extends JMenuBar implements ActionListener, IDialogClos
 	private InducementsMenu inducementsMenu;
 
 	private final StyleProvider styleProvider;
-	private final DimensionProvider dimensionProvider;
+	private final UiDimensionProvider dimensionProvider;
 	private final ClientSketchManager sketchManager;
 	private final ClickStrategyRegistry clickStrategyRegistry;
 
 	private final Set<FfbMenu> subMenus = new HashSet<>();
 
-	public GameMenuBar(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider, FontCache fontCache, ClientSketchManager sketchManager, ClickStrategyRegistry clickStrategyRegistry) {
+	public GameMenuBar(FantasyFootballClient client, UiDimensionProvider dimensionProvider, StyleProvider styleProvider, FontCache fontCache, ClientSketchManager sketchManager, ClickStrategyRegistry clickStrategyRegistry) {
 
 		setFont(fontCache.font(Font.PLAIN, 12, dimensionProvider));
 
@@ -136,6 +137,22 @@ public class GameMenuBar extends JMenuBar implements ActionListener, IDialogClos
 		if (fClient.getUserInterface() != null && graphicsChanged) {
 			fClient.getUserInterface().refreshGraphics();
 		}
+	}
+
+	public boolean layoutChanged(ClientLayout layout, double scale) {
+		if (layout == dimensionProvider.getLayout()
+				&& scale == dimensionProvider.effectiveScale()) {
+			return false;
+		}
+
+		dimensionProvider.configure(layout, scale);
+		init();
+
+		if (fClient.getClientState() != null) {
+			changeState(fClient.getClientState().getId());
+		}
+
+		return true;
 	}
 
 	public void changeState(ClientStateId pStateId) {

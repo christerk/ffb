@@ -65,7 +65,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final ClickStrategyRegistry clickStrategyRegistry;
 
 	private final UiDimensionProvider uiDimensionProvider;
-	private final UiDimensionProvider menuDimensionProvider;
 	private final PitchDimensionProvider pitchDimensionProvider;
 	private final DugoutDimensionProvider dugoutDimensionProvider;
 	private LayoutAreas activeLayout;
@@ -108,7 +107,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		double guiScale = settings.getGuiScale();
 
 		uiDimensionProvider = new UiDimensionProvider(layout, guiScale);
-		menuDimensionProvider = new UiDimensionProvider(layout, guiScale);
+		UiDimensionProvider menuDimensionProvider = new UiDimensionProvider(layout, guiScale);
 		pitchViewport = new PitchViewport(layout);
 		pitchDimensionProvider = new PitchDimensionProvider(pitchViewport);
 		dugoutDimensionProvider = new DugoutDimensionProvider(uiDimensionProvider);
@@ -280,22 +279,14 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	private void refreshScaledMenus() {
-		// The root pane includes the menu bar, so changing menu height cannot affect its scale.
 		Dimension size = getRootPane().getSize();
 		if (size.width <= 0 || size.height <= 0) {
 			return;
 		}
-		double scale = activeLayout.guiScale(size);
-		if (scale == menuDimensionProvider.effectiveScale()
-				&& activeLayout.getSettings().getLayout() == menuDimensionProvider.getLayout()) {
-			return;
+
+		if (getGameMenuBar().layoutChanged(activeLayout.getSettings().getLayout(), activeLayout.guiScale(size))) {
+			refreshBackgroundInteraction();
 		}
-		menuDimensionProvider.configure(activeLayout.getSettings().getLayout(), scale);
-		getGameMenuBar().init();
-		if (fClient.getClientState() != null) {
-			getGameMenuBar().changeState(fClient.getClientState().getId());
-		}
-		refreshBackgroundInteraction();
 	}
 
 	private void refreshBackgroundInteraction() {
