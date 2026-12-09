@@ -79,7 +79,7 @@ public class PassMechanic extends com.fumbbl.ffb.mechanics.PassMechanic {
 			}
 		} else if (roll == 6 || resultAfterModifiers >= thrower.getPassingWithModifiers()) {
 			return PassResult.ACCURATE;
-		} else if (resultAfterModifiers <= 1) {
+		} else if (resultAfterModifiers <= 0) {
 			return PassResult.FUMBLE;
 		} else {
 			return PassResult.INACCURATE;
