@@ -190,6 +190,7 @@ class StepInitScatterPlayerTest {
 		assertEquals("thrower", parameter.getPlayerId());
 		assertEquals(SkillUse.REDUCE_TTM_SCATTER, parameter.getSkillUse());
 		assertFalse(parameter.isShowNeverUse());
+		assertNull(parameter.getThrownPlayerCoordinate());
 	}
 
 	@Test
@@ -289,6 +290,19 @@ class StepInitScatterPlayerTest {
 		assertEquals(1, parameter.getMessages().size());
 		verify(fieldModel).add(eq(new MoveSquare(new FieldCoordinate(10, 6), 0, 0)));
 		assertNull(step.getResult().getAnimation());
+	}
+
+	@Test
+	void thrownPlayerIsShownInTheSquareOfTheCurrentScatterStart() {
+		givenThrowerSkills(bullseye);
+		givenThrow(PassResult.INACCURATE);
+		givenRolls(NORTH, EAST);
+
+		step.start();
+		assertEquals(TARGET, ((DialogSkillUseParameter) dialog).getThrownPlayerCoordinate());
+
+		step.handleCommand(decline());
+		assertEquals(new FieldCoordinate(10, 6), ((DialogSkillUseParameter) dialog).getThrownPlayerCoordinate());
 	}
 
 	@Test

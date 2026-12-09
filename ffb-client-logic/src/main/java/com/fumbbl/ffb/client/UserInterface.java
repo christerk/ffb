@@ -19,6 +19,7 @@ import com.fumbbl.ffb.client.ui.ScoreBarComponent;
 import com.fumbbl.ffb.client.ui.SideBarComponent;
 import com.fumbbl.ffb.client.util.MarkerService;
 import com.fumbbl.ffb.client.util.UiDispatcher;
+import com.fumbbl.ffb.client.util.UtilClientThrowTeamMate;
 import com.fumbbl.ffb.client.util.rng.MouseEntropySource;
 import com.fumbbl.ffb.dialog.DialogId;
 import com.fumbbl.ffb.model.Game;
@@ -364,6 +365,12 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		getSideBarAway().init();
 		getScoreBar().init();
 		getFieldComponent().init();
+		ClientReplayer replayer = getClient().getReplayer();
+		// replays do not update the thrown player, so it would not be removed again
+		if (getClient().getMode() != ClientMode.REPLAY && (replayer == null || !replayer.isReplaying())) {
+			UtilClientThrowTeamMate.updateThrownPlayer(getClient());
+			getFieldComponent().refresh();
+		}
 		getGameMenuBar().init();
 
 		Game game = getClient().getGame();
