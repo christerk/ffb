@@ -427,7 +427,7 @@ public class GameOptionFactory {
 					.setMessageTrue("Kick use is decided after the roll")
 					.setMessageFalse("Kick use has to be decided before the roll");
 			case GRAB_CANCELS_SIDESTEP_DURING_BLITZ:
-				return new GameOptionBoolean(pOptionId).setDefault(false)
+				return new GameOptionBoolean(pOptionId).setDefault(true)
 					.setMessageTrue("Grab can cancel Sidestep during Blitz actions")
 					.setMessageFalse("Grab cannot be used during Blitz actions");
 			case BOMB_TEAM_MATE_KNOCK_DOWN_CAUSES_TURNOVER:

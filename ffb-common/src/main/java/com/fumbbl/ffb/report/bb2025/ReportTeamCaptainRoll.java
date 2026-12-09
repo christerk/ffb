@@ -11,6 +11,9 @@ import com.fumbbl.ffb.report.NoDiceReport;
 import com.fumbbl.ffb.report.ReportId;
 import com.fumbbl.ffb.report.UtilReport;
 
+/**
+ * No longer created by the server as Team Captain does not save re-rolls anymore. Needed to load older replays.
+ */
 @RulesCollection(RulesCollection.Rules.BB2025)
 public class ReportTeamCaptainRoll extends NoDiceReport {
 

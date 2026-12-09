@@ -13,6 +13,8 @@ public class ChangeList {
 			.addBugfix("Crushing Blow: Declining Crushing Blow after an armour break logged the armour roll a second time after the injury roll")
 			.addBugfix("Chomp: Client threw an error when hovering over players after (re)loading a game in which a player had used Chomp")
 			.addBehaviorChange("Passes and bombs: A roll that is a 1 after modifiers is now inaccurate instead of a fumble, a natural 1 or a result of 0 or lower after modifiers is still a fumble. Throw Team-Mate and Kick Team-Mate are not affected")
+			.addBehaviorChange("Grab: Cancels Sidestep of the block target during a Blitz again (November 2026 FAQ), unless disabled via game option. Choosing the push back square is still limited to Block actions")
+			.addBehaviorChange("Team Captain: No longer rolls to save a used team re-roll or Team Mascot")
 		);
 
 		versions.add(new VersionChangeList("3.5.0")
