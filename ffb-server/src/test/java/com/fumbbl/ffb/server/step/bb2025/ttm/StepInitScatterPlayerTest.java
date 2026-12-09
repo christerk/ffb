@@ -5,6 +5,7 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.MoveSquare;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.DirectionFactory;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -167,12 +168,61 @@ class StepInitScatterPlayerTest {
 		givenRolls(NORTH, EAST);
 
 		step.start();
+		step.handleCommand(use());
 		step.handleCommand(decline());
 		step.handleCommand(decline());
 
 		verify(diceRoller, times(2)).rollScatterDirection();
 		assertLandsAt(new FieldCoordinate(11, 6));
 		assertFalse(actingPlayer.isSkillUsed(bullseye));
+	}
+
+	@Test
+	void reducedScatterIsOfferedBeforeTheFirstScatterOfASuperbThrow() {
+		givenThrowerSkills(bullseye);
+		givenThrow(PassResult.ACCURATE);
+
+		step.start();
+
+		verify(diceRoller, never()).rollScatterDirection();
+		assertEquals(StepAction.CONTINUE, step.getResult().getNextAction());
+		DialogSkillUseParameter parameter = (DialogSkillUseParameter) dialog;
+		assertEquals("thrower", parameter.getPlayerId());
+		assertEquals(SkillUse.REDUCE_TTM_SCATTER, parameter.getSkillUse());
+		assertFalse(parameter.isShowNeverUse());
+	}
+
+	@Test
+	void superbThrowScattersThreeTimesIfBullseyeIsDeclined() {
+		givenThrowerSkills(bullseye);
+		givenThrow(PassResult.ACCURATE);
+		givenRolls(NORTH, EAST, EAST);
+
+		step.start();
+		step.handleCommand(decline());
+		assertEquals(SkillUse.RE_ROLL_DIRECTION, ((DialogSkillUseParameter) dialog).getSkillUse());
+		step.handleCommand(decline());
+		step.handleCommand(decline());
+		step.handleCommand(decline());
+
+		verify(diceRoller, times(3)).rollScatterDirection();
+		assertLandsAt(new FieldCoordinate(12, 6));
+	}
+
+	@Test
+	void reducedScatterDecisionSurvivesSerialization() {
+		givenThrowerSkills(bullseye);
+		givenThrow(PassResult.ACCURATE);
+		givenRolls(NORTH, EAST);
+		step.start();
+
+		reloadStep();
+		step.handleCommand(use());
+		step.handleCommand(decline());
+		step.handleCommand(decline());
+
+		verify(diceRoller, times(2)).rollScatterDirection();
+		assertLandsAt(new FieldCoordinate(11, 6));
 	}
 
 	@Test
@@ -197,6 +247,7 @@ class StepInitScatterPlayerTest {
 		givenRolls(NORTH);
 
 		step.start();
+		step.handleCommand(use());
 
 		verify(diceRoller, times(1)).rollScatterDirection();
 		assertEquals(StepAction.CONTINUE, step.getResult().getNextAction());
@@ -216,6 +267,7 @@ class StepInitScatterPlayerTest {
 		givenRolls(NORTH, SOUTH, EAST);
 
 		step.start();
+		step.handleCommand(use());
 		StepCommandStatus status = step.handleCommand(use());
 
 		assertEquals(StepCommandStatus.EXECUTE_STEP, status);
@@ -236,6 +288,7 @@ class StepInitScatterPlayerTest {
 		givenRolls(NORTH, EAST, WEST);
 
 		step.start();
+		step.handleCommand(use());
 		step.handleCommand(decline());
 		step.handleCommand(use());
 
@@ -266,9 +319,10 @@ class StepInitScatterPlayerTest {
 		givenRolls(NORTH, SOUTH, EAST);
 
 		step.start();
+		step.handleCommand(use());
 
 		assertEquals(2, ((DialogSkillUseParameter) dialog).getMessages().size());
-		verify(fieldModel, never()).add(any(MoveSquare.class));
+		verify(fieldModel, never()).add(eq(new MoveSquare(new FieldCoordinate(10, -1), 0, 0)));
 
 		step.handleCommand(use());
 
@@ -284,6 +338,7 @@ class StepInitScatterPlayerTest {
 
 		try (MockedConstruction<TtmToCrowdHandler> handlers = mockConstruction(TtmToCrowdHandler.class)) {
 			step.start();
+			step.handleCommand(use());
 			step.handleCommand(decline());
 
 			verify(diceRoller, times(1)).rollScatterDirection();
@@ -298,15 +353,16 @@ class StepInitScatterPlayerTest {
 		givenThrowerSkills(bullseye);
 		givenThrow(PassResult.ACCURATE);
 		givenRolls(NORTH);
-		givenCommandsFromCurrentCoach(false);
 
 		step.start();
+		step.handleCommand(use());
+		givenCommandsFromCurrentCoach(false);
 		StepCommandStatus status = step.handleCommand(use());
 
 		assertEquals(StepCommandStatus.UNHANDLED_COMMAND, status);
 		verify(diceRoller, times(1)).rollScatterDirection();
 		assertNotNull(dialog);
-		assertTrue(reports(ReportSkillUse.class).isEmpty());
+		assertEquals(1, reports(ReportSkillUse.class).size());
 	}
 
 	@Test
@@ -315,15 +371,10 @@ class StepInitScatterPlayerTest {
 		givenThrow(PassResult.ACCURATE);
 		givenRolls(NORTH, EAST, WEST);
 		step.start();
+		step.handleCommand(use());
 		step.handleCommand(decline());
 
-		IFactorySource source = mock(IFactorySource.class);
-		when(source.forContext(any())).thenReturn(source);
-		doReturn(mock(INamedObjectFactory.class)).when(source).getFactory(any());
-		doReturn(mock(ReportFactory.class)).when(source).getFactory(FactoryType.Factory.REPORT);
-		doReturn(new PassResultFactory()).when(source).getFactory(FactoryType.Factory.PASS_RESULT);
-		step.getResult().reset();
-		step = new StepInitScatterPlayer(gameState).initFrom(source, step.toJsonValue());
+		reloadStep();
 		step.handleCommand(use());
 
 		verify(diceRoller, times(3)).rollScatterDirection();
@@ -357,6 +408,16 @@ class StepInitScatterPlayerTest {
 	private void givenCommandsFromCurrentCoach(boolean fromCurrentCoach) {
 		utilServerSteps.when(() -> UtilServerSteps.checkCommandIsFromCurrentPlayer(any(), any()))
 			.thenReturn(fromCurrentCoach);
+	}
+
+	private void reloadStep() {
+		IFactorySource source = mock(IFactorySource.class);
+		when(source.forContext(any())).thenReturn(source);
+		doReturn(mock(INamedObjectFactory.class)).when(source).getFactory(any());
+		doReturn(mock(ReportFactory.class)).when(source).getFactory(FactoryType.Factory.REPORT);
+		doReturn(new PassResultFactory()).when(source).getFactory(FactoryType.Factory.PASS_RESULT);
+		step.getResult().reset();
+		step = new StepInitScatterPlayer(gameState).initFrom(source, step.toJsonValue());
 	}
 
 	private ReceivedCommand use() {

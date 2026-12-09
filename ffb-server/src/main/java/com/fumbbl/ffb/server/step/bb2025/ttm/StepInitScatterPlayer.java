@@ -105,6 +105,8 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 	// squares of the current throw scatter, the end coordinate is only set while the roll is not final yet
 	private FieldCoordinate scatterStartCoordinate, scatterEndCoordinate;
 	private boolean reRollingScatter, scatterReRollDeclined;
+	// tells if the scatters of a superb throw are reduced, null as long as the coach has not decided
+	private Boolean usingBullseye;
 
 	public StepInitScatterPlayer(GameState pGameState) {
 		super(pGameState);
@@ -211,7 +213,7 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		StepCommandStatus commandStatus = super.handleCommand(pReceivedCommand);
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND
 			&& pReceivedCommand.getId() == NetCommandId.CLIENT_USE_SKILL) {
-			commandStatus = handleScatterReRoll(pReceivedCommand);
+			commandStatus = handleBullseye(pReceivedCommand);
 		}
 		if (commandStatus == StepCommandStatus.EXECUTE_STEP) {
 			executeStep();
@@ -219,17 +221,29 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		return commandStatus;
 	}
 
-	private StepCommandStatus handleScatterReRoll(ReceivedCommand receivedCommand) {
+	private StepCommandStatus handleBullseye(ReceivedCommand receivedCommand) {
 		ClientCommandUseSkill command = (ClientCommandUseSkill) receivedCommand.getCommand();
 		Game game = getGameState().getGame();
 		ActingPlayer actingPlayer = game.getActingPlayer();
 		Skill skill = command.getSkill();
 		OfferedSkillService offeredSkillService = new OfferedSkillService();
 
-		if (scatterEndCoordinate == null || skill == null || !skill.hasSkillProperty(NamedProperties.canReRollTtmScatter)
-			|| !offeredSkillService.isOffered(game, skill)
+		if (!offeredSkillService.isOffered(game, skill)
 			|| !offeredSkillService.hasUnused(game, actingPlayer.getPlayer(), skill)
 			|| !UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), receivedCommand)) {
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+
+		if (scatterEndCoordinate == null && isScatterReductionUndecided()) {
+			UtilServerDialog.hideDialog(getGameState());
+			// the skill is not marked as used as the re-roll is still available
+			usingBullseye = command.isSkillUsed();
+			getResult().addReport(new ReportSkillUse(actingPlayer.getPlayerId(), skill, usingBullseye,
+				SkillUse.REDUCE_TTM_SCATTER));
+			return StepCommandStatus.EXECUTE_STEP;
+		}
+
+		if (scatterEndCoordinate == null || !skill.hasSkillProperty(NamedProperties.canReRollTtmScatter)) {
 			return StepCommandStatus.UNHANDLED_COMMAND;
 		}
 
@@ -324,15 +338,21 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 	}
 
 	/**
-	 * Scatters the thrown player from the target square. If the thrower can re-roll a scatter this has to be decided
-	 * before the next scatter is rolled, so the method is called again for each decision and continues where it stopped.
+	 * Scatters the thrown player from the target square. Reducing the scatters of a superb throw has to be decided before
+	 * the first scatter and re-rolling a scatter before the next one is rolled, so the method is called again for each
+	 * decision and continues where it stopped.
 	 *
-	 * @return the result of all scatters or null if the coach has to decide about re-rolling the current scatter
+	 * @return the result of all scatters or null if the coach has to make a decision
 	 */
 	private UtilThrowTeamMateSequence.ScatterResult scatterThrownPlayer() {
 		Game game = getGameState().getGame();
 		if (scatterStartCoordinate == null) {
 			scatterStartCoordinate = game.getPassCoordinate();
+		}
+
+		if (isScatterReductionUndecided()) {
+			offerScatterReduction();
+			return null;
 		}
 
 		FieldCoordinate reportStartCoordinate = scatterStartCoordinate;
@@ -376,10 +396,22 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 	}
 
 	private int findThrowScatters() {
+		return toPrimitive(usingBullseye) ? REDUCED_THROW_SCATTERS : THROW_SCATTERS;
+	}
+
+	private boolean isScatterReductionUndecided() {
 		Player<?> thrower = getGameState().getGame().getActingPlayer().getPlayer();
-		return passResult == PassResult.ACCURATE
-			&& thrower.hasSkillProperty(NamedProperties.reducesTtmScatterOnSuperbThrow)
-			? REDUCED_THROW_SCATTERS : THROW_SCATTERS;
+		return usingBullseye == null && passResult == PassResult.ACCURATE
+			&& thrower.hasSkillProperty(NamedProperties.reducesTtmScatterOnSuperbThrow);
+	}
+
+	private void offerScatterReduction() {
+		Game game = getGameState().getGame();
+		Player<?> thrower = game.getActingPlayer().getPlayer();
+		game.getFieldModel().add(new MoveSquare(scatterStartCoordinate, 0, 0));
+		UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(thrower.getId(),
+			thrower.getSkillWithProperty(NamedProperties.reducesTtmScatterOnSuperbThrow), 0, SkillUse.REDUCE_TTM_SCATTER),
+			false);
 	}
 
 	private boolean isScatterReRollAvailable() {
@@ -519,6 +551,7 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		IServerJsonOption.IS_KICKED_PLAYER.addTo(jsonObject, isKickedPlayer);
 		IServerJsonOption.SCATTER_DIRECTION.addTo(jsonObject, swoopDirection);
 		IServerJsonOption.PASS_RESULT.addTo(jsonObject, passResult);
+		IServerJsonOption.USING_BULLSEYE.addTo(jsonObject, usingBullseye);
 		IServerJsonOption.SCATTER_COUNT.addTo(jsonObject, scatterCount);
 		IServerJsonOption.COORDINATE_FROM.addTo(jsonObject, scatterStartCoordinate);
 		IServerJsonOption.COORDINATE_TO.addTo(jsonObject, scatterEndCoordinate);
@@ -545,6 +578,7 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		isKickedPlayer = IServerJsonOption.IS_KICKED_PLAYER.getFrom(source, jsonObject);
 		swoopDirection = (Direction) IServerJsonOption.SCATTER_DIRECTION.getFrom(source, jsonObject);
 		passResult = (PassResult) IServerJsonOption.PASS_RESULT.getFrom(source, jsonObject);
+		usingBullseye = IServerJsonOption.USING_BULLSEYE.getFrom(source, jsonObject);
 		scatterCount = IServerJsonOption.SCATTER_COUNT.getFrom(source, jsonObject);
 		scatterStartCoordinate = IServerJsonOption.COORDINATE_FROM.getFrom(source, jsonObject);
 		scatterEndCoordinate = IServerJsonOption.COORDINATE_TO.getFrom(source, jsonObject);
