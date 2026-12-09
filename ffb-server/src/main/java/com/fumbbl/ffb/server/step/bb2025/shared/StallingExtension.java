@@ -22,7 +22,6 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.InjuryResult;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeThrowARockStalling;
 import com.fumbbl.ffb.server.model.DropPlayerContext;
-import com.fumbbl.ffb.server.model.SteadyFootingContext;
 import com.fumbbl.ffb.server.step.IStep;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
@@ -138,8 +137,8 @@ public class StallingExtension {
 				new InjuryTypeThrowARockStalling(), null, player, playerCoordinate, null, null, ApothecaryMode.HIT_PLAYER);
 			DropPlayerContext dropPlayerContext = new DropPlayerContext(injuryResult, false, true,
 				null, player.getId(), ApothecaryMode.HIT_PLAYER, false);
-			step.publishParameter(new StepParameter(StepParameterKey.STEADY_FOOTING_CONTEXT,
-				new SteadyFootingContext(dropPlayerContext)));
+			// bypass Steady Footing, getting hit by the rock is not part of the player's activation
+			step.publishParameter(new StepParameter(StepParameterKey.DROP_PLAYER_CONTEXT, dropPlayerContext));
 		}
 	}
 }

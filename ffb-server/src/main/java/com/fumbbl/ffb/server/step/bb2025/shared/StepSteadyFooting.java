@@ -7,6 +7,7 @@ import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.SkillUse;
+import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.UtilJson;
@@ -182,7 +183,7 @@ public class StepSteadyFooting extends AbstractStepWithReRoll {
 		PlayerState playerState = game.getFieldModel().getPlayerState(player);
 
 		// do not use hasTacklezones as blocked players have base FALLING which is not included in that
-		if (skip || !skill.isPresent() || playerState.isHypnotized() || playerState.isConfused() || playerState.getBase() == PlayerState.HIT_ON_GROUND || playerState.isProneOrStunned()) {
+		if (skip || !skill.isPresent() || !isDuringActivation(game, player) || playerState.isHypnotized() || playerState.isConfused() || playerState.getBase() == PlayerState.HIT_ON_GROUND || playerState.isProneOrStunned()) {
 			fail();
 			return;
 		}
@@ -253,6 +254,19 @@ public class StepSteadyFooting extends AbstractStepWithReRoll {
 		}
 
 		fail();
+	}
+
+	/**
+	 * Steady Footing can only be used during the player's own activation. Moves during a pass block or kick-off return
+	 * are no activations although the moving player is the acting player. During a bomb turn only the original
+	 * bombardier is activated, not a player throwing the bomb back.
+	 */
+	private boolean isDuringActivation(Game game, Player<?> player) {
+		TurnMode turnMode = game.getTurnMode();
+		return player.getId().equals(game.getActingPlayer().getPlayerId())
+			&& !turnMode.isPassBlock()
+			&& turnMode != TurnMode.KICKOFF_RETURN
+			&& (!turnMode.isBombTurn() || player.getId().equals(getGameState().getPassState().getOriginalBombardier()));
 	}
 
 	private void fail() {
