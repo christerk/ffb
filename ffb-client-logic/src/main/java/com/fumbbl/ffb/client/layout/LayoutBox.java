@@ -23,10 +23,6 @@ public final class LayoutBox {
 	private final boolean horizontal;
 	private final boolean proportional;
 
-	private final double gap;
-	private final double paddingX;
-	private final double paddingY;
-
 	private final Rectangle2D.Double bounds = new Rectangle2D.Double();
 
 	private Size reservation;
@@ -36,19 +32,15 @@ public final class LayoutBox {
 	private boolean fillHeight;
 
 	private LayoutBox(Size referenceSize, boolean proportional,
-			boolean horizontal, double gap, double paddingX, double paddingY,
-			LayoutBox... children) {
+			boolean horizontal, LayoutBox... children) {
 
 		this.proportional = proportional;
 		this.horizontal = horizontal;
-		this.gap = gap;
-		this.paddingX = paddingX;
-		this.paddingY = paddingY;
 		this.children = children;
 
 		this.referenceSize = referenceSize != null
 				? referenceSize
-				: combinedSize(child -> child.referenceSize, 1);
+				: combinedSize(child -> child.referenceSize);
 
 		reservation = proportional
 				? new Size(0, 0)
@@ -66,35 +58,19 @@ public final class LayoutBox {
 	}
 
 	public static LayoutBox rectangle(double width, double height) {
-		return new LayoutBox(new Size(width, height),
-				false, false, 0, 0, 0);
+		return new LayoutBox(new Size(width, height), false, false);
 	}
 
 	public static LayoutBox proportional(double width, double height) {
-		return new LayoutBox(new Size(width, height),
-				true, false, 0, 0, 0);
+		return new LayoutBox(new Size(width, height), true, false);
 	}
 
 	public static LayoutBox row(LayoutBox... children) {
-		return row(0, 0, 0, children);
+		return new LayoutBox(null, false, true, children);
 	}
 
 	public static LayoutBox column(LayoutBox... children) {
-		return column(0, 0, 0, children);
-	}
-
-	public static LayoutBox row(double gap, double paddingX,
-			double paddingY, LayoutBox... children) {
-
-		return new LayoutBox(null, false, true,
-				gap, paddingX, paddingY, children);
-	}
-
-	public static LayoutBox column(double gap, double paddingX,
-			double paddingY, LayoutBox... children) {
-
-		return new LayoutBox(null, false, false,
-				gap, paddingX, paddingY, children);
+		return new LayoutBox(null, false, false, children);
 	}
 
 	public LayoutBox fillWidth() {
@@ -134,8 +110,7 @@ public final class LayoutBox {
 				fillHeight ? height : requiredSize.height);
 	}
 
-	private Size combinedSize(Function<LayoutBox, Size> dimensions,
-			double spacingScale) {
+	private Size combinedSize(Function<LayoutBox, Size> dimensions) {
 
 		double width = 0;
 		double height = 0;
@@ -152,28 +127,18 @@ public final class LayoutBox {
 			}
 		}
 
-		double spacing = Math.max(0, children.length - 1)
-				* gap * spacingScale;
-
-		width += 2 * paddingX * spacingScale
-				+ (horizontal ? spacing : 0);
-
-		height += 2 * paddingY * spacingScale
-				+ (horizontal ? 0 : spacing);
-
 		return new Size(width, height);
 	}
 
 	public Size sizeAtProportionalScale(double proportionalScale,
 			double guiScale) {
 
-		prepare(guiScale, 1, proportionalScale);
+		prepare(guiScale, proportionalScale);
 
 		return requiredSize;
 	}
 
-	private void prepare(double guiScale, double spacingScale,
-			double proportionalScale) {
+	private void prepare(double guiScale, double proportionalScale) {
 
 		if (proportional) {
 			requiredSize = new Size(
@@ -187,15 +152,15 @@ public final class LayoutBox {
 
 		} else {
 			for (LayoutBox child : children) {
-				child.prepare(guiScale, spacingScale, proportionalScale);
+				child.prepare(guiScale, proportionalScale);
 			}
 
-			requiredSize = combinedSize(
-					child -> child.requiredSize, spacingScale);
+			requiredSize = combinedSize(child -> child.requiredSize);
 		}
 	}
 
-	private void fit(double width, double height, double compression) {
+	private void fit(double width, double height) {
+
 		if (proportional) {
 			double scale = Math.max(0, Math.min(
 					width / referenceSize.width,
@@ -206,8 +171,8 @@ public final class LayoutBox {
 					referenceSize.height * scale);
 
 		} else if (fittedChild != null) {
-			double reservedWidth = 2 * paddingX * compression;
-			double reservedHeight = 2 * paddingY * compression;
+			double reservedWidth = 0;
+			double reservedHeight = 0;
 
 			if (horizontal) {
 				reservedWidth = requiredSize.width - fittedChild.requiredSize.width;
@@ -215,18 +180,15 @@ public final class LayoutBox {
 				reservedHeight = requiredSize.height - fittedChild.requiredSize.height;
 			}
 
-			fittedChild.fit(width - reservedWidth,
-					height - reservedHeight, compression);
+			fittedChild.fit(width - reservedWidth, height - reservedHeight);
 
-			requiredSize = combinedSize(
-					child -> child.requiredSize, compression);
+			requiredSize = combinedSize(child -> child.requiredSize);
 		}
 	}
 
-	private double resolveSize(double width, double height,
-			double guiScale) {
+	private void resolveSize(double width, double height, double guiScale) {
 
-		prepare(guiScale, 1, 0);
+		prepare(guiScale, 0);
 
 		double compression = 1;
 
@@ -240,12 +202,10 @@ public final class LayoutBox {
 		}
 
 		if (compression < 1) {
-			prepare(guiScale * compression, compression, 0);
+			prepare(guiScale * compression, 0);
 		}
 
-		fit(width, height, compression);
-
-		return compression;
+		fit(width, height);
 	}
 
 	public void arrange(double x, double y) {
@@ -265,7 +225,7 @@ public final class LayoutBox {
 	public void arrange(double x, double y, double width, double height,
 			double guiScale, boolean centerHorizontally) {
 
-		double compression = resolveSize(width, height, guiScale);
+		resolveSize(width, height, guiScale);
 
 		double occupiedWidth = fillWidth ? width : requiredSize.width;
 		double occupiedHeight = fillHeight ? height : requiredSize.height;
@@ -274,24 +234,16 @@ public final class LayoutBox {
 			x += (width - occupiedWidth) / 2;
 		}
 
-		place(x, y, occupiedWidth, occupiedHeight, compression);
+		place(x, y, occupiedWidth, occupiedHeight);
 	}
 
-	private void place(double x, double y, double width, double height,
-			double compression) {
+	private void place(double x, double y, double width, double height) {
 
 		bounds.setRect(x, y, width, height);
 
 		if (children.length == 0) {
 			return;
 		}
-
-		double padX = paddingX * compression;
-		double padY = paddingY * compression;
-		double spacing = gap * compression;
-
-		double innerWidth = width - 2 * padX;
-		double innerHeight = height - 2 * padY;
 
 		double extra = Math.max(0, horizontal
 				? width - requiredSize.width
@@ -304,9 +256,6 @@ public final class LayoutBox {
 				flexible++;
 			}
 		}
-
-		x += padX;
-		y += padY;
 
 		for (LayoutBox child : children) {
 			double w = child.requiredSize.width;
@@ -323,22 +272,22 @@ public final class LayoutBox {
 				w += share;
 
 				if (child.fillHeight) {
-					h = innerHeight;
+					h = height;
 				}
 			} else {
 				h += share;
 
 				if (child.fillWidth) {
-					w = innerWidth;
+					w = width;
 				}
 			}
 
-			child.place(x, y, w, h, compression);
+			child.place(x, y, w, h);
 
 			if (horizontal) {
-				x += w + spacing;
+				x += w;
 			} else {
-				y += h + spacing;
+				y += h;
 			}
 		}
 	}
