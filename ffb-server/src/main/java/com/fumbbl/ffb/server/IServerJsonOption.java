@@ -196,7 +196,9 @@ public interface IServerJsonOption extends IJsonOption {
     JsonBooleanOption SABOTEUR_TRIGGERED_ATTACKER = new JsonBooleanOption("saboteurTriggeredAttacker");
     JsonBooleanOption SABOTEUR_TRIGGERED_DEFENDER = new JsonBooleanOption("saboteurTriggeredDefender");
     JsonObjectOption SCATTER_BOUNDS = new JsonObjectOption("scatterBounds");
+    JsonIntOption SCATTER_COUNT = new JsonIntOption("scatterCount");
     JsonIntOption SCATTER_DISTANCE = new JsonIntOption("scatterDistance");
+    JsonBooleanOption SCATTER_RE_ROLL_DECLINED = new JsonBooleanOption("scatterReRollDeclined");
     JsonBooleanOption SECOND_GO_FOR_IT = new JsonBooleanOption("secondGoForIt");
     JsonStringOption SESSION_MODE = new JsonStringOption("sessionMode");
     JsonFieldCoordinateOption SETUP_PLAYER_COORDINATE = new JsonFieldCoordinateOption("setupPlayerCoordinate");
@@ -230,7 +232,6 @@ public interface IServerJsonOption extends IJsonOption {
     JsonBooleanOption USE_STAR_OF_THE_SHOW = new JsonBooleanOption("useStarOfTheShow");
     JsonBooleanOption USING_BLAST_IT = new JsonBooleanOption("usingBlastIt");
     JsonBooleanOption USING_BREAK_TACKLE = new JsonBooleanOption("usingBreakTackle");
-    JsonBooleanOption USING_BULLSEYE = new JsonBooleanOption("usingBullseye");
     JsonBooleanOption USING_DIVING_TACKLE = new JsonBooleanOption("usingDivingTackle");
     JsonBooleanOption USING_DODGE = new JsonBooleanOption("usingDodge");
     JsonBooleanOption USING_DUMP_OFF = new JsonBooleanOption("usingDumpOff");

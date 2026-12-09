@@ -7,7 +7,6 @@ import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
-import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.PassModifierFactory;
 import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.mechanics.PassMechanic;
@@ -92,16 +91,6 @@ public class ThrowTeamMateBehaviour extends SkillBehaviour<ThrowTeamMate> {
 					step.getResult().addReport(new ReportThrowTeamMateRoll(thrower.getId(), successful, roll, minimumRoll,
 						reRolled, passModifiers.toArray(new PassModifier[0]), passingDistance, state.thrownPlayerId, state.passResult, state.kicked));
 
-					if (state.passResult == PassResult.ACCURATE
-						&& thrower.hasSkillProperty(NamedProperties.canSkipTtmScatterOnSuperbThrow)
-						&& state.usingBullseye == null) {
-						UtilServerDialog.showDialog(step.getGameState(),
-							new DialogSkillUseParameter(thrower.getId(), thrower.getSkillWithProperty(NamedProperties.canSkipTtmScatterOnSuperbThrow),
-								0),	false);
-						step.getResult().setNextAction(StepAction.CONTINUE);
-						return true;
-					}
-
 					if (state.passResult == PassResult.ACCURATE ) {
 						handlePassResult(state.passResult, step);
 					} else {
@@ -153,8 +142,8 @@ public class ThrowTeamMateBehaviour extends SkillBehaviour<ThrowTeamMate> {
 				}
 
 				String targetText = superbTarget > 6 ? "a natural 6" : superbTarget + "+";
-				String text = thrower.hasSkillProperty(NamedProperties.canSkipTtmScatterOnSuperbThrow)
-					? "This is a Subpar result. Re-roll needed: " + targetText + " for a Superb result and to trigger Bullseye."
+				String text = thrower.hasSkillProperty(NamedProperties.reducesTtmScatterOnSuperbThrow)
+					? "This is a Subpar result. Re-roll needed: " + targetText + " for a Superb result and only two scatters with Bullseye."
 					: "This is a Subpar result. Re-roll for a chance at a Superb result (" + targetText + ", SPP and easier landing).";
 
 				return Collections.singletonList(text);

@@ -9,9 +9,10 @@ import com.fumbbl.ffb.model.skill.Skill;
 
 
 /**
- * When this player performs a Throw Team-mate Action, if the result of the 
- * throw is a Superb Throw then the thrown player will not Scatter before 
- * landing and will instead land in the target square.
+ * When this player performs a Throw Team-mate Action, one of the Scatter rolls
+ * for the thrown player may be re-rolled, this has to be decided as soon as the
+ * roll is made. If the result of the throw is a Superb Throw then the thrown
+ * player will only Scatter twice before landing instead of three times.
  * A player without the Throw Team-mate Trait cannot have this Skill.
  */
 @RulesCollection(Rules.BB2025)
@@ -23,7 +24,8 @@ public class Bullseye extends Skill {
 
 	@Override
 	public void postConstruct() {
-		registerProperty(NamedProperties.canSkipTtmScatterOnSuperbThrow);
+		registerProperty(NamedProperties.canReRollTtmScatter);
+		registerProperty(NamedProperties.reducesTtmScatterOnSuperbThrow);
 	}
 
 	@Override

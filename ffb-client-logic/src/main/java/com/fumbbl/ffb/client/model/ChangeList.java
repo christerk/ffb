@@ -12,6 +12,7 @@ public class ChangeList {
 		versions.add(new VersionChangeList("3.6.0")
 			.addBugfix("Crushing Blow: Declining Crushing Blow after an armour break logged the armour roll a second time after the injury roll")
 			.addBugfix("Chomp: Client threw an error when hovering over players after (re)loading a game in which a player had used Chomp")
+			.addBehaviorChange("Bullseye: One scatter roll of a thrown team-mate can be re-rolled, this has to be decided as soon as the roll is made. On a superb throw the player only scatters twice instead of landing in the target square")
 		);
 
 		versions.add(new VersionChangeList("3.5.0")

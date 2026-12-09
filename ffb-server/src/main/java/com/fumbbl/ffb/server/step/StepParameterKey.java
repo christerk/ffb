@@ -162,7 +162,6 @@ public enum StepParameterKey {
 	SELECTED_DODGE_MODIFIER_SKILLS, // Set<Skill>
 	MODIFIER_CHOICE_OFFERED, // Boolean
 	USING_BREATHE_FIRE, // Boolean
-	USING_BULLSEYE, // Boolean
 	USING_CHAINSAW, // Boolean
 	USING_CHOMP, // Boolean
 	USING_DIVING_TACKLE, // Boolean
