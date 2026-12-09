@@ -434,7 +434,7 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		}
 		UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(thrower.getId(),
 			thrower.getSkillWithProperty(NamedProperties.canReRollTtmScatter), 0, null, null, null, true,
-			SkillUse.RE_ROLL_DIRECTION, messages), false);
+			SkillUse.RE_ROLL_DIRECTION, messages, scatterStartCoordinate), false);
 	}
 
 	private void reportThrowScatter(FieldCoordinate startCoordinate, FieldCoordinate endCoordinate,

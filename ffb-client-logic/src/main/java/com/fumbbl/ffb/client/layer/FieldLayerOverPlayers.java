@@ -21,6 +21,7 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 
@@ -35,7 +36,10 @@ public class FieldLayerOverPlayers extends FieldLayer {
 	public static final Color COLOR_FIREBALL_AREA = new Color(1.0f, 0.0f, 0.0f, 0.4f);
 	public static final Color COLOR_FIREBALL_AREA_FADED = new Color(1.0f, 0.0f, 0.0f, 0.2f);
 
+	private static final double SCALE_SCATTERED_PLAYER = 0.75;
+
 	private FieldCoordinate fThrownPlayerCoordinate;
+	private Rectangle scatteredPlayerBounds;
 	private FieldCoordinate fMarkerCoordinate;
 
 	public FieldLayerOverPlayers(FantasyFootballClient pClient, UiDimensionProvider uiDimensionProvider, PitchDimensionProvider pitchDimensionProvider, FontCache fontCache) {
@@ -45,8 +49,37 @@ public class FieldLayerOverPlayers extends FieldLayer {
 	public void removeThrownPlayer() {
 		if (fThrownPlayerCoordinate != null) {
 			clear(fThrownPlayerCoordinate, true);
+			clear(scatteredPlayerBounds, true);
+			// the square might have been marked in the meantime
+			drawMoveSquare(getClient().getGame().getFieldModel().getMoveSquare(fThrownPlayerCoordinate));
 			fThrownPlayerCoordinate = null;
+			scatteredPlayerBounds = null;
 		}
+	}
+
+	/**
+	 * Draws the thrown player on top of the given square without hiding a player standing there completely.
+	 */
+	public void drawScatteredPlayer(Game game, Player<?> thrownPlayer, FieldCoordinate coordinate, boolean withBall) {
+		removeThrownPlayer();
+		if (coordinate == null || thrownPlayer == null) {
+			return;
+		}
+		BufferedImage icon = getClient().getUserInterface().getPlayerIconFactory().getBasicIcon(getClient(), thrownPlayer,
+			game.getTeamHome().hasPlayer(thrownPlayer), false, withBall, false, pitchDimensionProvider);
+		if (icon == null) {
+			return;
+		}
+		int width = (int) (icon.getWidth() * SCALE_SCATTERED_PLAYER);
+		int height = (int) (icon.getHeight() * SCALE_SCATTERED_PLAYER);
+		BufferedImage scaledIcon = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g2d = scaledIcon.createGraphics();
+		g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		g2d.drawImage(icon, 0, 0, width, height, null);
+		g2d.dispose();
+		fThrownPlayerCoordinate = coordinate;
+		// copy the bounds as the returned instance is also used to collect all updated areas
+		scatteredPlayerBounds = new Rectangle(draw(scaledIcon, coordinate, 1.0f));
 	}
 
 	public void drawThrownPlayer(Game pGame, Player<?> pThrownPlayer, FieldCoordinate pCoordinate, boolean pWithBall) {
@@ -280,6 +313,8 @@ public class FieldLayerOverPlayers extends FieldLayer {
 
 	public void init() {
 		clear(true);
+		fThrownPlayerCoordinate = null;
+		scatteredPlayerBounds = null;
 		Game game = getClient().getGame();
 		FieldModel fieldModel = game.getFieldModel();
 		if (fieldModel != null) {
