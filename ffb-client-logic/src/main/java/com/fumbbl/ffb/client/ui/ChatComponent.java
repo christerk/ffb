@@ -190,6 +190,7 @@ public class ChatComponent extends JPanel implements MouseMotionListener {
 		fReplayControl.initLayout();
 
 		setBackground(styleProvider.getChatBackground());
+		setBorder(BorderFactory.createLineBorder(styleProvider.getFrame()));
 		fChatTextPane.setBackground(styleProvider.getChatBackground());
 		fChatScrollPane.setBackground(styleProvider.getChatBackground());
 		fChatInputField.setBackground(styleProvider.getChatBackground());

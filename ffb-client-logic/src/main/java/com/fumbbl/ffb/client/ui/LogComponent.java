@@ -10,6 +10,7 @@ import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.TextStyle;
 import com.fumbbl.ffb.client.util.UiDispatcher;
 
+import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 import javax.swing.text.BadLocationException;
 import java.awt.BorderLayout;
@@ -62,6 +63,7 @@ public class LogComponent extends JPanel implements MouseMotionListener, IReplay
 
 	public void refreshGraphics() {
 		setBackground(styleProvider.getLogBackground());
+		setBorder(BorderFactory.createLineBorder(styleProvider.getFrame()));
 		fLogScrollPane.setBackground(styleProvider.getLogBackground());
 		fLogTextPane.setBackground(styleProvider.getLogBackground());
 		fLogTextPane.update();
