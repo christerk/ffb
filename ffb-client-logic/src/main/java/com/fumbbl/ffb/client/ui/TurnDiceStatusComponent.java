@@ -114,14 +114,21 @@ public class TurnDiceStatusComponent extends JPanel
 	}
 
 	public void initLayout() {
-		size = dimensionProvider.dimension(Component.TURN_DICE_STATUS);
-		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
+		Dimension preferredSize = dimensionProvider.dimension(Component.TURN_DICE_STATUS);
+
 		setLayout(null);
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
+		setMinimumSize(preferredSize);
+		setPreferredSize(preferredSize);
+		setMaximumSize(new Dimension(Integer.MAX_VALUE, preferredSize.height));
+	}
+
+	public void initGraphics() {
+		size = getSize();
+		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
+
 		Dimension buttonDimension = dimensionProvider.dimension(Component.END_TURN_BUTTON);
 		buttonArea = new Rectangle(1, 1, buttonDimension.width, buttonDimension.height);
+
 		fRefreshNecessary = true;
 	}
 

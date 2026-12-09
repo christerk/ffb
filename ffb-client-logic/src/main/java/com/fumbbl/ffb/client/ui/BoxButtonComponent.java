@@ -62,9 +62,20 @@ public class BoxButtonComponent extends JPanel implements MouseListener, MouseMo
 	}
 
 	public void initLayout() {
-		size = dimensionProvider.dimension(Component.BUTTON_BOX);
+		Dimension preferredSize = dimensionProvider.dimension(Component.BUTTON_BOX);
+
+		setLayout(null);
+		setMinimumSize(preferredSize);
+		setPreferredSize(preferredSize);
+		setMaximumSize(new Dimension(Integer.MAX_VALUE, preferredSize.height));
+	}
+
+	public void initGraphics() {
+		size = getSize();
 		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
+
 		Dimension button = dimensionProvider.dimension(Component.BOX_BUTTON);
+
 		if (getSideBar().isHomeSide()) {
 			fButtonLocations.put(BoxType.RESERVES, new Rectangle(1, 0, button.width, button.height));
 			fButtonLocations.put(BoxType.OUT,
@@ -74,11 +85,6 @@ public class BoxButtonComponent extends JPanel implements MouseListener, MouseMo
 			fButtonLocations.put(BoxType.RESERVES,
 					new Rectangle((size.width / 2) + 1, 0, button.width, button.height));
 		}
-
-		setLayout(null);
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
 	}
 
 	public void closeBox() {

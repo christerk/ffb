@@ -60,14 +60,19 @@ public class ResourceComponent extends JPanel {
 	}
 
 	public void initLayout() {
-		size = dimensionProvider.dimension(Component.RESOURCE);
-		size.height += dimensionProvider.heightRoundingRemainder(Component.SIDEBAR, Component.sidebarSections());
+		Dimension preferredSize = dimensionProvider.dimension(Component.RESOURCE);
+		preferredSize.height += dimensionProvider.heightRoundingRemainder(
+				Component.SIDEBAR, Component.sidebarSections());
 
-		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
 		setLayout(null);
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
+		setMinimumSize(preferredSize);
+		setPreferredSize(preferredSize);
+		setMaximumSize(new Dimension(Integer.MAX_VALUE, preferredSize.height));
+	}
+
+	public void initGraphics() {
+		size = getSize();
+		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
 		fRefreshNecessary = true;
 	}
 

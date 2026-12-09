@@ -14,6 +14,8 @@ import com.fumbbl.ffb.model.Player;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JPanel;
+
+import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionListener;
@@ -34,6 +36,7 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 	private final UiDimensionProvider uiDimensionProvider;
 	private ClientLayout renderedLayout;
 	private double renderedGuiScale;
+	private Dimension renderedSize;
 
 	public SideBarComponent(FantasyFootballClient pClient, boolean pHomeSide, UiDimensionProvider uiDimensionProvider,
 													DugoutDimensionProvider dugoutDimensionProvider, StyleProvider styleProvider, FontCache fontCache,
@@ -58,7 +61,8 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 
 	public void layoutChanged() {
 		if (renderedLayout != uiDimensionProvider.getLayout()
-				|| renderedGuiScale != uiDimensionProvider.effectiveScale()) {
+				|| renderedGuiScale != uiDimensionProvider.effectiveScale()
+				|| !getSize().equals(renderedSize)) {
 			refreshGraphics();
 		}
 	}
@@ -68,6 +72,7 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 		refresh();
 		renderedLayout = uiDimensionProvider.getLayout();
 		renderedGuiScale = uiDimensionProvider.effectiveScale();
+		renderedSize = getSize();
 	}
 
 	public void initLayout() {
@@ -76,6 +81,21 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 		fBoxButtons.initLayout();
 		fResourceComponent.initLayout();
 		fTurnDiceStatusComponent.initLayout();
+
+		invalidate();
+		doLayout();
+
+		if (isBoxOpen()) {
+			fPlayerDetail.setBounds(fBoxComponent.getBounds());
+		} else {
+			fBoxComponent.setBounds(fPlayerDetail.getBounds());
+		}
+
+		fPlayerDetail.initGraphics();
+		fBoxComponent.initGraphics();
+		fBoxButtons.initGraphics();
+		fResourceComponent.initGraphics();
+		fTurnDiceStatusComponent.initGraphics();
 	}
 
 	public FantasyFootballClient getClient() {
