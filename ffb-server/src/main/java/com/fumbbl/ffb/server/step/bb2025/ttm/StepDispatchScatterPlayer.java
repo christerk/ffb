@@ -29,7 +29,7 @@ import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 public class StepDispatchScatterPlayer extends AbstractStep {
 	private String thrownPlayerId;
 	private PlayerState thrownPlayerState, oldPlayerState;
-	private boolean thrownPlayerHasBall = false, isKickedPlayer, usingBullseye;
+	private boolean thrownPlayerHasBall = false, isKickedPlayer;
 	private PassResult passResult = PassResult.FUMBLE;
 
 	public StepDispatchScatterPlayer(GameState pGameState) {
@@ -75,9 +75,6 @@ public class StepDispatchScatterPlayer extends AbstractStep {
 				case OLD_DEFENDER_STATE:
 					oldPlayerState = (PlayerState) parameter.getValue();
 					return true;
-				case USING_BULLSEYE:
-					usingBullseye = (parameter.getValue() != null) ? (Boolean) parameter.getValue() : false;
-				return true;
 				default:
 					break;
 			}
@@ -109,12 +106,7 @@ public class StepDispatchScatterPlayer extends AbstractStep {
 					break;
 				case INACCURATE:
 				case ACCURATE:
-					if (usingBullseye) {
-						throwScatter = false;
-						scattersSingleDirection = false;
-					} else {
-						throwScatter = true;
-					}
+					throwScatter = true;
 					break;
 				default:
 					throw new IllegalStateException("Unexpected pass result for ttm: " + passResult.getName());
@@ -125,7 +117,7 @@ public class StepDispatchScatterPlayer extends AbstractStep {
 					thrownPlayerState, thrownPlayerHasBall, throwerCoordinate, scattersSingleDirection,
 					throwScatter, false, false));
 
-			publishParameter(StepParameter.from(StepParameterKey.USING_BULLSEYE, usingBullseye));
+			publishParameter(new StepParameter(StepParameterKey.PASS_RESULT, passResult));
 			publishParameter(new StepParameter(StepParameterKey.IS_KICKED_PLAYER, isKickedPlayer));
 			publishParameter(new StepParameter(StepParameterKey.OLD_DEFENDER_STATE, oldPlayerState));
 			publishParameter(new StepParameter(StepParameterKey.IS_CARRIED_PLAYER, false));
@@ -142,7 +134,6 @@ public class StepDispatchScatterPlayer extends AbstractStep {
 		IServerJsonOption.PASS_RESULT.addTo(jsonObject, passResult);
 		IServerJsonOption.IS_KICKED_PLAYER.addTo(jsonObject, isKickedPlayer);
 		IServerJsonOption.OLD_DEFENDER_STATE.addTo(jsonObject, oldPlayerState);
-		IServerJsonOption.USING_BULLSEYE.addTo(jsonObject, usingBullseye);
 		return jsonObject;
 	}
 
@@ -156,7 +147,6 @@ public class StepDispatchScatterPlayer extends AbstractStep {
 		passResult = (PassResult) IServerJsonOption.PASS_RESULT.getFrom(source, jsonObject);
 		isKickedPlayer = IServerJsonOption.IS_KICKED_PLAYER.getFrom(source, jsonObject);
 		oldPlayerState = IServerJsonOption.OLD_DEFENDER_STATE.getFrom(source, jsonObject);
-		usingBullseye = IServerJsonOption.USING_BULLSEYE.getFrom(source, jsonObject);
 		return this;
 	}
 }

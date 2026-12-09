@@ -10,19 +10,29 @@ import com.fumbbl.ffb.MoveSquare;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.SkillUse;
+import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.mechanics.Mechanic;
+import com.fumbbl.ffb.mechanics.PassResult;
 import com.fumbbl.ffb.mechanics.bb2025.SppMechanic;
+import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.Animation;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
+import com.fumbbl.ffb.model.skill.Skill;
+import com.fumbbl.ffb.net.NetCommandId;
+import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.option.GameOptionBoolean;
 import com.fumbbl.ffb.option.GameOptionId;
 import com.fumbbl.ffb.option.GameOptionInt;
+import com.fumbbl.ffb.report.ReportScatterPlayer;
+import com.fumbbl.ffb.report.ReportSkillUse;
 import com.fumbbl.ffb.report.bb2025.ReportSwoopPlayer;
 import com.fumbbl.ffb.report.mixed.ReportPlayerEvent;
+import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
@@ -41,10 +51,13 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
+import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.action.ttm.UtilThrowTeamMateSequence;
 import com.fumbbl.ffb.server.step.bb2025.command.HitPlayerTurnOverCommand;
 import com.fumbbl.ffb.server.step.mixed.ttm.TtmToCrowdHandler;
+import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.UtilServerCatchScatterThrowIn;
+import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
@@ -77,12 +90,23 @@ import java.util.List;
 @RulesCollection(RulesCollection.Rules.BB2025)
 public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 
+	private static final int THROW_SCATTERS = 3;
+	private static final int REDUCED_THROW_SCATTERS = 2;
+
 	private String thrownPlayerId;
 	private PlayerState thrownPlayerState, oldPlayerState;
 	private FieldCoordinate thrownPlayerCoordinate;
-	private boolean thrownPlayerHasBall, throwScatter, isKickedPlayer, usingBullseye, usingSwoop, isCarriedPlayer;
+	private boolean thrownPlayerHasBall, throwScatter, isKickedPlayer, usingSwoop, isCarriedPlayer;
 	private Direction swoopDirection;
 	private UtilThrowTeamMateSequence.ScatterResult scatterResult;
+	private PassResult passResult;
+	// number of throw scatters that are final, i.e. can not be re-rolled anymore
+	private int scatterCount;
+	// squares of the current throw scatter, the end coordinate is only set while the roll is not final yet
+	private FieldCoordinate scatterStartCoordinate, scatterEndCoordinate;
+	private boolean reRollingScatter, scatterReRollDeclined;
+	// tells if the scatters of a superb throw are reduced, null as long as the coach has not decided
+	private Boolean usingBullseye;
 
 	public StepInitScatterPlayer(GameState pGameState) {
 		super(pGameState);
@@ -159,8 +183,11 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 				case DIRECTION:
 					swoopDirection = (Direction) parameter.getValue();
 					return true;
+				case PASS_RESULT:
+					passResult = (PassResult) parameter.getValue();
+					return true;
 				case USING_BULLSEYE:
-					usingBullseye = parameter.getValue() != null && (Boolean) parameter.getValue();
+					usingBullseye = (Boolean) parameter.getValue();
 					return true;
 				case USING_SWOOP:
 					usingSwoop = parameter.getValue() != null && (Boolean) parameter.getValue();
@@ -187,10 +214,52 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 	@Override
 	public StepCommandStatus handleCommand(ReceivedCommand pReceivedCommand) {
 		StepCommandStatus commandStatus = super.handleCommand(pReceivedCommand);
+		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND
+			&& pReceivedCommand.getId() == NetCommandId.CLIENT_USE_SKILL) {
+			commandStatus = handleBullseye(pReceivedCommand);
+		}
 		if (commandStatus == StepCommandStatus.EXECUTE_STEP) {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	private StepCommandStatus handleBullseye(ReceivedCommand receivedCommand) {
+		ClientCommandUseSkill command = (ClientCommandUseSkill) receivedCommand.getCommand();
+		Game game = getGameState().getGame();
+		ActingPlayer actingPlayer = game.getActingPlayer();
+		Skill skill = command.getSkill();
+		OfferedSkillService offeredSkillService = new OfferedSkillService();
+
+		if (!offeredSkillService.isOffered(game, skill)
+			|| !offeredSkillService.hasUnused(game, actingPlayer.getPlayer(), skill)
+			|| !UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), receivedCommand)) {
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+
+		if (scatterEndCoordinate == null && isScatterReductionUndecided()) {
+			UtilServerDialog.hideDialog(getGameState());
+			// the skill is not marked as used as the re-roll is still available
+			usingBullseye = command.isSkillUsed();
+			getResult().addReport(new ReportSkillUse(actingPlayer.getPlayerId(), skill, usingBullseye,
+				SkillUse.REDUCE_TTM_SCATTER));
+			return StepCommandStatus.EXECUTE_STEP;
+		}
+
+		if (scatterEndCoordinate == null || !skill.hasSkillProperty(NamedProperties.canReRollTtmScatter)) {
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+
+		UtilServerDialog.hideDialog(getGameState());
+		reRollingScatter = command.isSkillUsed();
+		if (reRollingScatter) {
+			actingPlayer.markSkillUsed(skill);
+		} else if (command.isNeverUse()) {
+			scatterReRollDeclined = true;
+		}
+		getResult().addReport(new ReportSkillUse(actingPlayer.getPlayerId(), skill, reRollingScatter,
+			SkillUse.RE_ROLL_DIRECTION));
+		return StepCommandStatus.EXECUTE_STEP;
 	}
 
 	private void executeStep() {
@@ -205,16 +274,6 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 
 		if ((thrownPlayer == null) || (thrownPlayerCoordinate == null)) {
 			getResult().setNextAction(StepAction.NEXT_STEP);
-			return;
-		}
-
-		if (usingBullseye) {
-			game.getFieldModel().setRangeRuler(null);
-			game.getFieldModel().clearMoveSquares();
-			FieldCoordinate startCoordinate = thrownPlayerCoordinate;
-			FieldCoordinate endCoordinate = game.getPassCoordinate();
-			getResult().setAnimation(new Animation(startCoordinate, endCoordinate, thrownPlayerId, thrownPlayerHasBall));
-			handleLanding(thrownPlayer, endCoordinate);
 			return;
 		}
 
@@ -248,8 +307,14 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 			}
 			thrownPlayerState = thrownPlayerState.changeBase(PlayerState.IN_THE_AIR);
 			game.getFieldModel().setPlayerState(thrownPlayer, thrownPlayerState);
+		} else if (throwScatter) {
+			scatterResult = scatterThrownPlayer();
+			if (scatterResult == null) {
+				getResult().setNextAction(StepAction.CONTINUE);
+				return;
+			}
 		} else {
-			scatterResult = UtilThrowTeamMateSequence.scatterPlayer(this, startCoordinate, throwScatter);
+			scatterResult = UtilThrowTeamMateSequence.scatterPlayer(this, startCoordinate, false);
 		}
 		FieldCoordinate endCoordinate = scatterResult.getLastValidCoordinate();
 		// send animation before sending player coordinate and state change (otherwise
@@ -273,6 +338,111 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 			getResult().setNextAction(StepAction.NEXT_STEP);
 		}
 
+	}
+
+	/**
+	 * Scatters the thrown player from the target square. Reducing the scatters of a superb throw has to be decided before
+	 * the first scatter and re-rolling a scatter before the next one is rolled, so the method is called again for each
+	 * decision and continues where it stopped.
+	 *
+	 * @return the result of all scatters or null if the coach has to make a decision
+	 */
+	private UtilThrowTeamMateSequence.ScatterResult scatterThrownPlayer() {
+		Game game = getGameState().getGame();
+		if (scatterStartCoordinate == null) {
+			scatterStartCoordinate = game.getPassCoordinate();
+		}
+
+		if (isScatterReductionUndecided()) {
+			offerScatterReduction();
+			return null;
+		}
+
+		FieldCoordinate reportStartCoordinate = scatterStartCoordinate;
+		FieldCoordinate reportEndCoordinate = null;
+		List<Integer> rolls = new ArrayList<>();
+		List<Direction> directions = new ArrayList<>();
+		boolean inBounds = true;
+
+		while (inBounds && scatterCount < findThrowScatters()) {
+			boolean decided = scatterEndCoordinate != null;
+			if (!decided || reRollingScatter) {
+				reRollingScatter = false;
+				int roll = getGameState().getDiceRoller().rollScatterDirection();
+				Direction direction = DiceInterpreter.getInstance().interpretScatterDirectionRoll(game, roll);
+				scatterEndCoordinate =
+					UtilServerCatchScatterThrowIn.findScatterCoordinate(scatterStartCoordinate, direction, 1);
+				rolls.add(roll);
+				directions.add(direction);
+				reportEndCoordinate = scatterEndCoordinate;
+			} else {
+				// this roll was already reported when the re-roll was offered
+				reportStartCoordinate = scatterEndCoordinate;
+			}
+
+			if (!decided && isScatterReRollAvailable()) {
+				reportThrowScatter(reportStartCoordinate, reportEndCoordinate, directions, rolls);
+				offerScatterReRoll();
+				return null;
+			}
+
+			inBounds = FieldCoordinateBounds.FIELD.isInBounds(scatterEndCoordinate);
+			if (inBounds) {
+				scatterStartCoordinate = scatterEndCoordinate;
+			}
+			scatterEndCoordinate = null;
+			scatterCount++;
+		}
+
+		reportThrowScatter(reportStartCoordinate, reportEndCoordinate, directions, rolls);
+		return new UtilThrowTeamMateSequence.ScatterResult(scatterStartCoordinate, inBounds);
+	}
+
+	private int findThrowScatters() {
+		return toPrimitive(usingBullseye) ? REDUCED_THROW_SCATTERS : THROW_SCATTERS;
+	}
+
+	private boolean isScatterReductionUndecided() {
+		Player<?> thrower = getGameState().getGame().getActingPlayer().getPlayer();
+		return usingBullseye == null && passResult == PassResult.ACCURATE
+			&& thrower.hasSkillProperty(NamedProperties.reducesTtmScatterOnSuperbThrow);
+	}
+
+	private void offerScatterReduction() {
+		Game game = getGameState().getGame();
+		Player<?> thrower = game.getActingPlayer().getPlayer();
+		game.getFieldModel().add(new MoveSquare(scatterStartCoordinate, 0, 0));
+		UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(thrower.getId(),
+			thrower.getSkillWithProperty(NamedProperties.reducesTtmScatterOnSuperbThrow), 0, SkillUse.REDUCE_TTM_SCATTER),
+			false);
+	}
+
+	private boolean isScatterReRollAvailable() {
+		return !scatterReRollDeclined && UtilCards.hasUnusedSkillWithProperty(getGameState().getGame().getActingPlayer(),
+			NamedProperties.canReRollTtmScatter);
+	}
+
+	private void offerScatterReRoll() {
+		Game game = getGameState().getGame();
+		Player<?> thrower = game.getActingPlayer().getPlayer();
+		List<String> messages = new ArrayList<>();
+		messages.add("This is scatter " + (scatterCount + 1) + " of " + findThrowScatters() + ".");
+		if (FieldCoordinateBounds.FIELD.isInBounds(scatterEndCoordinate)) {
+			game.getFieldModel().add(new MoveSquare(scatterEndCoordinate, 0, 0));
+		} else {
+			messages.add("The player would land out of bounds!");
+		}
+		UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(thrower.getId(),
+			thrower.getSkillWithProperty(NamedProperties.canReRollTtmScatter), 0, null, null, null, true,
+			SkillUse.RE_ROLL_DIRECTION, messages), false);
+	}
+
+	private void reportThrowScatter(FieldCoordinate startCoordinate, FieldCoordinate endCoordinate,
+		List<Direction> directions, List<Integer> rolls) {
+		if (!rolls.isEmpty()) {
+			getResult().addReport(new ReportScatterPlayer(startCoordinate, endCoordinate,
+				directions.toArray(new Direction[0]), rolls.stream().mapToInt(Integer::intValue).toArray(), true));
+		}
 	}
 
 	private UtilThrowTeamMateSequence.ScatterResult swoop(FieldCoordinate throwerCoordinate, Direction direction,
@@ -383,7 +553,13 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		IServerJsonOption.THROW_SCATTER.addTo(jsonObject, throwScatter);
 		IServerJsonOption.IS_KICKED_PLAYER.addTo(jsonObject, isKickedPlayer);
 		IServerJsonOption.SCATTER_DIRECTION.addTo(jsonObject, swoopDirection);
+		IServerJsonOption.PASS_RESULT.addTo(jsonObject, passResult);
 		IServerJsonOption.USING_BULLSEYE.addTo(jsonObject, usingBullseye);
+		IServerJsonOption.SCATTER_COUNT.addTo(jsonObject, scatterCount);
+		IServerJsonOption.COORDINATE_FROM.addTo(jsonObject, scatterStartCoordinate);
+		IServerJsonOption.COORDINATE_TO.addTo(jsonObject, scatterEndCoordinate);
+		IServerJsonOption.RE_ROLLING.addTo(jsonObject, reRollingScatter);
+		IServerJsonOption.SCATTER_RE_ROLL_DECLINED.addTo(jsonObject, scatterReRollDeclined);
 		IServerJsonOption.USING_SWOOP.addTo(jsonObject, usingSwoop);
 		IServerJsonOption.OLD_DEFENDER_STATE.addTo(jsonObject, oldPlayerState);
 		if (scatterResult != null) {
@@ -404,7 +580,13 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		throwScatter = IServerJsonOption.THROW_SCATTER.getFrom(source, jsonObject);
 		isKickedPlayer = IServerJsonOption.IS_KICKED_PLAYER.getFrom(source, jsonObject);
 		swoopDirection = (Direction) IServerJsonOption.SCATTER_DIRECTION.getFrom(source, jsonObject);
+		passResult = (PassResult) IServerJsonOption.PASS_RESULT.getFrom(source, jsonObject);
 		usingBullseye = IServerJsonOption.USING_BULLSEYE.getFrom(source, jsonObject);
+		scatterCount = IServerJsonOption.SCATTER_COUNT.getFrom(source, jsonObject);
+		scatterStartCoordinate = IServerJsonOption.COORDINATE_FROM.getFrom(source, jsonObject);
+		scatterEndCoordinate = IServerJsonOption.COORDINATE_TO.getFrom(source, jsonObject);
+		reRollingScatter = toPrimitive(IServerJsonOption.RE_ROLLING.getFrom(source, jsonObject));
+		scatterReRollDeclined = toPrimitive(IServerJsonOption.SCATTER_RE_ROLL_DECLINED.getFrom(source, jsonObject));
 		usingSwoop = IServerJsonOption.USING_SWOOP.getFrom(source, jsonObject);
 		oldPlayerState = IServerJsonOption.OLD_DEFENDER_STATE.getFrom(source, jsonObject);
 		if (IServerJsonOption.SCATTER_RESULT.isDefinedIn(jsonObject)) {

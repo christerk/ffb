@@ -43,7 +43,6 @@ public final class StepThrowTeamMate extends AbstractStepWithReRoll {
 		public boolean thrownPlayerHasBall;
 		public PassResult passResult;
 		public boolean kicked;
-		public Boolean usingBullseye;
 	}
 
 	private final StepState state;
@@ -122,7 +121,6 @@ public final class StepThrowTeamMate extends AbstractStepWithReRoll {
 		IServerJsonOption.THROWN_PLAYER_HAS_BALL.addTo(jsonObject, state.thrownPlayerHasBall);
 		IServerJsonOption.PASS_RESULT.addTo(jsonObject, state.passResult);
 		IServerJsonOption.IS_KICKED_PLAYER.addTo(jsonObject, state.kicked);
-		IServerJsonOption.USING_BULLSEYE.addTo(jsonObject, state.usingBullseye);
 		return jsonObject;
 	}
 
@@ -135,7 +133,6 @@ public final class StepThrowTeamMate extends AbstractStepWithReRoll {
 		state.thrownPlayerHasBall = IServerJsonOption.THROWN_PLAYER_HAS_BALL.getFrom(source, jsonObject);
 		state.passResult = (PassResult) IServerJsonOption.PASS_RESULT.getFrom(source, jsonObject);
 		state.kicked = IServerJsonOption.IS_KICKED_PLAYER.getFrom(source, jsonObject);
-		state.usingBullseye = IServerJsonOption.USING_BULLSEYE.getFrom(source, jsonObject);
 		return this;
 	}
 }
