@@ -144,7 +144,7 @@ public class PassBehaviour extends AbstractPassBehaviour<Pass> {
 					} else {
 						state.roll = step.getGameState().getDiceRoller().rollSkill();
 						PassResult result = mechanic.evaluatePass(game.getThrower(), state.roll, passingDistance, modifiers, bombAction);
-						state.minimumRoll = Math.max(2, 2 + passingDistance.getModifier2020() + modifiers.stream().mapToInt(PassModifier::getModifier).sum());
+						state.minimumRoll = Math.max(2, 1 + passingDistance.getModifier2020() + modifiers.stream().mapToInt(PassModifier::getModifier).sum());
 						state.result = result == PassResult.ACCURATE ? PassResult.INACCURATE : result;
 					}
 
