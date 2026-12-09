@@ -68,11 +68,11 @@ public class ClientLayoutPanel extends JPanel {
 	}
 
 	public static Rectangle pixelBounds(Rectangle2D bounds) {
-		int x = (int) Math.round(bounds.getX());
-		int y = (int) Math.round(bounds.getY());
+		int x = (int) bounds.getX();
+		int y = (int) bounds.getY();
 
 		return new Rectangle(x, y,
-				(int) Math.round(bounds.getMaxX()) - x,
-				(int) Math.round(bounds.getMaxY()) - y);
+				(int) bounds.getMaxX() - x,
+				(int) bounds.getMaxY() - y);
 	}
 }

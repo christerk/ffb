@@ -37,8 +37,7 @@ final class LandscapeLayout extends LayoutAreas {
 				column(
 						proportional(FIELD),
 						rectangle(SCORE).fillWidth(0),
-						row(LOG_CHAT_GAP, PANEL_BORDER, PANEL_BORDER, log, chat)
-								.fillWidth().fillHeight())
+						row(log, chat).fillWidth().fillHeight())
 						.fillHeight(),
 				rectangle(AWAY_SIDEBAR).fillHeight(0)).fillHeight();
 
@@ -142,7 +141,7 @@ final class LandscapeLayout extends LayoutAreas {
 				referenceSize(CHAT).height)
 				* guiScale * MIN_LOG_HEIGHT_SCALE;
 
-		return height - scoreHeight - minimumTextHeight - 2 * PANEL_BORDER;
+		return height - scoreHeight - minimumTextHeight;
 	}
 
 	private double railWidth() {

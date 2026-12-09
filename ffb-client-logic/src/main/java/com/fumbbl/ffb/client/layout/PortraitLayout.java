@@ -19,7 +19,7 @@ final class PortraitLayout extends LayoutAreas {
 						proportional(FIELD),
 						rectangle(AWAY_SIDEBAR).fillHeight(0)),
 				rectangle(SCORE).fillWidth(0),
-				row(LOG_CHAT_GAP, PANEL_BORDER, PANEL_BORDER,
+				row(
 						rectangle(LOG).fillWidth(0).fillHeight(),
 						rectangle(CHAT).fillWidth(0).fillHeight()).fillWidth().fillHeight())
 				.fillHeight();

@@ -15,7 +15,7 @@ final class SquareLayout extends LayoutAreas {
 				rectangle(HOME_SIDEBAR).fillHeight(0),
 				proportional(FIELD),
 				rectangle(AWAY_SIDEBAR).fillHeight(0),
-				column(0, PANEL_BORDER, PANEL_BORDER,
+				column(
 						rectangle(LOG).fillWidth().fillHeight(0),
 						rectangle(SCORE).fillWidth(),
 						rectangle(CHAT).fillWidth().fillHeight(0)).fillWidth().fillHeight())

@@ -10,9 +10,6 @@ import java.util.Map;
 
 public abstract class LayoutAreas {
 
-	protected static final int PANEL_BORDER = 1;
-	protected static final int LOG_CHAT_GAP = 2;
-
 	private static final double MINIMUM_VIEWPORT_FRACTION = 0.5;
 
 	private Rectangle2D.Double allocatedBounds;
