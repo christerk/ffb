@@ -37,6 +37,7 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
+import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerPlayerSwoop;
@@ -78,8 +79,10 @@ public class StepSwoop extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			if (pReceivedCommand.getId() == NetCommandId.CLIENT_USE_SKILL) {
 				ClientCommandUseSkill useSkill = (ClientCommandUseSkill) pReceivedCommand.getCommand();
-				handleSkillChoice(useSkill);
-				commandStatus = StepCommandStatus.EXECUTE_STEP;
+				if (isSkillChoiceAllowed(pReceivedCommand, useSkill)) {
+					handleSkillChoice(useSkill);
+					commandStatus = StepCommandStatus.EXECUTE_STEP;
+				}
 			} else if (pReceivedCommand.getId() == NetCommandId.CLIENT_SWOOP && state.coordinateTo == null) {
 				ClientCommandSwoop swoopCommand = (ClientCommandSwoop) pReceivedCommand.getCommand();
 				state.coordinateTo = swoopCommand.getTargetCoordinate();
@@ -204,11 +207,20 @@ public class StepSwoop extends AbstractStep {
 	}
 
 	/**
+	 * The choice can only be made once, by the active coach and for a skill offered by the current dialog.
+	 */
+	private boolean isSkillChoiceAllowed(ReceivedCommand receivedCommand, ClientCommandUseSkill useSkill) {
+		return state.usingSwoop == null
+			&& new OfferedSkillService().isOffered(getGameState().getGame(), useSkill.getSkill())
+			&& UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), receivedCommand);
+	}
+
+	/**
 	 * On a superb throw the coach decides about Swoop and the reduced scatter of Bullseye at once, as a swoop replaces
 	 * the scatter.
 	 */
 	private void handleSkillChoice(ClientCommandUseSkill useSkill) {
-		Skill bullseye = state.usingSwoop == null ? findBullseye() : null;
+		Skill bullseye = findBullseye();
 		boolean usingBullseye = bullseye != null && useSkill.isSkillUsed() && bullseye.equals(useSkill.getSkill());
 		state.usingSwoop = useSkill.isSkillUsed() && !usingBullseye;
 		if (bullseye != null && !state.usingSwoop) {

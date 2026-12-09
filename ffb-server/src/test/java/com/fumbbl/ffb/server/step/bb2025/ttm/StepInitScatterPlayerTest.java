@@ -193,6 +193,21 @@ class StepInitScatterPlayerTest {
 	}
 
 	@Test
+	void reducedScatterAnswersOfTheOtherCoachAreIgnored() {
+		givenThrowerSkills(bullseye);
+		givenThrow(PassResult.ACCURATE);
+		givenCommandsFromCurrentCoach(false);
+
+		step.start();
+		StepCommandStatus status = step.handleCommand(use());
+
+		assertEquals(StepCommandStatus.UNHANDLED_COMMAND, status);
+		verify(diceRoller, never()).rollScatterDirection();
+		assertNotNull(dialog);
+		assertTrue(reports(ReportSkillUse.class).isEmpty());
+	}
+
+	@Test
 	void superbThrowScattersThreeTimesIfBullseyeIsDeclined() {
 		givenThrowerSkills(bullseye);
 		givenThrow(PassResult.ACCURATE);

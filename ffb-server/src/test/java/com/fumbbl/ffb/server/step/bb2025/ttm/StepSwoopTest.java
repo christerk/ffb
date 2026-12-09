@@ -18,10 +18,12 @@ import com.fumbbl.ffb.server.FantasyFootballServer;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.StepAction;
+import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.StepStack;
+import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerPlayerSwoop;
@@ -60,6 +62,7 @@ class StepSwoopTest {
 	private MockedStatic<UtilServerGame> utilServerGame;
 	private MockedStatic<UtilServerPlayerSwoop> utilServerPlayerSwoop;
 	private MockedStatic<UtilActingPlayer> utilActingPlayer;
+	private MockedStatic<UtilServerSteps> utilServerSteps;
 
 	private StepSwoop step;
 
@@ -85,6 +88,7 @@ class StepSwoopTest {
 		when(game.getFieldModel()).thenReturn(mock(FieldModel.class));
 		when(game.getActingPlayer()).thenReturn(actingPlayer);
 		when(game.getActingTeam()).thenReturn(team);
+		when(game.getDialogParameter()).thenAnswer(invocation -> dialog);
 		when(game.getPassCoordinate()).thenReturn(new FieldCoordinate(10, 7));
 		when(team.hasPlayer(any())).thenReturn(true);
 		when(actingPlayer.getPlayer()).thenAnswer(invocation -> thrower);
@@ -102,6 +106,8 @@ class StepSwoopTest {
 		utilServerGame = mockStatic(UtilServerGame.class);
 		utilServerPlayerSwoop = mockStatic(UtilServerPlayerSwoop.class);
 		utilActingPlayer = mockStatic(UtilActingPlayer.class);
+		utilServerSteps = mockStatic(UtilServerSteps.class);
+		givenCommandsFromCurrentCoach(true);
 
 		StepParameterSet parameters = new StepParameterSet();
 		parameters.add(new StepParameter(StepParameterKey.THROWN_PLAYER_ID, "thrown"));
@@ -120,6 +126,7 @@ class StepSwoopTest {
 		utilServerGame.close();
 		utilServerPlayerSwoop.close();
 		utilActingPlayer.close();
+		utilServerSteps.close();
 	}
 
 	@Test
@@ -190,6 +197,49 @@ class StepSwoopTest {
 
 		assertFalse(published.containsKey(StepParameterKey.USING_BULLSEYE));
 		assertEquals(true, published.get(StepParameterKey.USING_SWOOP));
+	}
+
+	@Test
+	void answersOfTheOtherCoachAreIgnored() {
+		givenThrow(PassResult.ACCURATE, true);
+		givenCommandsFromCurrentCoach(false);
+
+		step.start();
+
+		assertIgnored(command(bullseye, true));
+		assertIgnored(command(swoop, true));
+		assertIgnored(command(swoop, false));
+	}
+
+	@Test
+	void skillsNotOfferedAreIgnored() {
+		givenThrow(PassResult.INACCURATE, true);
+
+		step.start();
+
+		assertIgnored(command(bullseye, true));
+		assertIgnored(command(null, true));
+	}
+
+	@Test
+	void choiceCanNotBeChangedAfterwards() {
+		givenThrow(PassResult.ACCURATE, true);
+		step.start();
+		step.handleCommand(command(swoop, true));
+		published.clear();
+
+		assertIgnored(command(swoop, false));
+		assertIgnored(command(bullseye, true));
+	}
+
+	private void assertIgnored(ReceivedCommand command) {
+		assertEquals(StepCommandStatus.UNHANDLED_COMMAND, step.handleCommand(command));
+		assertTrue(published.isEmpty());
+	}
+
+	private void givenCommandsFromCurrentCoach(boolean fromCurrentCoach) {
+		utilServerSteps.when(() -> UtilServerSteps.checkCommandIsFromCurrentPlayer(any(), any()))
+			.thenReturn(fromCurrentCoach);
 	}
 
 	private void givenThrow(PassResult passResult, boolean hasBullseye) {
