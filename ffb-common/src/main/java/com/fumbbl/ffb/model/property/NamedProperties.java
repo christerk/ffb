@@ -137,7 +137,6 @@ public class NamedProperties {
 		"Can Roll To Match Opponents Strength");
 	public static final ISkillProperty canRollToSaveFromInjury = new NamedProperty("Can Roll To Save From Injury");
 	public static final ISkillProperty canSabotageBlockerOnKnockdown = new NamedProperty("Can Sabotage Blocker On Knockdown");
-	public static final ISkillProperty canSaveReRolls = new NamedProperty("Can Save Re-Rolls");
 	public static final ISkillProperty canSkipTtmScatterOnSuperbThrow = new NamedProperty("Can Skip TTM Scatter On Superb Throw");
 	public static final ISkillProperty canSneakExtraPlayersOntoPitch = new NamedProperty(
 		"Can Sneak Extra Players Onto Pitch");
@@ -208,6 +207,7 @@ public class NamedProperties {
 	public static final ISkillProperty ignoreTacklezonesWhenPickingUp = new NamedProperty(
 			"Ignore Tacklezones When Picking Up");
 	public static final ISkillProperty ignoreWeatherWhenPickingUp = new NamedProperty("Ignore Weather when Picking Up");
+	public static final ISkillProperty includesProWithoutAdvancement = new NamedProperty("Includes Pro Without Advancement");
 	public static final ISkillProperty increasesTeamsFame = new NamedProperty("Increases Teams Fame");
 	public static final ISkillProperty inflictsConfusion = new NamedProperty("Inflicts Confusion");
 	public static final ISkillProperty inflictsDisturbingPresence = new NamedProperty("Inflicts Disturbing Presence");
