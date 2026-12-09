@@ -11,7 +11,8 @@ import com.fumbbl.ffb.client.dialog.IDialog;
 import com.fumbbl.ffb.client.dialog.IDialogCloseListener;
 import com.fumbbl.ffb.client.layout.LayoutAreas;
 import com.fumbbl.ffb.client.layout.ClientLayoutPanel;
-import com.fumbbl.ffb.client.layout.ClientLayoutResult;
+import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.FIELD;
+import static com.fumbbl.ffb.client.layout.ClientLayoutPanel.pixelBounds;
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
 import com.fumbbl.ffb.client.sound.SoundEngine;
 import com.fumbbl.ffb.client.ui.ChatComponent;
@@ -80,8 +81,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final Timer menuResizeTimer;
 	private final WindowSizing windowSizing = new WindowSizing();
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
-	private ClientLayoutResult layoutResult;
-
 
 	/**
 	 * @param iconCache   an already initialized icon cache
@@ -122,7 +121,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fDialogManager = new DialogManager(getClient());
 		styleProvider = new StyleProvider();
 		clickStrategyRegistry = new ClickStrategyRegistry();
-		setGameMenuBar(new GameMenuBar(getClient(), menuDimensionProvider, styleProvider, fontCache, sketchManager, clickStrategyRegistry));
+		setGameMenuBar(new GameMenuBar(getClient(), menuDimensionProvider, styleProvider, fontCache, sketchManager,
+				clickStrategyRegistry));
 		setGameTitle(new GameTitle());
 		fPlayerIconFactory = new PlayerIconFactory();
 		fStatusReport = new StatusReport(getClient());
@@ -139,7 +139,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		});
 		menuResizeTimer.setRepeats(false);
 
-
 		setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 		addWindowListener(this);
 		setResizable(true);
@@ -147,12 +146,15 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fScoreBar = new ScoreBarComponent(getClient(), uiDimensionProvider, styleProvider, fontCache);
 		LogDividerComponent logDivider = new LogDividerComponent(this::dragLogDivider);
 		fFieldComponent = new FieldComponent(getClient(), pitchDimensionProvider, pitchViewport,
-			fontCache, sketchManager, styleProvider);
+				fontCache, sketchManager, styleProvider);
 		fLog = new LogComponent(getClient(), styleProvider, uiDimensionProvider);
 		fChat = new ChatComponent(getClient(), uiDimensionProvider, styleProvider, fIconCache);
-		fSideBarHome = new SideBarComponent(getClient(), true, uiDimensionProvider, dugoutDimensionProvider, styleProvider, fontCache, markerService);
-		fSideBarAway = new SideBarComponent(getClient(), false, uiDimensionProvider, dugoutDimensionProvider, styleProvider, fontCache, markerService);
-		layoutPanel = new ClientLayoutPanel(fFieldComponent, fSideBarHome, fSideBarAway, fScoreBar, fLog, fChat, logDivider);
+		fSideBarHome = new SideBarComponent(getClient(), true, uiDimensionProvider, dugoutDimensionProvider, styleProvider,
+				fontCache, markerService);
+		fSideBarAway = new SideBarComponent(getClient(), false, uiDimensionProvider, dugoutDimensionProvider, styleProvider,
+				fontCache, markerService);
+		layoutPanel = new ClientLayoutPanel(fFieldComponent, fSideBarHome, fSideBarAway, fScoreBar, fLog, fChat,
+				logDivider);
 
 		fDesktop = new JDesktopPane();
 		getRootPane().addComponentListener(new ComponentAdapter() {
@@ -179,9 +181,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	}
 
-
 	public void applyClientLayout() {
-		layoutResult = activeLayout.calculate(fDesktop.getSize());
+		activeLayout.resize(fDesktop.getSize());
 
 		ClientLayout layout = activeLayout.getSettings().getLayout();
 
@@ -189,9 +190,9 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		double previousGuiScale = uiDimensionProvider.effectiveScale();
 		double previousPitchScale = pitchDimensionProvider.effectiveScale();
 
-		uiDimensionProvider.configure(layout, layoutResult.runtimeGuiScale());
-		pitchViewport.configure(layout, layoutResult.pitchScale(), layoutResult.fieldBounds());
-		reserveBoxViewport.setViewportBounds(layoutResult.homeReserveBoxBounds());
+		uiDimensionProvider.configure(layout, activeLayout.runtimeGuiScale());
+		pitchViewport.configure(layout, activeLayout.pitchScale(), pixelBounds(activeLayout.bounds(FIELD)));
+		reserveBoxViewport.setViewportBounds(pixelBounds(activeLayout.homeReserveBoxBounds()));
 
 		if (previousLayout != layout
 				|| previousGuiScale != uiDimensionProvider.effectiveScale()
@@ -200,7 +201,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			fontCache.clear();
 		}
 
-		layoutPanel.apply(layoutResult);
+		layoutPanel.apply(activeLayout);
 		UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
 
 		fSideBarHome.layoutChanged();
@@ -410,7 +411,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	public Rectangle getLayoutBounds() {
-		return layoutResult.layoutBounds();
+		return pixelBounds(activeLayout.allocatedBounds());
 	}
 
 	public SetupDragHitTester getSetupDragHitTester() {
@@ -519,8 +520,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		DialogHandler dialogHandler = getDialogManager().getDialogHandler();
 		if (dialogHandler != null && dialogHandler.preventsExit()) {
 			new DialogInformation(getClient(), "Can't leave game",
-				new String[]{"The game is not finished.", "You and your opponent have to close the current dialog first"},
-				DialogInformation.OK_DIALOG, true).showDialog(this);
+					new String[] { "The game is not finished.", "You and your opponent have to close the current dialog first" },
+					DialogInformation.OK_DIALOG, true).showDialog(this);
 		} else {
 			DialogLeaveGame leaveGameQuestion = new DialogLeaveGame(getClient());
 			leaveGameQuestion.showDialog(this);
@@ -576,6 +577,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 				break;
 		}
 	}
+
 	public void socketClosed() {
 		if (getClient().getMode() == ClientMode.REPLAY) {
 			if (getClient().getReplayer().isOnline()) {

@@ -1,20 +1,12 @@
 package com.fumbbl.ffb.client.layout;
 
-import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.LayoutSettings;
 
 import java.awt.Dimension;
-import java.awt.Rectangle;
-
-/**
- * Base class for client layout calculations.
- *
- * Handles common viewport scaling, GUI scaling, pitch fitting and content
- * sizing.
- * Each layout implementation defines its own reference dimensions,
- * component arrangement and resizing constraints.
- */
+import java.awt.geom.Rectangle2D;
+import java.util.EnumMap;
+import java.util.Map;
 
 public abstract class LayoutAreas {
 
@@ -23,24 +15,33 @@ public abstract class LayoutAreas {
 
 	private static final double MINIMUM_VIEWPORT_FRACTION = 0.5;
 
-	protected final LayoutSettings settings;
+	private Rectangle2D.Double allocatedBounds;
 
-	protected final Dimension sidebar;
-	protected final Dimension pitchSize;
-	protected final Dimension score;
-	protected final Dimension log;
-	protected final Dimension chat;
+	public enum Area {
+		HOME_SIDEBAR(Component.SIDEBAR),
+		AWAY_SIDEBAR(Component.SIDEBAR),
+		FIELD(Component.FIELD),
+		SCORE(Component.SCORE_BOARD),
+		LOG(Component.LOG),
+		CHAT(Component.CHAT);
+
+		private final Component component;
+
+		Area(Component component) {
+			this.component = component;
+		}
+	}
+
+	protected final LayoutSettings settings;
+	protected LayoutBox composition;
+
+	private final Map<Area, LayoutBox> boxes = new EnumMap<>(Area.class);
+
+	private Dimension viewportSize;
+	private double viewportScale;
 
 	protected LayoutAreas(LayoutSettings settings) {
 		this.settings = settings;
-
-		ClientLayout layout = settings.getLayout();
-
-		sidebar = Component.SIDEBAR.dimension(layout);
-		pitchSize = Component.FIELD.dimension(layout);
-		score = Component.SCORE_BOARD.dimension(layout);
-		log = Component.LOG.dimension(layout);
-		chat = Component.CHAT.dimension(layout);
 	}
 
 	public static LayoutAreas forSettings(LayoutSettings settings) {
@@ -56,36 +57,99 @@ public abstract class LayoutAreas {
 				return new SquareLayout(settings);
 
 			default:
-				throw new IllegalArgumentException("Unsupported client layout: " + settings.getLayout());
+				throw new IllegalArgumentException(
+						"Unsupported client layout: " + settings.getLayout());
 		}
 	}
 
-	public ClientLayoutResult calculate(Dimension availableSize) {
-		ReferenceSize reference = referenceContentSize();
-
-		double viewportScale = viewportScale(availableSize, reference);
-		double guiScale = settings.getGuiScale() * viewportScale;
-
-		return arrange(availableSize, reference, viewportScale, guiScale);
+	protected LayoutBox rectangle(Area area) {
+		Dimension size = area.component.dimension(settings.getLayout());
+		LayoutBox box = LayoutBox.rectangle(size.width, size.height);
+		boxes.put(area, box);
+		return box;
 	}
 
-	protected abstract ReferenceSize referenceContentSize();
-
-	protected abstract ClientLayoutResult arrange(Dimension availableSize, ReferenceSize reference, double viewportScale,
-			double guiScale);
-
-	public double guiScale(Dimension availableSize) {
-		return settings.getGuiScale() * viewportScale(availableSize, referenceContentSize());
+	protected LayoutBox proportional(Area area) {
+		Dimension size = area.component.dimension(settings.getLayout());
+		LayoutBox box = LayoutBox.proportional(size.width, size.height);
+		boxes.put(area, box);
+		return box;
 	}
 
-	private double viewportScale(Dimension availableSize, ReferenceSize reference) {
+	protected LayoutBox.Size referenceSize(Area area) {
+		return boxes.get(area).referenceSize();
+	}
+
+	protected LayoutBox.Size referenceContentSize() {
+		return composition.referenceSize();
+	}
+
+	protected boolean isFlexibleResize() {
+		return false;
+	}
+
+	public void resize(Dimension viewportSize) {
+		this.viewportSize = new Dimension(viewportSize);
+
+		LayoutBox.Size reference = referenceContentSize();
+
+		viewportScale = viewportScale(viewportSize, reference);
+
+		double width = reference.width * viewportScale;
+		double height = reference.height * viewportScale;
+
+		if (isFlexibleResize()) {
+			width = viewportSize.width;
+			height = viewportSize.height;
+		}
+
+		allocatedBounds = new Rectangle2D.Double(
+				(viewportSize.width - width) / 2, 0, width, height);
+
+		composition.arrange(
+				allocatedBounds.x, allocatedBounds.y,
+				width, height, runtimeGuiScale(), true);
+	}
+
+	private double viewportScale(Dimension availableSize,
+			LayoutBox.Size reference) {
+
 		return Math.min(
 				availableSize.width / reference.width,
 				availableSize.height / reference.height);
 	}
 
+	public double guiScale(Dimension availableSize) {
+		return settings.getGuiScale()
+				* viewportScale(availableSize, referenceContentSize());
+	}
+
+	public double viewportScale() {
+		return viewportScale;
+	}
+
+	public double runtimeGuiScale() {
+		return settings.getGuiScale() * viewportScale;
+	}
+
+	public double pitchScale() {
+		return bounds(Area.FIELD).width / referenceSize(Area.FIELD).width;
+	}
+
+	public Dimension viewportSize() {
+		return new Dimension(viewportSize);
+	}
+
+	public Rectangle2D.Double bounds(Area area) {
+		return boxes.get(area).bounds();
+	}
+
+	public Rectangle2D.Double compositionBounds() {
+		return composition.bounds();
+	}
+
 	public Dimension minimumContentSize() {
-		ReferenceSize reference = referenceContentSize();
+		LayoutBox.Size reference = referenceContentSize();
 
 		return new Dimension(
 				(int) (reference.width * MINIMUM_VIEWPORT_FRACTION),
@@ -93,43 +157,34 @@ public abstract class LayoutAreas {
 	}
 
 	public Dimension defaultContentSize() {
-		ReferenceSize reference = referenceContentSize();
+		LayoutBox.Size reference = referenceContentSize();
 
 		return new Dimension(
 				(int) Math.ceil(reference.width),
 				(int) Math.ceil(reference.height));
 	}
 
-	protected Rectangle proportionalBounds(Dimension availableSize, ReferenceSize reference, double viewportScale) {
+	public Rectangle2D.Double homeReserveBoxBounds() {
+		Rectangle2D.Double home = bounds(Area.HOME_SIDEBAR);
+		Dimension size = Component.BOX.dimension(settings.getLayout());
 
-		int width = (int) Math.ceil(reference.width * viewportScale);
-		int height = (int) Math.ceil(reference.height * viewportScale);
-
-		int x = (availableSize.width - width) / 2;
-
-		return new Rectangle(x, 0, width, height);
-	}
-
-	protected PitchFit fitPitch(double availableWidth, double availableHeight) {
-		double scale = Math.min(
-				availableWidth / pitchSize.width,
-				availableHeight / pitchSize.height);
-
-		return new PitchFit(pitchSize, scale);
-	}
-
-	protected Rectangle homeReserveBox(Rectangle home, double guiScale) {
-		Dimension reserveBox = Component.BOX.dimension(settings.getLayout());
-
-		return new Rectangle(
+		return new Rectangle2D.Double(
 				home.x,
 				home.y,
-				(int) (reserveBox.width * guiScale),
-				(int) (reserveBox.height * guiScale));
+				size.width * runtimeGuiScale(),
+				size.height * runtimeGuiScale());
 	}
 
-	public DividerAdjustment dividerAdjustment(Dimension contentSize, int dividerY,
-			int maximumViewportWidth) {
+	public Rectangle2D.Double allocatedBounds() {
+		return allocatedBounds;
+	}
+
+	public Rectangle2D.Double logDividerBounds() {
+		return new Rectangle2D.Double();
+	}
+
+	public DividerAdjustment dividerAdjustment(Dimension contentSize,
+			int dividerY, int maximumViewportWidth) {
 
 		return null;
 	}
@@ -150,28 +205,6 @@ public abstract class LayoutAreas {
 
 		public int viewportWidth() {
 			return viewportWidth;
-		}
-	}
-
-	protected static final class PitchFit {
-		final int width;
-		final int height;
-		final double scale;
-
-		PitchFit(Dimension pitch, double scale) {
-			this.scale = scale;
-			this.width = Math.max(1, (int) (pitch.width * scale));
-			this.height = Math.max(1, (int) (pitch.height * scale));
-		}
-	}
-
-	protected static final class ReferenceSize {
-		final double width;
-		final double height;
-
-		ReferenceSize(double width, double height) {
-			this.width = width;
-			this.height = height;
 		}
 	}
 

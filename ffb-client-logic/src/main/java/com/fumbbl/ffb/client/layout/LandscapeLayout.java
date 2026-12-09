@@ -3,7 +3,11 @@ package com.fumbbl.ffb.client.layout;
 import com.fumbbl.ffb.client.LayoutSettings;
 
 import java.awt.Dimension;
-import java.awt.Rectangle;
+import java.awt.geom.Rectangle2D;
+
+import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.*;
+import static com.fumbbl.ffb.client.layout.LayoutBox.row;
+import static com.fumbbl.ffb.client.layout.LayoutBox.column;
 
 final class LandscapeLayout extends LayoutAreas {
 
@@ -13,136 +17,90 @@ final class LandscapeLayout extends LayoutAreas {
 	private static final double MIN_LOG_HEIGHT_SCALE = 0.25;
 	private static final double MINIMUM_DIVIDER_SCALE = 0.5;
 
-	private final ReferenceSize reference;
+	private final LayoutBox.Size reference;
 
 	LandscapeLayout(LayoutSettings settings) {
 		super(settings);
 
-		int bottomWidth = Math.max(score.width, log.width + chat.width + LOG_CHAT_GAP + 2 * PANEL_BORDER);
+		LayoutBox log = rectangle(LOG).fillWidth(0).fillHeight();
+		LayoutBox chat = rectangle(CHAT).fillWidth(0).fillHeight();
 
-		int bottomHeight = score.height + Math.max(log.height, chat.height) + 2 * PANEL_BORDER;
+		Double dividerScale = settings.getDividerScale();
 
-		double centerWidth = Math.max(pitchSize.width, bottomWidth);
-		double referenceRails = 2.0 * sidebar.width;
-
-		if (settings.getDividerScale() != null) {
-			centerWidth = pitchSize.width * settings.getDividerScale();
-			referenceRails = manualReferenceRails();
+		if (dividerScale != null) {
+			log.fillHeight(log.referenceSize().height * MIN_LOG_HEIGHT_SCALE);
+			chat.fillHeight(chat.referenceSize().height * MIN_LOG_HEIGHT_SCALE);
 		}
 
-		reference = new ReferenceSize(centerWidth + referenceRails,
-				Math.max(sidebar.height, pitchSize.height + bottomHeight));
+		composition = row(
+				rectangle(HOME_SIDEBAR).fillHeight(0),
+				column(
+						proportional(FIELD),
+						rectangle(SCORE).fillWidth(0),
+						row(LOG_CHAT_GAP, PANEL_BORDER, PANEL_BORDER, log, chat)
+								.fillWidth().fillHeight())
+						.fillHeight(),
+				rectangle(AWAY_SIDEBAR).fillHeight(0)).fillHeight();
+
+		LayoutBox.Size nominal = composition.referenceSize();
+
+		if (dividerScale == null) {
+			reference = nominal;
+		} else {
+			double width = composition.sizeAtProportionalScale(
+					dividerScale, referenceGuiScale()).width;
+
+			reference = new LayoutBox.Size(width, nominal.height);
+		}
 	}
 
 	@Override
-	protected ReferenceSize referenceContentSize() {
+	protected LayoutBox.Size referenceContentSize() {
 		return reference;
 	}
 
 	@Override
-	protected ClientLayoutResult arrange(Dimension availableSize, ReferenceSize reference, double viewportScale,
-			double guiScale) {
+	public Rectangle2D.Double logDividerBounds() {
+		Rectangle2D.Double field = bounds(FIELD);
 
-		double allocatedWidth = reference.width * viewportScale;
-		double allocatedHeight = reference.height * viewportScale;
-
-		int width = (int) allocatedWidth;
-		int height = (int) allocatedHeight;
-
-		if (settings.getDividerScale() != null) {
-			width = (int) Math.round(allocatedWidth);
-		}
-
-		Rectangle layoutBounds = new Rectangle((availableSize.width - width) / 2, 0, width, height);
-
-		double railWidth = sidebar.width * guiScale;
-		double scoreHeight = score.height * guiScale;
-
-		double availableWidth;
-		double availableHeight;
-
-		if (settings.getDividerScale() == null) {
-			double textHeight = Math.max(log.height, chat.height) * guiScale;
-			double borderHeight = 2 * PANEL_BORDER * Math.max(1.0, guiScale);
-
-			availableWidth = layoutBounds.width - 2 * railWidth;
-			availableHeight = layoutBounds.height - scoreHeight - textHeight - borderHeight;
-		} else {
-			availableWidth = allocatedWidth - 2 * railWidth;
-			availableHeight = manualPitchHeightLimit(layoutBounds.height, guiScale);
-		}
-
-		PitchFit pitch = fitPitch(Math.max(1, availableWidth), Math.max(1, availableHeight));
-
-		// Pitch and sidebars.
-		int left = layoutBounds.x + (layoutBounds.width - pitch.width) / 2;
-		int sidebarWidth = (int) railWidth;
-		int bottom = layoutBounds.height;
-
-		Rectangle pitchBounds = new Rectangle(left, 0, pitch.width, pitch.height);
-		Rectangle home = new Rectangle(left - sidebarWidth, 0, sidebarWidth, bottom);
-		Rectangle away = new Rectangle(left + pitch.width, 0, sidebarWidth, bottom);
-
-		// Score.
-		Rectangle scoreBounds = new Rectangle(left, pitch.height, pitch.width, (int) scoreHeight);
-
-		// Divider between the pitch and score.
-		int dividerX = left + (pitch.width - LOG_DIVIDER_WIDTH) / 2;
-		int dividerY = pitch.height - LOG_DIVIDER_HEIGHT / 2;
-
-		Rectangle dividerBounds = new Rectangle(dividerX, dividerY, LOG_DIVIDER_WIDTH, LOG_DIVIDER_HEIGHT);
-
-		// Log and chat consume the remaining height.
-		int textY = scoreBounds.y + scoreBounds.height + PANEL_BORDER;
-		int textPanelHeight = bottom - textY - PANEL_BORDER;
-		int textWidth = Math.max(0, pitch.width - 2 * PANEL_BORDER - LOG_CHAT_GAP);
-		int logWidth = textWidth / 2;
-
-		Rectangle logBounds = new Rectangle(left + PANEL_BORDER, textY, logWidth, textPanelHeight);
-
-		Rectangle chatBounds = new Rectangle(logBounds.x + logWidth + LOG_CHAT_GAP, textY, textWidth - logWidth,
-				textPanelHeight);
-
-		return new ClientLayoutResult(
-				availableSize,
-				layoutBounds,
-				viewportScale,
-				pitchBounds,
-				home,
-				homeReserveBox(home, guiScale),
-				away,
-				scoreBounds,
-				logBounds,
-				chatBounds,
-				dividerBounds,
-				pitch.scale,
-				guiScale);
+		return new Rectangle2D.Double(
+				field.getCenterX() - LOG_DIVIDER_WIDTH / 2.0,
+				field.getMaxY() - LOG_DIVIDER_HEIGHT / 2.0,
+				LOG_DIVIDER_WIDTH,
+				LOG_DIVIDER_HEIGHT);
 	}
 
 	@Override
-	public DividerAdjustment dividerAdjustment(Dimension contentSize, int dividerY,
-			int maximumViewportWidth) {
+	public DividerAdjustment dividerAdjustment(Dimension contentSize,
+			int dividerY, int maximumViewportWidth) {
 
-		ClientLayoutResult current = calculate(contentSize);
-		Rectangle field = current.fieldBounds();
-		int targetPitchHeight = dividerY - field.y;
-		int currentPitchHeight = field.height;
+		resize(contentSize);
+
+		Rectangle2D.Double field = bounds(FIELD);
+		LayoutBox.Size pitch = referenceSize(FIELD);
+
+		double targetPitchHeight = dividerY - field.y;
+		double currentPitchHeight = field.height;
 
 		if (targetPitchHeight == currentPitchHeight) {
 			return null;
 		}
 
-		double viewportScale = current.viewportScale();
-		double aspectRatio = (double) pitchSize.width / pitchSize.height;
-		double referenceRails = manualReferenceRails();
-		double reservedRails = 2 * sidebar.width * current.runtimeGuiScale();
+		double viewportScale = viewportScale();
+		double aspectRatio = pitch.width / pitch.height;
+		double referenceRails = referenceRailWidth();
+		double reservedRails = railWidth() * runtimeGuiScale();
 
-		double maximumPitchHeight = manualPitchHeightLimit(current.layoutBounds().height, current.runtimeGuiScale());
+		double maximumPitchHeight = manualPitchHeightLimit(
+				compositionBounds().height, runtimeGuiScale());
 
-		int minimumWidth = (int) Math.ceil((pitchSize.width * MINIMUM_DIVIDER_SCALE + referenceRails) * viewportScale);
+		int minimumWidth = (int) Math.ceil(
+				(pitch.width * MINIMUM_DIVIDER_SCALE + referenceRails)
+						* viewportScale);
 
 		int maximumWidth = Math.min(maximumViewportWidth,
-				(int) Math.floor(maximumPitchHeight * aspectRatio + reservedRails));
+				(int) Math.floor(
+						maximumPitchHeight * aspectRatio + reservedRails));
 
 		if (minimumWidth > maximumWidth) {
 			return null;
@@ -151,41 +109,56 @@ final class LandscapeLayout extends LayoutAreas {
 		int requestedWidth = (int) Math.ceil(
 				targetPitchHeight * aspectRatio + reservedRails);
 
-		int allocatedWidth = Math.max(minimumWidth, Math.min(maximumWidth, requestedWidth));
+		int allocatedWidth = Math.max(minimumWidth,
+				Math.min(maximumWidth, requestedWidth));
 
-		double currentWidth = pitchSize.width * current.pitchScale() + reservedRails;
+		double currentWidth = field.width + reservedRails;
 
 		if ((targetPitchHeight > currentPitchHeight && allocatedWidth <= currentWidth)
 				|| (targetPitchHeight < currentPitchHeight && allocatedWidth >= currentWidth)) {
 			return null;
 		}
 
-		double dividerScale = (allocatedWidth / viewportScale - referenceRails) / pitchSize.width;
+		double dividerScale = (allocatedWidth / viewportScale - referenceRails) / pitch.width;
 
 		int viewportWidth = allocatedWidth;
+		double currentAllocatedWidth = reference.width * viewportScale;
 
-		if (current.contentSize().width > current.layoutBounds().width + 1) {
-			viewportWidth = Math.min(maximumViewportWidth, Math.max(viewportWidth, current.contentSize().width));
+		if (contentSize.width > currentAllocatedWidth + 1) {
+			viewportWidth = Math.min(maximumViewportWidth,
+					Math.max(viewportWidth, contentSize.width));
 		}
 
 		LayoutAreas layout = forSettings(settings.withDividerScale(dividerScale));
+
 		return new DividerAdjustment(layout, viewportWidth);
 	}
 
-	private double manualPitchHeightLimit(int layoutHeight, double guiScale) {
-		double scoreHeight = score.height * guiScale;
-		double minimumTextHeight = Math.max(log.height, chat.height) * guiScale * MIN_LOG_HEIGHT_SCALE;
+	private double manualPitchHeightLimit(double height, double guiScale) {
+		double scoreHeight = referenceSize(SCORE).height * guiScale;
 
-		return layoutHeight - scoreHeight - minimumTextHeight - 2 * PANEL_BORDER;
+		double minimumTextHeight = Math.max(
+				referenceSize(LOG).height,
+				referenceSize(CHAT).height)
+				* guiScale * MIN_LOG_HEIGHT_SCALE;
+
+		return height - scoreHeight - minimumTextHeight - 2 * PANEL_BORDER;
 	}
 
-	private double manualReferenceRails() {
-		double width = 2.0 * sidebar.width;
+	private double railWidth() {
+		return referenceSize(HOME_SIDEBAR).width
+				+ referenceSize(AWAY_SIDEBAR).width;
+	}
 
+	private double referenceGuiScale() {
 		if (settings.isPreservePitchSize()) {
-			width *= settings.getGuiScale();
+			return settings.getGuiScale();
 		}
 
-		return width;
+		return 1;
+	}
+
+	private double referenceRailWidth() {
+		return railWidth() * referenceGuiScale();
 	}
 }
