@@ -186,6 +186,9 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 				case PASS_RESULT:
 					passResult = (PassResult) parameter.getValue();
 					return true;
+				case USING_BULLSEYE:
+					usingBullseye = (Boolean) parameter.getValue();
+					return true;
 				case USING_SWOOP:
 					usingSwoop = parameter.getValue() != null && (Boolean) parameter.getValue();
 					return true;

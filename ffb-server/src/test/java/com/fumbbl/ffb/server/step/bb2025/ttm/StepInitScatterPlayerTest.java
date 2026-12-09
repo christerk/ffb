@@ -210,6 +210,22 @@ class StepInitScatterPlayerTest {
 	}
 
 	@Test
+	void reducedScatterIsNotOfferedIfAlreadyDecidedWithSwoop() {
+		givenThrowerSkills(bullseye);
+		givenThrow(PassResult.ACCURATE);
+		step.setParameter(new StepParameter(StepParameterKey.USING_BULLSEYE, true));
+		givenRolls(NORTH, EAST);
+
+		step.start();
+		assertEquals(SkillUse.RE_ROLL_DIRECTION, ((DialogSkillUseParameter) dialog).getSkillUse());
+		step.handleCommand(decline());
+		step.handleCommand(decline());
+
+		verify(diceRoller, times(2)).rollScatterDirection();
+		assertLandsAt(new FieldCoordinate(11, 6));
+	}
+
+	@Test
 	void reducedScatterDecisionSurvivesSerialization() {
 		givenThrowerSkills(bullseye);
 		givenThrow(PassResult.ACCURATE);
