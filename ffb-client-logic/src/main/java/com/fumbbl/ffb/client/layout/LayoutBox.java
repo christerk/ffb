@@ -160,7 +160,6 @@ public final class LayoutBox {
 	}
 
 	private void fit(double width, double height) {
-
 		if (proportional) {
 			double scale = Math.max(0, Math.min(
 					width / referenceSize.width,
@@ -171,16 +170,15 @@ public final class LayoutBox {
 					referenceSize.height * scale);
 
 		} else if (fittedChild != null) {
-			double reservedWidth = 0;
-			double reservedHeight = 0;
-
 			if (horizontal) {
-				reservedWidth = requiredSize.width - fittedChild.requiredSize.width;
+				fittedChild.fit(
+						width - (requiredSize.width - fittedChild.requiredSize.width),
+						height);
 			} else {
-				reservedHeight = requiredSize.height - fittedChild.requiredSize.height;
+				fittedChild.fit(
+						width,
+						height - (requiredSize.height - fittedChild.requiredSize.height));
 			}
-
-			fittedChild.fit(width - reservedWidth, height - reservedHeight);
 
 			requiredSize = combinedSize(child -> child.requiredSize);
 		}
