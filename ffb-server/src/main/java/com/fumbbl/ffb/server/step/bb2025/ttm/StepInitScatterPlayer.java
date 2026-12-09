@@ -104,7 +104,7 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 	private int scatterCount;
 	// squares of the current throw scatter, the end coordinate is only set while the roll is not final yet
 	private FieldCoordinate scatterStartCoordinate, scatterEndCoordinate;
-	private boolean reRollingScatter, scatterReRollDeclined;
+	private boolean reRollingScatter;
 	// tells if the scatters of a superb throw are reduced, null as long as the coach has not decided
 	private Boolean usingBullseye;
 
@@ -254,8 +254,6 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		reRollingScatter = command.isSkillUsed();
 		if (reRollingScatter) {
 			actingPlayer.markSkillUsed(skill);
-		} else if (command.isNeverUse()) {
-			scatterReRollDeclined = true;
 		}
 		getResult().addReport(new ReportSkillUse(actingPlayer.getPlayerId(), skill, reRollingScatter,
 			SkillUse.RE_ROLL_DIRECTION));
@@ -418,7 +416,7 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 	}
 
 	private boolean isScatterReRollAvailable() {
-		return !scatterReRollDeclined && UtilCards.hasUnusedSkillWithProperty(getGameState().getGame().getActingPlayer(),
+		return UtilCards.hasUnusedSkillWithProperty(getGameState().getGame().getActingPlayer(),
 			NamedProperties.canReRollTtmScatter);
 	}
 
@@ -433,7 +431,7 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 			messages.add("The player would land out of bounds!");
 		}
 		UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(thrower.getId(),
-			thrower.getSkillWithProperty(NamedProperties.canReRollTtmScatter), 0, null, null, null, true,
+			thrower.getSkillWithProperty(NamedProperties.canReRollTtmScatter), 0, null, null, null, false,
 			SkillUse.RE_ROLL_DIRECTION, messages, scatterStartCoordinate), false);
 	}
 
@@ -559,7 +557,6 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		IServerJsonOption.COORDINATE_FROM.addTo(jsonObject, scatterStartCoordinate);
 		IServerJsonOption.COORDINATE_TO.addTo(jsonObject, scatterEndCoordinate);
 		IServerJsonOption.RE_ROLLING.addTo(jsonObject, reRollingScatter);
-		IServerJsonOption.SCATTER_RE_ROLL_DECLINED.addTo(jsonObject, scatterReRollDeclined);
 		IServerJsonOption.USING_SWOOP.addTo(jsonObject, usingSwoop);
 		IServerJsonOption.OLD_DEFENDER_STATE.addTo(jsonObject, oldPlayerState);
 		if (scatterResult != null) {
@@ -586,7 +583,6 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		scatterStartCoordinate = IServerJsonOption.COORDINATE_FROM.getFrom(source, jsonObject);
 		scatterEndCoordinate = IServerJsonOption.COORDINATE_TO.getFrom(source, jsonObject);
 		reRollingScatter = toPrimitive(IServerJsonOption.RE_ROLLING.getFrom(source, jsonObject));
-		scatterReRollDeclined = toPrimitive(IServerJsonOption.SCATTER_RE_ROLL_DECLINED.getFrom(source, jsonObject));
 		usingSwoop = IServerJsonOption.USING_SWOOP.getFrom(source, jsonObject);
 		oldPlayerState = IServerJsonOption.OLD_DEFENDER_STATE.getFrom(source, jsonObject);
 		if (IServerJsonOption.SCATTER_RESULT.isDefinedIn(jsonObject)) {

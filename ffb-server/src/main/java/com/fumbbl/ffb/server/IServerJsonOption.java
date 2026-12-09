@@ -198,7 +198,6 @@ public interface IServerJsonOption extends IJsonOption {
     JsonObjectOption SCATTER_BOUNDS = new JsonObjectOption("scatterBounds");
     JsonIntOption SCATTER_COUNT = new JsonIntOption("scatterCount");
     JsonIntOption SCATTER_DISTANCE = new JsonIntOption("scatterDistance");
-    JsonBooleanOption SCATTER_RE_ROLL_DECLINED = new JsonBooleanOption("scatterReRollDeclined");
     JsonBooleanOption SECOND_GO_FOR_IT = new JsonBooleanOption("secondGoForIt");
     JsonStringOption SESSION_MODE = new JsonStringOption("sessionMode");
     JsonFieldCoordinateOption SETUP_PLAYER_COORDINATE = new JsonFieldCoordinateOption("setupPlayerCoordinate");

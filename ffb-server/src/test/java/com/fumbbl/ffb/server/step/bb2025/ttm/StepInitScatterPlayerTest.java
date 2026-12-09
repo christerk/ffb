@@ -286,7 +286,7 @@ class StepInitScatterPlayerTest {
 		DialogSkillUseParameter parameter = (DialogSkillUseParameter) dialog;
 		assertEquals("thrower", parameter.getPlayerId());
 		assertEquals(bullseye, parameter.getSkill());
-		assertTrue(parameter.isShowNeverUse());
+		assertFalse(parameter.isShowNeverUse());
 		assertEquals(1, parameter.getMessages().size());
 		verify(fieldModel).add(eq(new MoveSquare(new FieldCoordinate(10, 6), 0, 0)));
 		assertNull(step.getResult().getAnimation());
@@ -341,19 +341,17 @@ class StepInitScatterPlayerTest {
 	}
 
 	@Test
-	void decliningForTheActionRollsRemainingScattersWithoutAsking() {
+	void decliningAScatterReRollStillOffersTheNextOne() {
 		givenThrowerSkills(bullseye);
 		givenThrow(PassResult.INACCURATE);
 		givenRolls(NORTH, EAST, EAST);
 
 		step.start();
-		step.handleCommand(command(false, true));
+		step.handleCommand(decline());
 
-		assertNull(dialog);
-		assertLandsAt(new FieldCoordinate(12, 6));
-		List<ReportScatterPlayer> scatters = reports(ReportScatterPlayer.class);
-		assertArrayEquals(new int[]{EAST, EAST}, scatters.get(1).getRolls());
-		assertEquals(new FieldCoordinate(10, 6), scatters.get(1).getStartCoordinate());
+		verify(diceRoller, times(2)).rollScatterDirection();
+		assertNotNull(dialog);
+		assertEquals(StepAction.CONTINUE, step.getResult().getNextAction());
 	}
 
 	@Test
@@ -466,15 +464,15 @@ class StepInitScatterPlayerTest {
 	}
 
 	private ReceivedCommand use() {
-		return command(true, false);
+		return command(true);
 	}
 
 	private ReceivedCommand decline() {
-		return command(false, false);
+		return command(false);
 	}
 
-	private ReceivedCommand command(boolean used, boolean neverUse) {
-		return new ReceivedCommand(new ClientCommandUseSkill(bullseye, used, "thrower", null, neverUse),
+	private ReceivedCommand command(boolean used) {
+		return new ReceivedCommand(new ClientCommandUseSkill(bullseye, used, "thrower", null, false),
 			mock(Session.class));
 	}
 
