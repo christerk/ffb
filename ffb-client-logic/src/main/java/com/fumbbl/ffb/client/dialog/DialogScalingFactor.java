@@ -41,7 +41,7 @@ public class DialogScalingFactor extends Dialog {
 
 		int initialStep = (int) Math.round(initialGuiScale * SLIDER_FACTOR);
 		JSlider guiSlider = new JSlider((int) (LayoutSettings.MIN_GUI_SCALE * SLIDER_FACTOR),
-			(int) (LayoutSettings.MAX_GUI_SCALE * SLIDER_FACTOR), initialStep);
+				(int) (LayoutSettings.MAX_GUI_SCALE * SLIDER_FACTOR), initialStep);
 		guiLabel = new JLabel(dimensions, "");
 		guiSlider.addChangeListener(event -> {
 			double scale = (double) guiSlider.getValue() / SLIDER_FACTOR;
@@ -135,6 +135,11 @@ public class DialogScalingFactor extends Dialog {
 			preview();
 		}
 		super.hideDialog();
+	}
+
+	@Override
+	public void updateScale() {
+		// Keep the slider steady while the client previews the new scale.
 	}
 
 	public void internalFrameClosing(InternalFrameEvent pE) {
