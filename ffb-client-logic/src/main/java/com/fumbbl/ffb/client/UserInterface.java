@@ -95,7 +95,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		ClientLayout layout = LayoutSettings.parseLayout(fClient.getProperty(CommonProperty.SETTING_UI_LAYOUT));
 		// TODO: Load divider scales and resizing preferences from client settings.
 		EnumMap<ClientLayout, Double> dividerScales = new EnumMap<>(ClientLayout.class);
-		boolean preservePitchSize = false;
+		boolean preservePitchSize = true;
 		boolean flexiblePortraitResize = false;
 		boolean flexibleSquareResize = false;
 
@@ -239,6 +239,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	public void setLayout(ClientLayout layout, double guiScale) {
+		LayoutAreas previousLayout = activeLayout;
 		LayoutSettings settings = activeLayout.getSettings();
 
 		boolean orientationChanged = settings.getLayout() != layout;
@@ -247,6 +248,10 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 		if (orientationChanged) {
 			windowSizing.enforceMinimumSize(this, fDesktop, activeLayout.minimumContentSize());
+		} else {
+			windowSizing.applyContentWidth(this, fDesktop,
+					activeLayout.contentWidthForGuiScaleChange(previousLayout, fDesktop.getSize()),
+					activeLayout.minimumContentSize());
 		}
 
 		applyClientLayout();

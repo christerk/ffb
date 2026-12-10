@@ -60,6 +60,21 @@ final class LandscapeLayout extends LayoutAreas {
 	}
 
 	@Override
+	public int contentWidthForGuiScaleChange(LayoutAreas previous, Dimension viewport) {
+		if (!settings.isPreservePitchSize()) {
+			return viewport.width;
+		}
+
+		double scale = viewportScale(viewport, previous.referenceContentSize());
+
+		if (scale == viewportScale(viewport, reference)) {
+			return viewport.width;
+		}
+
+		return (int) Math.ceil(reference.width * scale);
+	}
+
+	@Override
 	public DividerAdjustment dividerAdjustment(Dimension contentSize,
 			int dividerY, int maximumViewportWidth) {
 

@@ -108,7 +108,7 @@ public abstract class LayoutAreas {
 				width, height, runtimeGuiScale());
 	}
 
-	private double viewportScale(Dimension availableSize,
+	protected double viewportScale(Dimension availableSize,
 			LayoutBox.Size reference) {
 
 		return Math.min(
@@ -174,6 +174,10 @@ public abstract class LayoutAreas {
 
 	public Rectangle2D.Double logDividerBounds() {
 		return new Rectangle2D.Double();
+	}
+
+	public int contentWidthForGuiScaleChange(LayoutAreas previous, Dimension viewport) {
+		return viewport.width;
 	}
 
 	public DividerAdjustment dividerAdjustment(Dimension contentSize,
