@@ -15,13 +15,13 @@ public class LayoutSettings {
 
 	private final ClientLayout layout;
 	private final double guiScale;
-	private final EnumMap<ClientLayout, Double> dividerScales;
+	private final EnumMap<ClientLayout, Double> dividerOffsets;
 	private final boolean preservePitchSize;
 	private final boolean flexiblePortraitResize;
 	private final boolean flexibleSquareResize;
 
 	public LayoutSettings(ClientLayout layout, double guiScale,
-			EnumMap<ClientLayout, Double> dividerScales,
+			EnumMap<ClientLayout, Double> dividerOffsets,
 			boolean preservePitchSize,
 			boolean flexiblePortraitResize,
 			boolean flexibleSquareResize) {
@@ -31,7 +31,7 @@ public class LayoutSettings {
 				? Math.max(MIN_GUI_SCALE, Math.min(guiScale, MAX_GUI_SCALE))
 				: MAX_GUI_SCALE;
 
-		this.dividerScales = new EnumMap<>(dividerScales);
+		this.dividerOffsets = new EnumMap<>(dividerOffsets);
 		this.preservePitchSize = preservePitchSize;
 		this.flexiblePortraitResize = flexiblePortraitResize;
 		this.flexibleSquareResize = flexibleSquareResize;
@@ -45,8 +45,8 @@ public class LayoutSettings {
 		return guiScale;
 	}
 
-	public Double getDividerScale() {
-		return dividerScales.get(layout);
+	public double getDividerOffset() {
+		return dividerOffsets.getOrDefault(layout, 0.0);
 	}
 
 	public boolean isPreservePitchSize() {
@@ -82,21 +82,16 @@ public class LayoutSettings {
 	}
 
 	public LayoutSettings withLayoutAndGuiScale(ClientLayout layout, double guiScale) {
-		return new LayoutSettings(layout, guiScale, dividerScales,
+		return new LayoutSettings(layout, guiScale, dividerOffsets,
 				preservePitchSize, flexiblePortraitResize, flexibleSquareResize);
 	}
 
-	public LayoutSettings withDividerScale(Double dividerScale) {
-		EnumMap<ClientLayout, Double> scales = new EnumMap<>(dividerScales);
+	public LayoutSettings withDividerOffset(double dividerOffset) {
+		EnumMap<ClientLayout, Double> offsets = new EnumMap<>(dividerOffsets);
+		offsets.put(layout, dividerOffset);
 
-		if (dividerScale == null) {
-			scales.remove(layout);
-		} else {
-			scales.put(layout, dividerScale);
-		}
-
-		return new LayoutSettings(layout, guiScale, scales, preservePitchSize, flexiblePortraitResize,
-				flexibleSquareResize);
+		return new LayoutSettings(layout, guiScale, offsets,
+				preservePitchSize, flexiblePortraitResize, flexibleSquareResize);
 	}
 
 	public static ClientLayout parseLayout(String orientation) {

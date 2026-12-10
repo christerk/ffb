@@ -22,35 +22,25 @@ final class LandscapeLayout extends LayoutAreas {
 	LandscapeLayout(LayoutSettings settings) {
 		super(settings);
 
-		LayoutBox log = rectangle(LOG).fillWidth(0).fillHeight();
-		LayoutBox chat = rectangle(CHAT).fillWidth(0).fillHeight();
+		LayoutBox log = rectangle(LOG).fillWidth(0);
+		LayoutBox chat = rectangle(CHAT).fillWidth(0);
 
-		Double dividerScale = settings.getDividerScale();
-
-		if (dividerScale != null) {
-			log.fillHeight(log.referenceSize().height * MIN_LOG_HEIGHT_SCALE);
-			chat.fillHeight(chat.referenceSize().height * MIN_LOG_HEIGHT_SCALE);
-		}
+		log.fillHeight(log.referenceSize().height * MIN_LOG_HEIGHT_SCALE);
+		chat.fillHeight(chat.referenceSize().height * MIN_LOG_HEIGHT_SCALE);
 
 		composition = row(
 				rectangle(HOME_SIDEBAR).fillHeight(0),
 				column(
 						proportional(FIELD),
 						rectangle(SCORE).fillWidth(0),
-						row(log, chat).fillWidth().fillHeight())
-						.fillHeight(),
+						row(log, chat).fillWidth().fillHeight()).fillHeight(),
 				rectangle(AWAY_SIDEBAR).fillHeight(0)).fillHeight();
 
-		LayoutBox.Size nominal = composition.referenceSize();
+		double defaultWidth = composition.sizeAtProportionalScale(1, referenceGuiScale()).width;
 
-		if (dividerScale == null) {
-			reference = nominal;
-		} else {
-			double width = composition.sizeAtProportionalScale(
-					dividerScale, referenceGuiScale()).width;
-
-			reference = new LayoutBox.Size(width, nominal.height);
-		}
+		reference = new LayoutBox.Size(
+				defaultWidth + settings.getDividerOffset(),
+				composition.referenceSize().height);
 	}
 
 	@Override
@@ -93,9 +83,7 @@ final class LandscapeLayout extends LayoutAreas {
 		double maximumPitchHeight = manualPitchHeightLimit(
 				compositionBounds().height, runtimeGuiScale());
 
-		int minimumWidth = (int) Math.ceil(
-				(pitch.width * MINIMUM_DIVIDER_SCALE + referenceRails)
-						* viewportScale);
+		int minimumWidth = (int) Math.ceil((pitch.width * MINIMUM_DIVIDER_SCALE + referenceRails) * viewportScale);
 
 		int maximumWidth = Math.min(maximumViewportWidth,
 				(int) Math.floor(
@@ -118,7 +106,7 @@ final class LandscapeLayout extends LayoutAreas {
 			return null;
 		}
 
-		double dividerScale = (allocatedWidth / viewportScale - referenceRails) / pitch.width;
+		double dividerOffset = settings.getDividerOffset() + allocatedWidth / viewportScale - reference.width;
 
 		int viewportWidth = allocatedWidth;
 		double currentAllocatedWidth = reference.width * viewportScale;
@@ -128,7 +116,7 @@ final class LandscapeLayout extends LayoutAreas {
 					Math.max(viewportWidth, contentSize.width));
 		}
 
-		LayoutAreas layout = forSettings(settings.withDividerScale(dividerScale));
+		LayoutAreas layout = forSettings(settings.withDividerOffset(dividerOffset));
 
 		return new DividerAdjustment(layout, viewportWidth);
 	}
