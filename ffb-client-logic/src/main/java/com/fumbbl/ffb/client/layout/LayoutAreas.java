@@ -105,7 +105,7 @@ public abstract class LayoutAreas {
 
 		composition.arrange(
 				allocatedBounds.x, allocatedBounds.y,
-				width, height, runtimeGuiScale(), true);
+				width, height, runtimeGuiScale());
 	}
 
 	private double viewportScale(Dimension availableSize,

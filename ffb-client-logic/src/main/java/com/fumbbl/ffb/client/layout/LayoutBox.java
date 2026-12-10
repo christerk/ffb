@@ -206,31 +206,15 @@ public final class LayoutBox {
 		fit(width, height);
 	}
 
-	public void arrange(double x, double y) {
-		arrange(x, y, referenceSize.width, referenceSize.height);
-	}
-
-	public void arrange(double x, double y, double width, double height) {
-		arrange(x, y, width, height, 1);
-	}
-
 	public void arrange(double x, double y, double width, double height,
 			double guiScale) {
-
-		arrange(x, y, width, height, guiScale, false);
-	}
-
-	public void arrange(double x, double y, double width, double height,
-			double guiScale, boolean centerHorizontally) {
 
 		resolveSize(width, height, guiScale);
 
 		double occupiedWidth = fillWidth ? width : requiredSize.width;
 		double occupiedHeight = fillHeight ? height : requiredSize.height;
 
-		if (centerHorizontally) {
-			x += (width - occupiedWidth) / 2;
-		}
+		x += (width - occupiedWidth) / 2;
 
 		place(x, y, occupiedWidth, occupiedHeight);
 	}
