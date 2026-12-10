@@ -133,30 +133,29 @@ public final class LayoutBox {
 	public Size sizeAtProportionalScale(double proportionalScale,
 			double guiScale) {
 
-		prepare(guiScale, proportionalScale);
-
-		return requiredSize;
+		return prepare(guiScale, proportionalScale);
 	}
 
-	private void prepare(double guiScale, double proportionalScale) {
+	private Size prepare(double guiScale, double proportionalScale) {
 
-		if (proportional) {
-			requiredSize = new Size(
-					referenceSize.width * proportionalScale,
-					referenceSize.height * proportionalScale);
-
-		} else if (children.length == 0) {
-			requiredSize = new Size(
-					reservation.width * guiScale,
-					reservation.height * guiScale);
-
+		if (children.length > 0) {
+			requiredSize = combinedSize(
+					child -> child.prepare(guiScale, proportionalScale));
 		} else {
-			for (LayoutBox child : children) {
-				child.prepare(guiScale, proportionalScale);
+			Size size = reservation;
+			double scale = guiScale;
+
+			if (proportional) {
+				size = referenceSize;
+				scale = proportionalScale;
 			}
 
-			requiredSize = combinedSize(child -> child.requiredSize);
+			requiredSize = new Size(
+					size.width * scale,
+					size.height * scale);
 		}
+
+		return requiredSize;
 	}
 
 	private void fit(double width, double height) {
