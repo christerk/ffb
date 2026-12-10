@@ -75,7 +75,7 @@ final class LandscapeLayout extends LayoutAreas {
 				pitchScale, guiScale).width;
 
 		double minimumWidth = composition.sizeAtProportionalScale(
-				MINIMUM_DIVIDER_SCALE, referenceGuiScale()).width * scale;
+				MINIMUM_DIVIDER_SCALE * scale, guiScale).width;
 
 		double maximumWidth = Math.min(maximumViewportWidth,
 				composition.sizeAtHeight(
