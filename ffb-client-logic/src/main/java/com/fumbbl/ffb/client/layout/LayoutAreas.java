@@ -141,10 +141,6 @@ public abstract class LayoutAreas {
 		return boxes.get(area).bounds();
 	}
 
-	public Rectangle2D.Double compositionBounds() {
-		return composition.bounds();
-	}
-
 	public Dimension minimumContentSize() {
 		LayoutBox.Size reference = referenceContentSize();
 

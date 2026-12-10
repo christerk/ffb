@@ -65,76 +65,35 @@ final class LandscapeLayout extends LayoutAreas {
 
 		resize(contentSize);
 
-		Rectangle2D.Double field = bounds(FIELD);
-		LayoutBox.Size pitch = referenceSize(FIELD);
+		double scale = viewportScale();
+		double guiScale = runtimeGuiScale();
 
-		double targetPitchHeight = dividerY - field.y;
-		double currentPitchHeight = field.height;
+		double pitchScale = (dividerY - bounds(FIELD).y)
+				/ referenceSize(FIELD).height;
 
-		if (targetPitchHeight == currentPitchHeight) {
-			return null;
-		}
+		double requestedWidth = composition.sizeAtProportionalScale(
+				pitchScale, guiScale).width;
 
-		double viewportScale = viewportScale();
-		double aspectRatio = pitch.width / pitch.height;
-		double referenceRails = referenceRailWidth();
-		double reservedRails = railWidth() * runtimeGuiScale();
+		double minimumWidth = composition.sizeAtProportionalScale(
+				MINIMUM_DIVIDER_SCALE, referenceGuiScale()).width * scale;
 
-		double maximumPitchHeight = manualPitchHeightLimit(
-				compositionBounds().height, runtimeGuiScale());
-
-		int minimumWidth = (int) Math.ceil((pitch.width * MINIMUM_DIVIDER_SCALE + referenceRails) * viewportScale);
-
-		int maximumWidth = Math.min(maximumViewportWidth,
-				(int) Math.floor(
-						maximumPitchHeight * aspectRatio + reservedRails));
+		double maximumWidth = Math.min(maximumViewportWidth,
+				composition.sizeAtHeight(
+						composition.bounds().height, guiScale).width);
 
 		if (minimumWidth > maximumWidth) {
 			return null;
 		}
 
-		int requestedWidth = (int) Math.ceil(
-				targetPitchHeight * aspectRatio + reservedRails);
-
-		int allocatedWidth = Math.max(minimumWidth,
+		double width = Math.max(minimumWidth,
 				Math.min(maximumWidth, requestedWidth));
 
-		double currentWidth = field.width + reservedRails;
-
-		if ((targetPitchHeight > currentPitchHeight && allocatedWidth <= currentWidth)
-				|| (targetPitchHeight < currentPitchHeight && allocatedWidth >= currentWidth)) {
-			return null;
-		}
-
-		double dividerOffset = settings.getDividerOffset() + allocatedWidth / viewportScale - reference.width;
-
-		int viewportWidth = allocatedWidth;
-		double currentAllocatedWidth = reference.width * viewportScale;
-
-		if (contentSize.width > currentAllocatedWidth + 1) {
-			viewportWidth = Math.min(maximumViewportWidth,
-					Math.max(viewportWidth, contentSize.width));
-		}
+		double defaultWidth = reference.width - settings.getDividerOffset();
+		double dividerOffset = width / scale - defaultWidth;
 
 		LayoutAreas layout = forSettings(settings.withDividerOffset(dividerOffset));
 
-		return new DividerAdjustment(layout, viewportWidth);
-	}
-
-	private double manualPitchHeightLimit(double height, double guiScale) {
-		double scoreHeight = referenceSize(SCORE).height * guiScale;
-
-		double minimumTextHeight = Math.max(
-				referenceSize(LOG).height,
-				referenceSize(CHAT).height)
-				* guiScale * MIN_LOG_HEIGHT_SCALE;
-
-		return height - scoreHeight - minimumTextHeight;
-	}
-
-	private double railWidth() {
-		return referenceSize(HOME_SIDEBAR).width
-				+ referenceSize(AWAY_SIDEBAR).width;
+		return new DividerAdjustment(layout, (int) Math.ceil(width));
 	}
 
 	private double referenceGuiScale() {
@@ -145,7 +104,4 @@ final class LandscapeLayout extends LayoutAreas {
 		return 1;
 	}
 
-	private double referenceRailWidth() {
-		return railWidth() * referenceGuiScale();
-	}
 }
