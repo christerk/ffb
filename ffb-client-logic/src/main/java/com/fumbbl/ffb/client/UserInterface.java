@@ -18,7 +18,6 @@ import com.fumbbl.ffb.client.sound.SoundEngine;
 import com.fumbbl.ffb.client.ui.ChatComponent;
 import com.fumbbl.ffb.client.ui.menu.GameMenuBar;
 import com.fumbbl.ffb.client.ui.LogComponent;
-import com.fumbbl.ffb.client.ui.LogDividerComponent;
 import com.fumbbl.ffb.client.ui.ScoreBarComponent;
 import com.fumbbl.ffb.client.ui.SideBarComponent;
 import com.fumbbl.ffb.client.util.MarkerService;
@@ -38,7 +37,6 @@ import java.awt.event.ComponentEvent;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.util.EnumMap;
-import java.util.OptionalInt;
 
 /**
  * @author Kalimar
@@ -77,6 +75,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final ReserveBoxViewport reserveBoxViewport;
 	private final SetupDragHitTester setupDragHitTester;
 	private final ClientLayoutPanel layoutPanel;
+	private final LogDividerComponent logDivider;
 	private final Timer resizeRelayoutTimer;
 	private final Timer menuResizeTimer;
 	private final WindowSizing windowSizing = new WindowSizing();
@@ -144,7 +143,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		setResizable(true);
 
 		fScoreBar = new ScoreBarComponent(getClient(), uiDimensionProvider, styleProvider, fontCache);
-		LogDividerComponent logDivider = new LogDividerComponent(this::dragLogDivider);
 		fFieldComponent = new FieldComponent(getClient(), pitchDimensionProvider, pitchViewport,
 				fontCache, sketchManager, styleProvider);
 		fLog = new LogComponent(getClient(), styleProvider, uiDimensionProvider);
@@ -153,10 +151,12 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 				fontCache, markerService);
 		fSideBarAway = new SideBarComponent(getClient(), false, uiDimensionProvider, dugoutDimensionProvider, styleProvider,
 				fontCache, markerService);
+		fDesktop = new JDesktopPane();
+		logDivider = new LogDividerComponent(this, fDesktop, fFieldComponent, windowSizing, () -> activeLayout,
+				this::applyClientLayout);
 		layoutPanel = new ClientLayoutPanel(fFieldComponent, fSideBarHome, fSideBarAway, fScoreBar, fLog, fChat,
 				logDivider);
 
-		fDesktop = new JDesktopPane();
 		getRootPane().addComponentListener(new ComponentAdapter() {
 			@Override
 			public void componentResized(ComponentEvent event) {
@@ -201,7 +201,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			fontCache.clear();
 		}
 
-		layoutPanel.apply(activeLayout);
+		layoutPanel.apply(activeLayout, logDivider.boundsFor(activeLayout));
 		UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
 
 		fSideBarHome.layoutChanged();
@@ -259,24 +259,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	public void previewGuiScale(double guiScale) {
 		setLayout(activeLayout.getSettings().getLayout(), guiScale);
-	}
-
-	private void dragLogDivider(int dividerScreenY) {
-		OptionalInt widthLimit = windowSizing.contentWidthLimit(this, fDesktop);
-		if (!widthLimit.isPresent()) {
-			return;
-		}
-
-		int dividerY = dividerScreenY - layoutPanel.getLocationOnScreen().y;
-		LayoutAreas.DividerAdjustment adjustment = activeLayout.dividerAdjustment(fDesktop.getSize(), dividerY,
-				widthLimit.getAsInt());
-		if (adjustment == null) {
-			return;
-		}
-
-		activeLayout = adjustment.layout();
-		windowSizing.applyContentWidth(this, fDesktop, adjustment.viewportWidth(), activeLayout.minimumContentSize());
-		applyClientLayout();
 	}
 
 	public boolean isGuiScaleDialogOpen() {

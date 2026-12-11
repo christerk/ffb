@@ -36,6 +36,7 @@ public abstract class LayoutAreas {
 
 	private Dimension viewportSize;
 	private double viewportScale;
+	private LayoutBox.Size arrangedReference;
 
 	protected LayoutAreas(LayoutSettings settings) {
 		this.settings = settings;
@@ -77,8 +78,12 @@ public abstract class LayoutAreas {
 		return boxes.get(area).referenceSize();
 	}
 
-	protected LayoutBox.Size referenceContentSize() {
+	protected LayoutBox.Size defaultReferenceContentSize() {
 		return composition.referenceSize();
+	}
+
+	protected LayoutBox.Size referenceContentSize() {
+		return defaultReferenceContentSize();
 	}
 
 	protected boolean isFlexibleResize() {
@@ -86,18 +91,22 @@ public abstract class LayoutAreas {
 	}
 
 	public void resize(Dimension viewportSize) {
-		if (viewportSize.equals(this.viewportSize)) {
-			return;
+		LayoutBox.Size reference = referenceContentSize();
+		if (!viewportSize.equals(this.viewportSize)) {
+			resize(viewportSize, viewportScale(viewportSize, reference), reference);
+		} else if (reference.width != arrangedReference.width || reference.height != arrangedReference.height) {
+			resize(viewportSize, viewportScale, reference);
 		}
-
-		resize(viewportSize, viewportScale(viewportSize, referenceContentSize()));
 	}
 
 	protected void resize(Dimension viewportSize, double scale) {
+		resize(viewportSize, scale, referenceContentSize());
+	}
+
+	private void resize(Dimension viewportSize, double scale, LayoutBox.Size reference) {
 		this.viewportSize = new Dimension(viewportSize);
 		viewportScale = scale;
-
-		LayoutBox.Size reference = referenceContentSize();
+		arrangedReference = reference;
 
 		double width = Math.min(viewportSize.width, reference.width * scale);
 		double height = Math.min(viewportSize.height, reference.height * scale);
@@ -124,8 +133,7 @@ public abstract class LayoutAreas {
 	}
 
 	public double guiScale(Dimension availableSize) {
-		return settings.getGuiScale()
-				* viewportScale(availableSize, referenceContentSize());
+		return settings.getGuiScale() * viewportScale(availableSize, referenceContentSize());
 	}
 
 	public double viewportScale() {
@@ -179,37 +187,27 @@ public abstract class LayoutAreas {
 		return allocatedBounds;
 	}
 
-	public Rectangle2D.Double logDividerBounds() {
-		return new Rectangle2D.Double();
+	public double nominalPitchHeight() {
+		return referenceSize(Area.FIELD).height * viewportScale;
+	}
+
+	public double widthForPitchHeight(double requestedHeight, double minimumHeight, int contentWidthLimit) {
+		if (viewportScale <= 0) {
+			return 0;
+		}
+
+		double referenceHeight = referenceSize(Area.FIELD).height;
+		return composition.fitWidth(contentWidthLimit, allocatedBounds.height, runtimeGuiScale(),
+				requestedHeight / referenceHeight, minimumHeight / referenceHeight);
+	}
+
+	public void rememberContentWidth(double fittedWidth) {
+		double offset = fittedWidth / viewportScale - defaultReferenceContentSize().width;
+		settings.setDividerOffset(offset);
 	}
 
 	public int prepareGuiScaleChange(LayoutAreas previous, Dimension viewport) {
 		return viewport.width;
-	}
-
-	public DividerAdjustment dividerAdjustment(Dimension contentSize,
-			int dividerY, int maximumViewportWidth) {
-
-		return null;
-	}
-
-	public static final class DividerAdjustment {
-
-		private final LayoutAreas layout;
-		private final int viewportWidth;
-
-		DividerAdjustment(LayoutAreas layout, int viewportWidth) {
-			this.layout = layout;
-			this.viewportWidth = viewportWidth;
-		}
-
-		public LayoutAreas layout() {
-			return layout;
-		}
-
-		public int viewportWidth() {
-			return viewportWidth;
-		}
 	}
 
 	public LayoutSettings getSettings() {

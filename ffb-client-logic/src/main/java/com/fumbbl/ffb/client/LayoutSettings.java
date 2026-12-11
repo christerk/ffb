@@ -49,6 +49,10 @@ public class LayoutSettings {
 		return dividerOffsets.getOrDefault(layout, 0.0);
 	}
 
+	public void setDividerOffset(double offset) {
+		dividerOffsets.put(layout, offset);
+	}
+
 	public boolean isPreservePitchSize() {
 		return preservePitchSize;
 	}
@@ -83,14 +87,6 @@ public class LayoutSettings {
 
 	public LayoutSettings withLayoutAndGuiScale(ClientLayout layout, double guiScale) {
 		return new LayoutSettings(layout, guiScale, dividerOffsets,
-				preservePitchSize, flexiblePortraitResize, flexibleSquareResize);
-	}
-
-	public LayoutSettings withDividerOffset(double dividerOffset) {
-		EnumMap<ClientLayout, Double> offsets = new EnumMap<>(dividerOffsets);
-		offsets.put(layout, dividerOffset);
-
-		return new LayoutSettings(layout, guiScale, offsets,
 				preservePitchSize, flexiblePortraitResize, flexibleSquareResize);
 	}
 

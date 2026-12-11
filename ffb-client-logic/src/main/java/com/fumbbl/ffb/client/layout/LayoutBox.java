@@ -132,6 +132,17 @@ public final class LayoutBox {
 		return new Size(requiredSize.width, canExpand(false) ? height : requiredSize.height);
 	}
 
+	double fitWidth(double widthLimit, double heightLimit, double guiScale,
+			double preferredScale, double minimumScale) {
+		prepare(guiScale, minimumScale);
+		if (requiredSize.width > widthLimit || requiredSize.height > heightLimit) {
+			return 0;
+		}
+
+		fit(widthLimit, heightLimit, Math.max(preferredScale, minimumScale));
+		return Math.min(requiredSize.width, widthLimit);
+	}
+
 	private Size combinedSize(Function<LayoutBox, Size> dimensions) {
 
 		double width = 0;
@@ -188,19 +199,18 @@ public final class LayoutBox {
 		return requiredSize;
 	}
 
-	private void fit(double width, double height) {
+	private void fit(double width, double height, double maximumScale) {
 		if (proportional) {
-			double scale = Math.max(0, Math.min(
-					width / referenceSize.width,
-					height / referenceSize.height));
+			double fittedScale = Math.min(width / referenceSize.width, height / referenceSize.height);
+			double scale = Math.max(0, Math.min(fittedScale, maximumScale));
 
 			requiredSize = new Size(referenceSize.width * scale, referenceSize.height * scale);
 
 		} else if (fittedChild != null) {
 			if (horizontal) {
-				fittedChild.fit(width - (requiredSize.width - fittedChild.requiredSize.width), height);
+				fittedChild.fit(width - (requiredSize.width - fittedChild.requiredSize.width), height, maximumScale);
 			} else {
-				fittedChild.fit(width, height - (requiredSize.height - fittedChild.requiredSize.height));
+				fittedChild.fit(width, height - (requiredSize.height - fittedChild.requiredSize.height), maximumScale);
 			}
 
 			requiredSize = combinedSize(child -> child.requiredSize);
@@ -225,7 +235,7 @@ public final class LayoutBox {
 			prepare(guiScale * compression, 0);
 		}
 
-		fit(width, height);
+		fit(width, height, Double.POSITIVE_INFINITY);
 	}
 
 	public void arrange(double x, double y, double width, double height, double guiScale) {

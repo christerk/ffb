@@ -26,7 +26,7 @@ final class PortraitLayout extends LayoutAreas {
 	}
 
 	@Override
-	protected LayoutBox.Size referenceContentSize() {
+	protected LayoutBox.Size defaultReferenceContentSize() {
 		return reference;
 	}
 

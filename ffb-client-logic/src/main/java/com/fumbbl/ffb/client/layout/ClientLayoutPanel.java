@@ -46,7 +46,7 @@ public class ClientLayoutPanel extends JPanel {
 		add(chat);
 	}
 
-	public void apply(LayoutAreas layout) {
+	public void apply(LayoutAreas layout, Rectangle2D dividerBounds) {
 		Dimension contentSize = layout.viewportSize();
 		setPreferredSize(contentSize);
 		setSize(contentSize);
@@ -57,7 +57,7 @@ public class ClientLayoutPanel extends JPanel {
 		applyBounds(scoreBar, layout.bounds(SCORE));
 		applyBounds(log, layout.bounds(LOG));
 		applyBounds(chat, layout.bounds(CHAT));
-		applyBounds(logDivider, layout.logDividerBounds());
+		applyBounds(logDivider, dividerBounds);
 
 		revalidate();
 		repaint();
