@@ -22,25 +22,19 @@ final class LandscapeLayout extends LayoutAreas {
 	LandscapeLayout(LayoutSettings settings) {
 		super(settings);
 
-		LayoutBox log = rectangle(LOG).fillWidth(0);
-		LayoutBox chat = rectangle(CHAT).fillWidth(0);
-
-		log.fillHeight(log.referenceSize().height * MIN_LOG_HEIGHT_SCALE);
-		chat.fillHeight(chat.referenceSize().height * MIN_LOG_HEIGHT_SCALE);
-
 		composition = row(
-				rectangle(HOME_SIDEBAR).fillHeight(0),
+				rectangle(HOME_SIDEBAR).fillHeight().shrinkHeight(),
 				column(
 						proportional(FIELD),
-						rectangle(SCORE).fillWidth(0),
-						row(log, chat).fillWidth().fillHeight()).fillHeight(),
-				rectangle(AWAY_SIDEBAR).fillHeight(0)).fillHeight();
+						rectangle(SCORE).fillWidth().shrinkWidth(),
+						row(
+								rectangle(LOG), rectangle(CHAT)).fillWidth().fillHeight().shrinkWidth()
+								.shrinkHeightTo(MIN_LOG_HEIGHT_SCALE)),
+				rectangle(AWAY_SIDEBAR).fillHeight().shrinkHeight());
 
 		double defaultWidth = composition.sizeAtProportionalScale(1, referenceGuiScale()).width;
 
-		reference = new LayoutBox.Size(
-				defaultWidth + settings.getDividerOffset(),
-				composition.referenceSize().height);
+		reference = new LayoutBox.Size(defaultWidth + settings.getDividerOffset(), composition.referenceSize().height);
 	}
 
 	@Override
@@ -79,33 +73,27 @@ final class LandscapeLayout extends LayoutAreas {
 	}
 
 	@Override
-	public DividerAdjustment dividerAdjustment(Dimension contentSize,
-			int dividerY, int maximumViewportWidth) {
+	public DividerAdjustment dividerAdjustment(Dimension contentSize, int dividerY, int maximumViewportWidth) {
 
 		resize(contentSize);
 
 		double scale = viewportScale();
 		double guiScale = runtimeGuiScale();
 
-		double pitchScale = (dividerY - bounds(FIELD).y)
-				/ referenceSize(FIELD).height;
+		double pitchScale = (dividerY - bounds(FIELD).y) / referenceSize(FIELD).height;
 
-		double requestedWidth = composition.sizeAtProportionalScale(
-				pitchScale, guiScale).width;
+		double requestedWidth = composition.sizeAtProportionalScale(pitchScale, guiScale).width;
 
-		double minimumWidth = composition.sizeAtProportionalScale(
-				MINIMUM_DIVIDER_SCALE * scale, guiScale).width;
+		double minimumWidth = composition.sizeAtProportionalScale(MINIMUM_DIVIDER_SCALE * scale, guiScale).width;
 
 		double maximumWidth = Math.min(maximumViewportWidth,
-				composition.sizeAtHeight(
-						composition.bounds().height, guiScale).width);
+				composition.sizeAtHeight(composition.bounds().height, guiScale).width);
 
 		if (minimumWidth > maximumWidth) {
 			return null;
 		}
 
-		double width = Math.max(minimumWidth,
-				Math.min(maximumWidth, requestedWidth));
+		double width = Math.max(minimumWidth, Math.min(maximumWidth, requestedWidth));
 
 		double defaultWidth = reference.width - settings.getDividerOffset();
 		double dividerOffset = width / scale - defaultWidth;

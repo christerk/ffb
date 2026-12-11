@@ -96,8 +96,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		// TODO: Load divider scales and resizing preferences from client settings.
 		EnumMap<ClientLayout, Double> dividerScales = new EnumMap<>(ClientLayout.class);
 		boolean preservePitchSize = true;
-		boolean flexiblePortraitResize = false;
-		boolean flexibleSquareResize = false;
+		boolean flexiblePortraitResize = true;
+		boolean flexibleSquareResize = true;
 
 		LayoutSettings settings = new LayoutSettings(layout,
 				LayoutSettings.parseGuiScale(pClient.getProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR)),

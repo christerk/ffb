@@ -15,18 +15,14 @@ final class PortraitLayout extends LayoutAreas {
 
 		composition = column(
 				row(
-						rectangle(HOME_SIDEBAR).fillHeight(0),
+						rectangle(HOME_SIDEBAR).fillHeight().shrinkHeight(),
 						proportional(FIELD),
-						rectangle(AWAY_SIDEBAR).fillHeight(0)),
-				rectangle(SCORE).fillWidth(0),
+						rectangle(AWAY_SIDEBAR).fillHeight().shrinkHeight()),
+				rectangle(SCORE).fillWidth().shrinkWidth(),
 				row(
-						rectangle(LOG).fillWidth(0).fillHeight(),
-						rectangle(CHAT).fillWidth(0).fillHeight()).fillWidth().fillHeight())
-				.fillHeight();
+						rectangle(LOG), rectangle(CHAT)).fillWidth().fillHeight().shrinkWidth());
 
-		reference = composition.sizeAtHeight(
-				composition.referenceSize().height,
-				settings.getGuiScale());
+		reference = composition.sizeAtHeight(composition.referenceSize().height, settings.getGuiScale());
 	}
 
 	@Override

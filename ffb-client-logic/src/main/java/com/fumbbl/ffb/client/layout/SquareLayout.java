@@ -12,14 +12,13 @@ final class SquareLayout extends LayoutAreas {
 		super(settings);
 
 		composition = row(
-				rectangle(HOME_SIDEBAR).fillHeight(0),
+				rectangle(HOME_SIDEBAR).fillHeight().shrinkHeight(),
 				proportional(FIELD),
-				rectangle(AWAY_SIDEBAR).fillHeight(0),
+				rectangle(AWAY_SIDEBAR).fillHeight().shrinkHeight(),
 				column(
-						rectangle(LOG).fillWidth().fillHeight(0),
-						rectangle(SCORE).fillWidth(),
-						rectangle(CHAT).fillWidth().fillHeight(0)).fillWidth().fillHeight())
-				.fillWidth();
+						rectangle(LOG).fillHeight().shrinkHeight(),
+						rectangle(SCORE),
+						rectangle(CHAT).fillHeight().shrinkHeight()).fillWidth());
 	}
 
 	@Override

@@ -1,6 +1,7 @@
 package com.fumbbl.ffb.client.layout;
 
 import java.awt.geom.Rectangle2D;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 public final class LayoutBox {
@@ -25,7 +26,7 @@ public final class LayoutBox {
 
 	private final Rectangle2D.Double bounds = new Rectangle2D.Double();
 
-	private Size reservation;
+	private Size minimumSize;
 	private Size requiredSize;
 
 	private boolean fillWidth;
@@ -42,7 +43,7 @@ public final class LayoutBox {
 				? referenceSize
 				: combinedSize(child -> child.referenceSize);
 
-		reservation = proportional
+		minimumSize = proportional
 				? new Size(0, 0)
 				: this.referenceSize;
 
@@ -74,23 +75,47 @@ public final class LayoutBox {
 	}
 
 	public LayoutBox fillWidth() {
-		fillWidth = true;
+		applyToRectangles(box -> box.fillWidth = true);
 		return this;
 	}
 
 	public LayoutBox fillHeight() {
-		fillHeight = true;
+		applyToRectangles(box -> box.fillHeight = true);
 		return this;
 	}
 
-	public LayoutBox fillWidth(double reservedWidth) {
-		reservation = new Size(reservedWidth, reservation.height);
-		return fillWidth();
+	public LayoutBox shrinkWidth() {
+		applyToRectangles(box -> box.minimumSize = new Size(0, box.minimumSize.height));
+		return this;
 	}
 
-	public LayoutBox fillHeight(double reservedHeight) {
-		reservation = new Size(reservation.width, reservedHeight);
-		return fillHeight();
+	public LayoutBox shrinkHeight() {
+		return shrinkHeightTo(0);
+	}
+
+	public LayoutBox shrinkHeightTo(double fraction) {
+		applyToRectangles(box -> box.minimumSize = new Size(
+				box.minimumSize.width,
+				box.referenceSize.height * fraction));
+		return this;
+	}
+
+	private boolean canExpand(boolean width) {
+		if (children.length == 0) {
+			return width ? fillWidth : fillHeight;
+		}
+
+		if (horizontal != width && fittedChild != null) {
+			return fittedChild.canExpand(width);
+		}
+
+		for (LayoutBox child : children) {
+			if (child.canExpand(width)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public Size referenceSize() {
@@ -98,16 +123,13 @@ public final class LayoutBox {
 	}
 
 	public Rectangle2D.Double bounds() {
-		return new Rectangle2D.Double(bounds.x, bounds.y,
-				bounds.width, bounds.height);
+		return new Rectangle2D.Double(bounds.x, bounds.y, bounds.width, bounds.height);
 	}
 
 	public Size sizeAtHeight(double height, double guiScale) {
 		resolveSize(Double.POSITIVE_INFINITY, height, guiScale);
 
-		return new Size(
-				requiredSize.width,
-				fillHeight ? height : requiredSize.height);
+		return new Size(requiredSize.width, canExpand(false) ? height : requiredSize.height);
 	}
 
 	private Size combinedSize(Function<LayoutBox, Size> dimensions) {
@@ -130,19 +152,29 @@ public final class LayoutBox {
 		return new Size(width, height);
 	}
 
-	public Size sizeAtProportionalScale(double proportionalScale,
-			double guiScale) {
+	public Size sizeAtProportionalScale(double proportionalScale, double guiScale) {
 
 		return prepare(guiScale, proportionalScale);
+	}
+
+	private void applyToRectangles(Consumer<LayoutBox> action) {
+		if (children.length == 0) {
+			if (!proportional) {
+				action.accept(this);
+			}
+		} else {
+			for (LayoutBox child : children) {
+				child.applyToRectangles(action);
+			}
+		}
 	}
 
 	private Size prepare(double guiScale, double proportionalScale) {
 
 		if (children.length > 0) {
-			requiredSize = combinedSize(
-					child -> child.prepare(guiScale, proportionalScale));
+			requiredSize = combinedSize(child -> child.prepare(guiScale, proportionalScale));
 		} else {
-			Size size = reservation;
+			Size size = minimumSize;
 			double scale = guiScale;
 
 			if (proportional) {
@@ -150,9 +182,7 @@ public final class LayoutBox {
 				scale = proportionalScale;
 			}
 
-			requiredSize = new Size(
-					size.width * scale,
-					size.height * scale);
+			requiredSize = new Size(size.width * scale, size.height * scale);
 		}
 
 		return requiredSize;
@@ -164,19 +194,13 @@ public final class LayoutBox {
 					width / referenceSize.width,
 					height / referenceSize.height));
 
-			requiredSize = new Size(
-					referenceSize.width * scale,
-					referenceSize.height * scale);
+			requiredSize = new Size(referenceSize.width * scale, referenceSize.height * scale);
 
 		} else if (fittedChild != null) {
 			if (horizontal) {
-				fittedChild.fit(
-						width - (requiredSize.width - fittedChild.requiredSize.width),
-						height);
+				fittedChild.fit(width - (requiredSize.width - fittedChild.requiredSize.width), height);
 			} else {
-				fittedChild.fit(
-						width,
-						height - (requiredSize.height - fittedChild.requiredSize.height));
+				fittedChild.fit(width, height - (requiredSize.height - fittedChild.requiredSize.height));
 			}
 
 			requiredSize = combinedSize(child -> child.requiredSize);
@@ -194,8 +218,7 @@ public final class LayoutBox {
 		}
 
 		if (requiredSize.height > height) {
-			compression = Math.min(compression,
-					height / requiredSize.height);
+			compression = Math.min(compression, height / requiredSize.height);
 		}
 
 		if (compression < 1) {
@@ -205,13 +228,12 @@ public final class LayoutBox {
 		fit(width, height);
 	}
 
-	public void arrange(double x, double y, double width, double height,
-			double guiScale) {
+	public void arrange(double x, double y, double width, double height, double guiScale) {
 
 		resolveSize(width, height, guiScale);
 
-		double occupiedWidth = fillWidth ? width : requiredSize.width;
-		double occupiedHeight = fillHeight ? height : requiredSize.height;
+		double occupiedWidth = canExpand(true) ? width : requiredSize.width;
+		double occupiedHeight = canExpand(false) ? height : requiredSize.height;
 
 		x += (width - occupiedWidth) / 2;
 
@@ -233,7 +255,7 @@ public final class LayoutBox {
 		int flexible = 0;
 
 		for (LayoutBox child : children) {
-			if (horizontal ? child.fillWidth : child.fillHeight) {
+			if (child.canExpand(horizontal)) {
 				flexible++;
 			}
 		}
@@ -243,7 +265,7 @@ public final class LayoutBox {
 			double h = child.requiredSize.height;
 			double share = 0;
 
-			if (horizontal ? child.fillWidth : child.fillHeight) {
+			if (child.canExpand(horizontal)) {
 				share = extra / flexible;
 				extra -= share;
 				flexible--;
@@ -252,13 +274,13 @@ public final class LayoutBox {
 			if (horizontal) {
 				w += share;
 
-				if (child.fillHeight) {
+				if (child.canExpand(false)) {
 					h = height;
 				}
 			} else {
 				h += share;
 
-				if (child.fillWidth) {
+				if (child.canExpand(true)) {
 					w = width;
 				}
 			}
