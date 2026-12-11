@@ -86,14 +86,21 @@ public abstract class LayoutAreas {
 	}
 
 	public void resize(Dimension viewportSize) {
+		if (viewportSize.equals(this.viewportSize)) {
+			return;
+		}
+
+		resize(viewportSize, viewportScale(viewportSize, referenceContentSize()));
+	}
+
+	protected void resize(Dimension viewportSize, double scale) {
 		this.viewportSize = new Dimension(viewportSize);
+		viewportScale = scale;
 
 		LayoutBox.Size reference = referenceContentSize();
 
-		viewportScale = viewportScale(viewportSize, reference);
-
-		double width = reference.width * viewportScale;
-		double height = reference.height * viewportScale;
+		double width = Math.min(viewportSize.width, reference.width * scale);
+		double height = Math.min(viewportSize.height, reference.height * scale);
 
 		if (isFlexibleResize()) {
 			width = viewportSize.width;

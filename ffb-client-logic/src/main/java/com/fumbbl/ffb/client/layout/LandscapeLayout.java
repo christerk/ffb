@@ -108,6 +108,8 @@ final class LandscapeLayout extends LayoutAreas {
 
 		LayoutAreas layout = forSettings(settings.withDividerOffset(dividerOffset));
 
+		layout.resize(contentSize, scale);
+
 		return new DividerAdjustment(layout, (int) Math.ceil(width));
 	}
 
