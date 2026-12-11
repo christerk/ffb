@@ -42,29 +42,7 @@ class WindowSizing {
 		return size.width + "x" + size.height;
 	}
 
-	Dimension constrain(Dimension requested, Dimension minimum, Dimension screen) {
-		return new Dimension(Math.min(screen.width, Math.max(minimum.width, requested.width)),
-				Math.min(screen.height, Math.max(minimum.height, requested.height)));
-	}
-
-	private Dimension scaled(Dimension current, double factor) {
-		return new Dimension((int) Math.round(current.width * factor), (int) Math.round(current.height * factor));
-	}
-
-	private Rectangle usableScreen(JFrame window) {
-		GraphicsConfiguration screen = window.getGraphicsConfiguration();
-		Rectangle bounds = screen.getBounds();
-		Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(screen);
-
-		return new Rectangle(
-				bounds.x + insets.left,
-				bounds.y + insets.top,
-				bounds.width - insets.left - insets.right,
-				bounds.height - insets.top - insets.bottom);
-	}
-
-	Dimension windowSizeFor(JFrame window, JDesktopPane desktop,
-			Dimension contentSize) {
+	Dimension windowSizeFor(JFrame window, JDesktopPane desktop, Dimension contentSize) {
 
 		return new Dimension(
 				contentSize.width + window.getWidth() - desktop.getWidth(),
@@ -83,6 +61,15 @@ class WindowSizing {
 		}
 	}
 
+	void setWindowSize(JFrame window, JDesktopPane desktop, Dimension desired, Dimension minimumContent) {
+
+		Rectangle screen = usableScreen(window);
+		Dimension minimum = windowSizeFor(window, desktop, minimumContent);
+		Dimension size = constrain(desired, minimum, screen.getSize());
+
+		applyWindowSize(window, desktop, size, screen, minimumContent);
+	}
+
 	void applyContentWidth(JFrame window, JDesktopPane desktop, int contentWidth, Dimension minimumContent) {
 		if (window.getExtendedState() != JFrame.NORMAL) {
 			return;
@@ -95,12 +82,45 @@ class WindowSizing {
 
 		Dimension contentSize = new Dimension(contentWidth, desktop.getHeight());
 		Dimension size = windowSizeFor(window, desktop, contentSize);
-		
+
 		Rectangle screen = usableScreen(window);
 
 		if (size.width <= screen.width) {
 			applyWindowSize(window, desktop, size, screen, minimumContent);
 		}
+	}
+
+	void enforceMinimumSize(JFrame window, JDesktopPane desktop, Dimension minimumContent) {
+
+		Dimension minimum = windowSizeFor(window, desktop, minimumContent);
+
+		if ((window.getWidth() < minimum.width || window.getHeight() < minimum.height)
+				&& window.getExtendedState() == JFrame.NORMAL) {
+			setWindowSize(window, desktop, window.getSize(), minimumContent);
+		} else {
+			updateMinimumSize(window, desktop, minimumContent);
+		}
+	}
+
+	private Dimension scaled(Dimension current, double factor) {
+		return new Dimension((int) Math.round(current.width * factor), (int) Math.round(current.height * factor));
+	}
+
+	Dimension constrain(Dimension requested, Dimension minimum, Dimension screen) {
+		return new Dimension(Math.min(screen.width, Math.max(minimum.width, requested.width)),
+				Math.min(screen.height, Math.max(minimum.height, requested.height)));
+	}
+
+	private Rectangle usableScreen(JFrame window) {
+		GraphicsConfiguration screen = window.getGraphicsConfiguration();
+		Rectangle bounds = screen.getBounds();
+		Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(screen);
+
+		return new Rectangle(
+				bounds.x + insets.left,
+				bounds.y + insets.top,
+				bounds.width - insets.left - insets.right,
+				bounds.height - insets.top - insets.bottom);
 	}
 
 	private void updateMinimumSize(JFrame window, JDesktopPane desktop, Dimension minimumContent) {
@@ -111,15 +131,6 @@ class WindowSizing {
 		window.setMinimumSize(new Dimension(
 				Math.min(window.getWidth(), Math.min(minimum.width, screen.width)),
 				Math.min(window.getHeight(), Math.min(minimum.height, screen.height))));
-	}
-
-	void setWindowSize(JFrame window, JDesktopPane desktop, Dimension desired, Dimension minimumContent) {
-
-		Rectangle screen = usableScreen(window);
-		Dimension minimum = windowSizeFor(window, desktop, minimumContent);
-		Dimension size = constrain(desired, minimum, screen.getSize());
-
-		applyWindowSize(window, desktop, size, screen, minimumContent);
 	}
 
 	private void applyWindowSize(JFrame window, JDesktopPane desktop, Dimension size, Rectangle screen,
@@ -136,15 +147,4 @@ class WindowSizing {
 		updateMinimumSize(window, desktop, minimumContent);
 	}
 
-	void enforceMinimumSize(JFrame window, JDesktopPane desktop, Dimension minimumContent) {
-
-		Dimension minimum = windowSizeFor(window, desktop, minimumContent);
-
-		if ((window.getWidth() < minimum.width || window.getHeight() < minimum.height)
-				&& window.getExtendedState() == JFrame.NORMAL) {
-			setWindowSize(window, desktop, window.getSize(), minimumContent);
-		} else {
-			updateMinimumSize(window, desktop, minimumContent);
-		}
-	}
 }
