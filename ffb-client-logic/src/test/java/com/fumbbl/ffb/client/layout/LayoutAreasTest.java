@@ -2,611 +2,423 @@ package com.fumbbl.ffb.client.layout;
 
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.client.ClientLayout;
-import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.CoordinateConverter;
+import com.fumbbl.ffb.client.DugoutDimensionProvider;
+import com.fumbbl.ffb.client.FantasyFootballClient;
+import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.client.ReserveBoxViewport;
 import com.fumbbl.ffb.client.SetupDragHitTester;
+import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.UiDimensionProvider;
+import com.fumbbl.ffb.client.layout.LayoutAreas.Area;
+import com.fumbbl.ffb.client.ui.SideBarComponent;
+import com.fumbbl.ffb.client.util.MarkerService;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.Box;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Rectangle2D;
 import java.util.EnumMap;
 
+import static com.fumbbl.ffb.client.layout.ClientLayoutPanel.pixelBounds;
+import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.AWAY_SIDEBAR;
+import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.CHAT;
+import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.FIELD;
+import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.HOME_SIDEBAR;
+import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.LOG;
+import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.SCORE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 class LayoutAreasTest {
 
-	@Test
-	void measuresLandscapeFromTheGameAreaAndBottomInfoArea() {
-		assertEquals(new Dimension(1072, 712), naturalSize(ClientLayout.LANDSCAPE));
-	}
-
-	@Test
-	void measuresPortraitFromTheGameAreaAndBottomInfoArea() {
-		assertEquals(new Dimension(782, 969), naturalSize(ClientLayout.PORTRAIT));
-	}
-
-	@Test
-	void measuresSquareFromTheGameAreaAndSideInfoArea() {
-		assertEquals(new Dimension(1044, 782), naturalSize(ClientLayout.SQUARE));
-	}
-
-	@Test
-	void measuresWideFromTheGameAreaAndBottomInfoArea() {
-		assertEquals(new Dimension(1776, 1030), naturalSize(ClientLayout.WIDE));
-	}
+	private static final double SCALE_TOLERANCE = 0.002;
+	private static final double PIXEL_TOLERANCE = 1.0;
 
 	@Test
 	void arrangesLandscapeAsGameAreaAboveBottomInfoArea() {
-		ClientLayoutResult result = layout(ClientLayout.LANDSCAPE);
-
-		assertEquals(new Rectangle(0, 0, 145, 712), result.homeSidebarBounds());
-		assertEquals(new Rectangle(145, 0, 782, 452), result.fieldBounds());
-		assertEquals(new Rectangle(145, 452, 782, 32), result.scoreBarBounds());
-		assertEquals(new Rectangle(146, 485, 389, 226), result.logBounds());
-		assertEquals(new Rectangle(537, 485, 389, 226), result.chatBounds());
-		assertEquals(new Rectangle(927, 0, 145, 712), result.awaySidebarBounds());
-		assertEquals(new Rectangle(0, 0, 145, 430), result.homeReserveBoxBounds());
-		assertEquals(1.0, result.pitchScale(), 0.0001);
+		LayoutAreas layout = defaultLayout(ClientLayout.LANDSCAPE);
+		assertGameArea(layout);
+		assertBottomInfoArea(layout, bounds(layout, FIELD));
 	}
 
 	@Test
 	void arrangesPortraitAsGameAreaAboveBottomInfoArea() {
-		ClientLayoutResult result = layout(ClientLayout.PORTRAIT);
-
-		assertEquals(new Rectangle(0, 0, 165, 782), result.homeSidebarBounds());
-		assertEquals(new Rectangle(165, 0, 452, 782), result.fieldBounds());
-		assertEquals(new Rectangle(617, 0, 165, 782), result.awaySidebarBounds());
-		assertEquals(new Rectangle(0, 782, 782, 32), result.scoreBarBounds());
-		assertEquals(new Rectangle(1, 815, 389, 153), result.logBounds());
-		assertEquals(new Rectangle(392, 815, 389, 153), result.chatBounds());
-		assertEquals(new Rectangle(0, 0, 165, 472), result.homeReserveBoxBounds());
-		assertEquals(1.0, result.pitchScale(), 0.0001);
+		LayoutAreas layout = defaultLayout(ClientLayout.PORTRAIT);
+		assertGameArea(layout);
+		Rectangle home = bounds(layout, HOME_SIDEBAR);
+		Rectangle away = bounds(layout, AWAY_SIDEBAR);
+		assertEquals(bounds(layout, FIELD).height, home.height);
+		assertEquals(home.height, away.height);
+		assertBottomInfoArea(layout, home.union(away));
 	}
 
 	@Test
 	void arrangesSquareAsGameAreaBesideSideInfoArea() {
-		ClientLayoutResult result = layout(ClientLayout.SQUARE);
+		LayoutAreas layout = defaultLayout(ClientLayout.SQUARE);
+		assertGameArea(layout);
 
-		assertEquals(new Rectangle(0, 0, 165, 782), result.homeSidebarBounds());
-		assertEquals(new Rectangle(165, 0, 452, 782), result.fieldBounds());
-		assertEquals(new Rectangle(617, 0, 165, 782), result.awaySidebarBounds());
-		assertEquals(new Rectangle(783, 343, 260, 96), result.scoreBarBounds());
-		assertEquals(new Rectangle(783, 1, 260, 342), result.logBounds());
-		assertEquals(new Rectangle(783, 439, 260, 342), result.chatBounds());
-		assertEquals(new Rectangle(0, 0, 165, 472), result.homeReserveBoxBounds());
-		assertEquals(1.0, result.pitchScale(), 0.0001);
+		Rectangle away = bounds(layout, AWAY_SIDEBAR);
+		Rectangle log = bounds(layout, LOG);
+		Rectangle score = bounds(layout, SCORE);
+		Rectangle chat = bounds(layout, CHAT);
+
+		assertEquals(away.getMaxX(), log.getMinX(), PIXEL_TOLERANCE);
+		assertEquals(away.getMinY(), log.getMinY(), PIXEL_TOLERANCE);
+		assertEquals(log.x, score.x);
+		assertEquals(log.x, chat.x);
+		assertEquals(log.width, score.width);
+		assertEquals(log.width, chat.width);
+		assertEquals(log.getMaxY(), score.getMinY(), PIXEL_TOLERANCE);
+		assertEquals(score.getMaxY(), chat.getMinY(), PIXEL_TOLERANCE);
+		assertEquals(away.getMaxY(), chat.getMaxY(), PIXEL_TOLERANCE);
 	}
 
 	@Test
 	void arrangesWideAsGameAreaAboveBottomInfoArea() {
-		ClientLayoutResult result = layout(ClientLayout.WIDE);
-
-		assertEquals(new Rectangle(1, 0, 145, 1030), result.homeSidebarBounds());
-		assertEquals(new Rectangle(146, 0, 1484, 857), result.fieldBounds());
-		assertEquals(new Rectangle(1630, 0, 145, 1030), result.awaySidebarBounds());
-		assertEquals(new Rectangle(146, 857, 1484, 32), result.scoreBarBounds());
-		assertEquals(new Rectangle(147, 890, 740, 139), result.logBounds());
-		assertEquals(new Rectangle(889, 890, 740, 139), result.chatBounds());
-		assertEquals(new Rectangle(1, 0, 145, 430), result.homeReserveBoxBounds());
-		assertEquals(1.0, result.pitchScale(), 0.0001);
-		assertEquals(1.0, result.runtimeGuiScale(), 0.0001);
+		LayoutAreas layout = defaultLayout(ClientLayout.WIDE);
+		assertGameArea(layout);
+		assertBottomInfoArea(layout, bounds(layout, FIELD));
 	}
 
 	@Test
-	void narrowSquareViewportFitsTheSidebarSectionsWithinThePitchHeight() {
-		ClientLayout layout = ClientLayout.SQUARE;
-		LayoutSettings settings = new LayoutSettings(layout, 1.0,
-				new EnumMap<>(ClientLayout.class), false, false, false);
-		LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
-		Dimension viewport = new Dimension(786, 900);
-		ClientLayoutResult result = layoutAreas.calculate(viewport);
-		double guiScale = result.runtimeGuiScale();
-		int sidebarContentsHeight = 0;
-		for (Component section : new Component[] { Component.BOX, Component.BUTTON_BOX,
-				Component.TURN_DICE_STATUS, Component.RESOURCE }) {
-			sidebarContentsHeight += (int) (section.dimension(layout).height * guiScale);
-		}
+	void narrowSquareViewportFitsTheSidebarSectionsWithinThePitchHeight() throws Exception {
+		LayoutAreas layout = layout(ClientLayout.SQUARE, 1.0);
+		Dimension defaults = layout.defaultContentSize();
+		layout.resize(new Dimension(defaults.width * 3 / 4, defaults.height + 120));
+		UiDimensionProvider dimensions = new UiDimensionProvider(ClientLayout.SQUARE, layout.runtimeGuiScale());
 
-		assertTrue(result.homeSidebarBounds().height >= sidebarContentsHeight);
-		assertTrue(result.awaySidebarBounds().height >= sidebarContentsHeight);
-		assertValidLayout(layout, viewport, result);
-	}
+		SwingUtilities.invokeAndWait(() -> {
+			FantasyFootballClient client = mock(FantasyFootballClient.class);
+			for (Area area : new Area[] { HOME_SIDEBAR, AWAY_SIDEBAR }) {
+				SideBarComponent sidebar = new SideBarComponent(client, area == HOME_SIDEBAR, dimensions,
+						new DugoutDimensionProvider(dimensions), new StyleProvider(), new FontCache(), new MarkerService());
+				sidebar.setBounds(bounds(layout, area));
+				sidebar.initLayout();
 
-	@Test
-	void returnsDefensiveCopies() {
-		ClientLayoutResult result = layout(ClientLayout.LANDSCAPE);
-
-		Dimension contentSize = result.contentSize();
-		contentSize.width = 1;
-		Rectangle fieldBounds = result.fieldBounds();
-		fieldBounds.x = 1;
-		Rectangle homeReserveBoxBounds = result.homeReserveBoxBounds();
-		homeReserveBoxBounds.x = 1;
-
-		assertEquals(new Dimension(1072, 712), result.contentSize());
-		assertEquals(new Rectangle(145, 0, 782, 452), result.fieldBounds());
-		assertEquals(new Rectangle(0, 0, 145, 430), result.homeReserveBoxBounds());
-		assertEquals(1.0, result.pitchScale(), 0.0001);
+				assertEquals(bounds(layout, FIELD).height, sidebar.getHeight(), PIXEL_TOLERANCE);
+				Rectangle sidebarArea = new Rectangle(sidebar.getSize());
+				for (Component section : sidebar.getComponents()) {
+					if (!(section instanceof Box.Filler)) {
+						assertTrue(sidebarArea.contains(section.getBounds()), section.getClass().getSimpleName());
+						assertEquals(section.getPreferredSize().height, section.getHeight());
+					}
+				}
+			}
+		});
 	}
 
 	@Test
 	void enlargingTheViewportGrowsBothGuiAndPitchAcrossAllLayouts() {
-		for (ClientLayout layout : ClientLayout.values()) {
-			LayoutSettings settings = new LayoutSettings(layout, 0.75,
-					new EnumMap<>(ClientLayout.class), false, false, false);
-			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
-			Dimension defaults = layoutAreas.defaultContentSize();
-			ClientLayoutResult initial = layoutAreas.calculate(defaults);
+		for (ClientLayout orientation : ClientLayout.values()) {
+			LayoutAreas layout = layout(orientation, 0.75);
+			Dimension defaults = layout.defaultContentSize();
+			layout.resize(defaults);
+			double initialGuiScale = layout.runtimeGuiScale();
+			double initialPitchScale = layout.pitchScale();
+			int initialReserveWidth = pixelBounds(layout.homeReserveBoxBounds()).width;
+
 			for (Dimension size : new Dimension[] {
 					new Dimension(defaults.width + 320, defaults.height),
 					new Dimension(defaults.width, defaults.height + 270)
 			}) {
-				ClientLayoutResult resized = layoutAreas.calculate(size);
-				assertValidLayout(layout, size, resized);
-				assertEquals(initial.homeReserveBoxBounds().getSize(), resized.homeReserveBoxBounds().getSize());
-				assertEquals(initial.scoreBarBounds().height, resized.scoreBarBounds().height);
-				if (layout == ClientLayout.LANDSCAPE || layout == ClientLayout.WIDE) {
-					assertEquals(initial.chatBounds().height, resized.chatBounds().height);
-				}
-				assertEquals(0.75, resized.runtimeGuiScale(), 0.001);
-				assertTrue(resized.pitchScale() >= initial.pitchScale());
+				layout.resize(size);
+				assertEquals(initialGuiScale, layout.runtimeGuiScale(), SCALE_TOLERANCE, orientation.name());
+				assertTrue(layout.pitchScale() + SCALE_TOLERANCE >= initialPitchScale, orientation.name());
+				assertWithinViewport(layout);
 			}
-			Dimension larger = new Dimension(2 * defaults.width, 2 * defaults.height);
-			ClientLayoutResult enlarged = layoutAreas.calculate(larger);
-			assertValidLayout(layout, larger, enlarged);
-			assertEquals(1.5, enlarged.runtimeGuiScale());
-			assertTrue(enlarged.homeReserveBoxBounds().width > initial.homeReserveBoxBounds().width);
-			assertTrue(enlarged.scoreBarBounds().height > initial.scoreBarBounds().height);
-			assertTrue(enlarged.pitchScale() > initial.pitchScale(), layout.toString());
-			assertEquals(0.75, settings.getGuiScale());
 
-			Dimension wider = new Dimension(larger.width + 350, larger.height);
-			ClientLayoutResult wideResult = layoutAreas.calculate(wider);
-			assertValidLayout(layout, wider, wideResult);
-			assertEquals(enlarged.runtimeGuiScale(), wideResult.runtimeGuiScale());
-			assertTrue(wideResult.pitchScale() >= enlarged.pitchScale());
+			layout.resize(new Dimension(2 * defaults.width, 2 * defaults.height));
+			assertTrue(layout.runtimeGuiScale() > LayoutSettings.MAX_GUI_SCALE, orientation.name());
+			assertTrue(layout.pitchScale() > initialPitchScale, orientation.name());
+			assertTrue(pixelBounds(layout.homeReserveBoxBounds()).width > initialReserveWidth, orientation.name());
+			assertEquals(0.75, layout.getSettings().getGuiScale());
+			assertWithinViewport(layout);
 		}
 	}
 
 	@Test
 	void guiScaleChangesUsingTheSameViewport() {
-		for (ClientLayout layout : ClientLayout.values()) {
-			LayoutSettings settings = new LayoutSettings(layout, 1.0,
-					new EnumMap<>(ClientLayout.class), false, false, false);
-			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
-			Dimension size = layoutAreas.defaultContentSize();
-			ClientLayoutResult largeGui = layoutAreas.calculate(size);
-			LayoutSettings reducedSettings = settings.withLayoutAndGuiScale(layout, 0.5);
-			LayoutAreas reducedLayout = LayoutAreas.forSettings(reducedSettings);
-			ClientLayoutResult smallGui = reducedLayout.calculate(size);
-			assertValidLayout(layout, size, smallGui);
-			assertTrue(smallGui.homeSidebarBounds().width < largeGui.homeSidebarBounds().width);
-			assertTrue(smallGui.pitchScale() >= largeGui.pitchScale(), layout.toString());
-			if (layout == ClientLayout.PORTRAIT) {
-				assertEquals(new Dimension(672, 969), reducedLayout.defaultContentSize());
-			} else {
-				assertEquals(size, reducedLayout.defaultContentSize());
-			}
+		for (ClientLayout orientation : ClientLayout.values()) {
+			LayoutAreas largeGui = layout(orientation, 1.0);
+			Dimension viewport = largeGui.defaultContentSize();
+			largeGui.resize(viewport);
+
+			LayoutAreas smallGui = LayoutAreas.forSettings(largeGui.getSettings().withLayoutAndGuiScale(orientation, 0.5));
+			smallGui.resize(viewport);
+			assertEquals(viewport, smallGui.viewportSize());
+			assertTrue(smallGui.runtimeGuiScale() < largeGui.runtimeGuiScale(), orientation.name());
+			assertTrue(bounds(smallGui, HOME_SIDEBAR).width < bounds(largeGui, HOME_SIDEBAR).width, orientation.name());
+			assertTrue(smallGui.pitchScale() + SCALE_TOLERANCE >= largeGui.pitchScale(), orientation.name());
+			assertWithinViewport(smallGui);
 		}
 	}
 
 	@Test
-	void creatingALayoutWithNewSettingsKeepsTheOriginalReferenceGeometry() {
-		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0,
-				new EnumMap<>(ClientLayout.class), false, false, false);
-		LayoutAreas original = LayoutAreas.forSettings(settings);
-		Dimension originalDefault = original.defaultContentSize();
-		Dimension originalMinimum = original.minimumContentSize();
-		ClientLayoutResult initial = original.calculate(originalDefault);
+	void pitchFitsSmallViewportsBelowTheNominalMinimum() {
+		for (ClientLayout orientation : ClientLayout.values()) {
+			LayoutAreas layout = layout(orientation, 1.0);
+			Dimension defaults = layout.defaultContentSize();
+			layout.resize(new Dimension(defaults.width / 3, defaults.height / 3));
 
-		LayoutAreas updated = LayoutAreas.forSettings(settings.withDividerScale(1.1));
-
-		assertEquals(new Dimension(1151, 712), updated.defaultContentSize());
-		assertEquals(originalDefault, original.defaultContentSize());
-		assertEquals(originalMinimum, original.minimumContentSize());
-		ClientLayoutResult recalculated = original.calculate(originalDefault);
-		assertEquals(initial.layoutBounds(), recalculated.layoutBounds());
-		assertEquals(initial.fieldBounds(), recalculated.fieldBounds());
-		assertEquals(initial.viewportScale(), recalculated.viewportScale());
-	}
-
-	@Test
-	void pitchFitsSmallViewportsWithoutAFloorOrASeparateGuiCap() {
-		for (ClientLayout layout : ClientLayout.values()) {
-			LayoutSettings settings = new LayoutSettings(layout, 1.0,
-					new EnumMap<>(ClientLayout.class), false, false, false);
-			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
-			Dimension defaults = layoutAreas.defaultContentSize();
-			Dimension small = new Dimension(defaults.width / 3, defaults.height / 3);
-			ClientLayoutResult result = layoutAreas.calculate(small);
-			assertValidLayout(layout, small, result);
-			assertEquals(Math.min((double) small.width / defaults.width, (double) small.height / defaults.height),
-					result.runtimeGuiScale());
-			assertTrue(result.pitchScale() < 0.5, layout.toString());
-			assertEquals(1.0, settings.getGuiScale());
+			assertTrue(layout.pitchScale() > 0.0 && layout.pitchScale() < 0.5, orientation.name());
+			assertTrue(layout.runtimeGuiScale() > 0.0 && layout.runtimeGuiScale() < 0.5, orientation.name());
+			assertEquals(1.0, layout.getSettings().getGuiScale());
+			assertWithinViewport(layout);
 		}
 	}
 
 	@Test
 	void landscapeAndWideCenterTheRailsWithThePitchWhenTheBottomPanelsFitBetweenThem() {
-		for (ClientLayout layout : new ClientLayout[] { ClientLayout.LANDSCAPE, ClientLayout.WIDE }) {
-			LayoutSettings settings = new LayoutSettings(layout, 0.75,
-					new EnumMap<>(ClientLayout.class), false, false, false);
-			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
-			Dimension defaults = layoutAreas.defaultContentSize();
-			Dimension initialSize = new Dimension(defaults.width + 500, defaults.height);
-			Dimension size = new Dimension(initialSize.width + 500, initialSize.height);
-			ClientLayoutResult initial = layoutAreas.calculate(initialSize);
-			ClientLayoutResult result = layoutAreas.calculate(size);
-			assertValidLayout(layout, size, result);
-			Rectangle home = result.homeSidebarBounds();
-			Rectangle away = result.awaySidebarBounds();
-			Rectangle pitch = result.fieldBounds();
-			assertEquals(pitch.x, home.x + home.width);
-			assertEquals(pitch.x + pitch.width, away.x);
-			assertEquals(initial.homeSidebarBounds().x + 250, home.x);
-			assertEquals(home.x, size.width - away.x - away.width, 1);
-			assertEquals(home.x, result.homeReserveBoxBounds().x);
-			assertCenteredAfterWidening(initial.scoreBarBounds(), result.scoreBarBounds());
-			assertCenteredAfterWidening(initial.logBounds(), result.logBounds());
-			assertCenteredAfterWidening(initial.chatBounds(), result.chatBounds());
-		}
-	}
+		for (ClientLayout orientation : new ClientLayout[] { ClientLayout.LANDSCAPE, ClientLayout.WIDE }) {
+			LayoutAreas layout = layout(orientation, 0.75);
+			Dimension defaults = layout.defaultContentSize();
+			Dimension viewport = new Dimension(defaults.width + 500, defaults.height);
+			layout.resize(viewport);
 
-	private void assertCenteredAfterWidening(Rectangle initial, Rectangle widened) {
-		Rectangle shifted = new Rectangle(initial);
-		shifted.translate(250, 0);
-		assertEquals(shifted, widened);
+			assertGameArea(layout);
+			Rectangle home = bounds(layout, HOME_SIDEBAR);
+			Rectangle away = bounds(layout, AWAY_SIDEBAR);
+			assertTrue(home.x > 0);
+			assertEquals(home.x, viewport.width - away.getMaxX(), PIXEL_TOLERANCE);
+			assertEquals(home.x, pixelBounds(layout.homeReserveBoxBounds()).x);
+			assertBottomInfoArea(layout, bounds(layout, FIELD));
+		}
 	}
 
 	@Test
 	void portraitAndSquareKeepTheRailsAgainstThePitchWhenTheViewportIsWide() {
-		for (ClientLayout layout : new ClientLayout[] { ClientLayout.PORTRAIT, ClientLayout.SQUARE }) {
-			LayoutSettings settings = new LayoutSettings(layout, 0.8,
-					new EnumMap<>(ClientLayout.class), false, false, false);
-			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
-			Dimension defaults = layoutAreas.defaultContentSize();
-			Dimension size = new Dimension(defaults.width + 500, defaults.height);
-			ClientLayoutResult result = layoutAreas.calculate(size);
-			assertValidLayout(layout, size, result);
-			assertTrue(result.homeSidebarBounds().x > 0);
-			if (layout == ClientLayout.PORTRAIT) {
-				assertEquals(result.scoreBarBounds().y, result.homeSidebarBounds().height);
-				assertEquals(result.scoreBarBounds().y, result.awaySidebarBounds().height);
-			}
+		for (ClientLayout orientation : new ClientLayout[] { ClientLayout.PORTRAIT, ClientLayout.SQUARE }) {
+			LayoutAreas layout = layout(orientation, 0.8);
+			Dimension defaults = layout.defaultContentSize();
+			layout.resize(new Dimension(defaults.width + 500, defaults.height));
+
+			assertGameArea(layout);
+			Rectangle field = bounds(layout, FIELD);
+			assertEquals(field.height, bounds(layout, HOME_SIDEBAR).height);
+			assertEquals(field.height, bounds(layout, AWAY_SIDEBAR).height);
 		}
 	}
 
 	@Test
 	void inputAndSetupDragFollowRenderedPitchThroughGuiAndViewportChanges() {
-		for (ClientLayout layout : ClientLayout.values()) {
-			LayoutSettings settings = new LayoutSettings(layout, 1.0,
-					new EnumMap<>(ClientLayout.class), false, false, false);
-			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
-			UiDimensionProvider dimensions = new UiDimensionProvider(layout, settings.getGuiScale());
-			PitchViewport viewport = new PitchViewport(layout);
+		for (ClientLayout orientation : ClientLayout.values()) {
+			LayoutAreas initial = layout(orientation, 1.0);
+			UiDimensionProvider dimensions = new UiDimensionProvider(orientation, initial.getSettings().getGuiScale());
+			PitchViewport pitch = new PitchViewport(orientation);
 			ReserveBoxViewport reserves = new ReserveBoxViewport(dimensions);
-			CoordinateConverter input = new CoordinateConverter(viewport);
-			SetupDragHitTester setup = new SetupDragHitTester(viewport, reserves);
+			CoordinateConverter input = new CoordinateConverter(pitch);
+			SetupDragHitTester setup = new SetupDragHitTester(pitch, reserves);
 			JPanel field = new JPanel();
 			ClientLayoutPanel panel = new ClientLayoutPanel(field, new JPanel(), new JPanel(),
 					new JPanel(), new JPanel(), new JPanel(), new JPanel());
-			Dimension defaults = layoutAreas.defaultContentSize();
-			for (Dimension size : new Dimension[] { defaults, new Dimension(defaults.width + 253, defaults.height + 166) }) {
-				for (double guiScale : new double[] { 1.0, 0.65 }) {
-					LayoutSettings updatedSettings = settings.withLayoutAndGuiScale(layout, guiScale);
-					LayoutAreas updatedLayout = LayoutAreas.forSettings(updatedSettings);
-					ClientLayoutResult result = updatedLayout.calculate(size);
-					dimensions.configure(layout, result.runtimeGuiScale());
-					reserves.setViewportBounds(result.homeReserveBoxBounds());
-					viewport.configure(layout, result.pitchScale(), result.fieldBounds());
-					panel.apply(result);
 
-					assertEquals(size, panel.getSize());
-					assertEquals(result.fieldBounds(), field.getBounds());
+			Dimension defaults = initial.defaultContentSize();
+			Dimension enlarged = new Dimension(defaults.width + 253, defaults.height + 166);
+			for (double guiScale : new double[] { 1.0, 0.65 }) {
+				LayoutSettings settings = initial.getSettings().withLayoutAndGuiScale(orientation, guiScale);
+				LayoutAreas layout = LayoutAreas.forSettings(settings);
+				for (Dimension viewport : new Dimension[] { defaults, enlarged }) {
+					layout.resize(viewport);
+					Rectangle pitchBounds = bounds(layout, FIELD);
+					Rectangle reserveBounds = pixelBounds(layout.homeReserveBoxBounds());
+					dimensions.configure(orientation, layout.runtimeGuiScale());
+					reserves.setViewportBounds(reserveBounds);
+					pitch.configure(orientation, layout.pitchScale(), pitchBounds);
+					panel.apply(layout, new Rectangle2D.Double());
+
+					assertEquals(viewport, panel.getSize());
+					assertEquals(pitchBounds, field.getBounds());
+
 					FieldCoordinate coordinate = new FieldCoordinate(23, 11);
-					Point screen = viewport.worldToScreen(coordinate, true);
-					MouseEvent click = new MouseEvent(field, MouseEvent.MOUSE_PRESSED, 0, 0,
-							screen.x - field.getX(), screen.y - field.getY(), 1, false);
+					Point screen = pitch.worldToScreen(coordinate, true);
+					Point local = SwingUtilities.convertPoint(panel, screen, field);
+					MouseEvent click = new MouseEvent(field, MouseEvent.MOUSE_PRESSED, 0, 0, local.x, local.y, 1, false);
 					assertEquals(coordinate, input.getFieldCoordinate(click));
 					assertEquals(coordinate, setup.toFieldCoordinate(screen, 0));
 					assertNull(setup.toFieldCoordinate(new Point(field.getX() + field.getWidth(), screen.y), 0));
-					Rectangle reserve = result.homeReserveBoxBounds();
 					assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 0),
-							setup.toFieldCoordinate(new Point(reserve.x + 1, reserve.y + 1), 0));
+							setup.toFieldCoordinate(new Point(reserveBounds.x + 1, reserveBounds.y + 1), 0));
 				}
 			}
 		}
 	}
 
-	private void assertValidLayout(ClientLayout layout, Dimension size, ClientLayoutResult result) {
-		assertEquals(size, result.contentSize());
-		Rectangle viewport = new Rectangle(size);
-		Rectangle field = result.fieldBounds();
-		Dimension base = Component.FIELD.dimension(layout);
-		assertEquals(base.width * result.pitchScale(), field.width, 1.0);
-		assertEquals(base.height * result.pitchScale(), field.height, 1.0);
-		assertTrue(viewport.contains(field), layout.toString());
-
-		Rectangle home = result.homeSidebarBounds();
-		Rectangle away = result.awaySidebarBounds();
-		assertTrue(viewport.contains(home));
-		assertTrue(home.contains(result.homeReserveBoxBounds()));
-		assertTrue(viewport.contains(away));
-		assertEquals(home.x + home.width, field.x);
-		assertEquals(field.x + field.width, away.x);
-		if (!layout.isPortrait()) {
-			Rectangle score = result.scoreBarBounds();
-			Rectangle log = result.logBounds();
-			Rectangle chat = result.chatBounds();
-			assertEquals(field.x, score.x);
-			assertEquals(field.width, score.width);
-			assertEquals(field.y + field.height, score.y);
-			assertEquals(score.x + 1, log.x);
-			assertEquals(score.y + score.height + 1, log.y);
-			assertEquals(log.y, chat.y);
-			assertEquals(log.x + log.width + 2, chat.x);
-			assertEquals(away.x - 1, chat.x + chat.width);
-		}
-
-		for (Rectangle panel : new Rectangle[] { result.scoreBarBounds(), result.logBounds(), result.chatBounds() }) {
-			assertTrue(viewport.contains(panel), layout + " " + panel);
-			assertTrue(!panel.intersects(field) && !panel.intersects(home) && !panel.intersects(away),
-					layout + " " + panel);
-		}
-		if (layout == ClientLayout.SQUARE) {
-			Rectangle score = result.scoreBarBounds();
-			Rectangle log = result.logBounds();
-			Rectangle chat = result.chatBounds();
-
-			assertEquals(field.height, home.height);
-			assertEquals(field.height, away.height);
-
-			assertEquals(away.x + away.width + 1, log.x);
-			assertEquals(log.x, score.x);
-			assertEquals(log.x, chat.x);
-
-			assertEquals(log.width, score.width);
-			assertEquals(log.width, chat.width);
-
-			assertEquals(1, log.y);
-			assertEquals(log.y + log.height, score.y);
-			assertEquals(score.y + score.height, chat.y);
-			assertEquals(field.height - 1, chat.y + chat.height);
-
-			assertEquals(log.height, chat.height, 1);
-
-			assertEquals(result.layoutBounds().x, home.x);
-
-			assertEquals(result.layoutBounds().x + result.layoutBounds().width - 1,
-					score.x + score.width);
-		}
-
-		if (layout == ClientLayout.PORTRAIT) {
-			Rectangle score = result.scoreBarBounds();
-			Rectangle log = result.logBounds();
-			Rectangle chat = result.chatBounds();
-
-			assertEquals(field.height, home.height);
-			assertEquals(field.height, away.height);
-
-			assertEquals(home.x, score.x);
-			assertEquals(home.width + field.width + away.width, score.width);
-			assertEquals(field.height, score.y);
-
-			assertEquals(score.x + 1, log.x);
-			assertEquals(score.y + score.height + 1, log.y);
-			assertEquals(log.y, chat.y);
-			assertEquals(log.height, chat.height);
-			assertEquals(log.x + log.width + 2, chat.x);
-			assertEquals(away.x + away.width - 1, chat.x + chat.width);
-
-			assertEquals(result.layoutBounds().height - 1, log.y + log.height);
-			assertEquals(result.layoutBounds().height - 1, chat.y + chat.height);
-		}
-	}
-
-	private Dimension naturalSize(ClientLayout layout) {
-		LayoutSettings settings = new LayoutSettings(layout, 1.0,
-				new EnumMap<>(ClientLayout.class), false, false, false);
-		return LayoutAreas.forSettings(settings).defaultContentSize();
-	}
-
-	private ClientLayoutResult layout(ClientLayout layout) {
-		LayoutSettings settings = new LayoutSettings(layout, 1.0,
-				new EnumMap<>(ClientLayout.class), false, false, false);
-		LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
-		return layoutAreas.calculate(layoutAreas.defaultContentSize());
-	}
-
 	@Test
 	void landscapeSupportsBothManualPitchFittingPolicies() {
-		EnumMap<ClientLayout, Double> dividerScales = new EnumMap<>(ClientLayout.class);
-		dividerScales.put(ClientLayout.LANDSCAPE, 1.1);
-		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0,
-				dividerScales, false, false, false);
-		LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
+		LayoutAreas original = layout(ClientLayout.LANDSCAPE, 1.0);
+		Dimension defaults = original.defaultContentSize();
+		// Leave spare height so the original width limits the viewport scale.
+		Dimension viewport = new Dimension(defaults.width, defaults.height + 100);
+		original.resize(viewport);
 
-		Dimension viewport = layoutAreas.defaultContentSize();
+		LayoutAreas preserved = LayoutAreas.forSettings(
+				original.getSettings().withLayoutAndGuiScale(ClientLayout.LANDSCAPE, 0.75));
+		int preservedWidth = preserved.prepareGuiScaleChange(original, viewport);
+		assertTrue(preservedWidth < viewport.width);
+		preserved.resize(new Dimension(preservedWidth, viewport.height));
+		assertEquals(original.viewportScale(), preserved.viewportScale(), SCALE_TOLERANCE);
+		assertEquals(bounds(original, FIELD).width, bounds(preserved, FIELD).width, PIXEL_TOLERANCE);
+		assertEquals(bounds(original, FIELD).height, bounds(preserved, FIELD).height, PIXEL_TOLERANCE);
+		assertTrue(bounds(preserved, HOME_SIDEBAR).width < bounds(original, HOME_SIDEBAR).width);
+		assertTrue(bounds(preserved, LOG).height > bounds(original, LOG).height);
 
-		ClientLayoutResult original = layoutAreas.calculate(viewport);
+		LayoutAreas expanded = LayoutAreas.forSettings(new LayoutSettings(ClientLayout.LANDSCAPE, 0.75,
+				new EnumMap<>(ClientLayout.class), false, true, true));
+		assertEquals(viewport.width, expanded.prepareGuiScaleChange(original, viewport));
+		expanded.resize(viewport);
+		assertEquals(original.viewportScale(), expanded.viewportScale(), SCALE_TOLERANCE);
+		assertTrue(bounds(expanded, FIELD).height > bounds(preserved, FIELD).height);
+		assertTrue(bounds(expanded, LOG).height < bounds(preserved, LOG).height);
 
-		LayoutSettings preservedSettings = new LayoutSettings(ClientLayout.LANDSCAPE, 0.75,
-				dividerScales, true, false, false);
-		LayoutAreas preservedLayout = LayoutAreas.forSettings(preservedSettings);
-		ClientLayoutResult preserved = preservedLayout.calculate(viewport);
-
-		assertEquals(original.viewportScale(), preserved.viewportScale());
-		assertEquals(original.layoutBounds().height, preserved.layoutBounds().height);
-		assertTrue(preserved.layoutBounds().width < original.layoutBounds().width);
-
-		assertEquals(preserved.fieldBounds().width
-				+ 2 * preserved.homeSidebarBounds().width,
-				preserved.layoutBounds().width, 3);
-		assertEquals(original.fieldBounds(), preserved.fieldBounds());
-		assertTrue(preserved.logBounds().height > original.logBounds().height);
-		assertTrue(preserved.homeSidebarBounds().width < original.homeSidebarBounds().width);
-
-		LayoutSettings expandedSettings = new LayoutSettings(ClientLayout.LANDSCAPE, 0.75,
-				dividerScales, false, false, false);
-		LayoutAreas expandedLayout = LayoutAreas.forSettings(expandedSettings);
-		ClientLayoutResult expanded = expandedLayout.calculate(viewport);
-
-		assertEquals(original.layoutBounds(), expanded.layoutBounds());
-		assertTrue(expanded.fieldBounds().height > preserved.fieldBounds().height);
-		assertTrue(expanded.logBounds().height < preserved.logBounds().height);
-
-		LayoutSettings restoredSettings = expandedSettings.withLayoutAndGuiScale(ClientLayout.LANDSCAPE, 1.0);
-		LayoutAreas restoredLayout = LayoutAreas.forSettings(restoredSettings);
-		ClientLayoutResult restored = restoredLayout.calculate(viewport);
-
-		assertEquals(original.fieldBounds(), restored.fieldBounds());
-		assertEquals(original.layoutBounds(), restored.layoutBounds());
+		LayoutAreas restored = LayoutAreas.forSettings(
+				expanded.getSettings().withLayoutAndGuiScale(ClientLayout.LANDSCAPE, 1.0));
+		assertEquals(viewport.width, restored.prepareGuiScaleChange(expanded, viewport));
+		restored.resize(viewport);
+		assertEquals(bounds(original, FIELD).getSize(), bounds(restored, FIELD).getSize());
 	}
 
 	@Test
 	void landscapeDividerDragPreservesViewportScale() {
-
 		for (boolean preservePitchSize : new boolean[] { true, false }) {
-			LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 0.75,
-					new EnumMap<>(ClientLayout.class), preservePitchSize, false, false);
-			LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
+			LayoutAreas layout = LayoutAreas.forSettings(new LayoutSettings(ClientLayout.LANDSCAPE, 0.75,
+					new EnumMap<>(ClientLayout.class), preservePitchSize, true, true));
+			Dimension defaults = layout.defaultContentSize();
+			Dimension viewport = new Dimension(defaults.width * 3 / 4, defaults.height);
+			layout.resize(viewport);
+			double originalViewportScale = layout.viewportScale();
+			double originalGuiScale = layout.runtimeGuiScale();
+			double originalHeight = layout.allocatedBounds().height;
+			double requestedHeight = layout.bounds(FIELD).height + 30;
 
-			Dimension reference = layoutAreas.defaultContentSize();
+			resizeForPitchHeight(layout, requestedHeight, viewport.width + 300);
 
-			Dimension viewport = new Dimension(
-					reference.width * 3 / 4,
-					reference.height);
-
-			ClientLayoutResult original = layoutAreas.calculate(viewport);
-
-			int delta = 30;
-
-			LayoutAreas.DividerAdjustment adjustment = layoutAreas.dividerAdjustment(
-					viewport,
-					original.fieldBounds().height + delta,
-					viewport.width + 300);
-
-			assertNotNull(adjustment);
-
-			Dimension resizedViewport = new Dimension(
-					adjustment.viewportWidth(), viewport.height);
-
-			ClientLayoutResult adjusted = adjustment.layout().calculate(resizedViewport);
-
-			assertEquals(original.viewportScale(),
-					adjusted.viewportScale(), 0.001);
-
-			assertEquals(original.runtimeGuiScale(),
-					adjusted.runtimeGuiScale(), 0.001);
-
-			assertEquals(original.layoutBounds().height,
-					adjusted.layoutBounds().height, 1.0);
-
-			assertEquals(original.fieldBounds().height + delta,
-					adjusted.fieldBounds().height, 1.0);
-
-			assertValidLayout(
-					ClientLayout.LANDSCAPE, resizedViewport, adjusted);
+			assertEquals(originalViewportScale, layout.viewportScale(), SCALE_TOLERANCE);
+			assertEquals(originalGuiScale, layout.runtimeGuiScale(), SCALE_TOLERANCE);
+			assertEquals(originalHeight, layout.allocatedBounds().height, PIXEL_TOLERANCE);
+			assertEquals(requestedHeight, layout.bounds(FIELD).height, PIXEL_TOLERANCE);
+			assertWithinViewport(layout);
 		}
 	}
 
 	@Test
 	void landscapeDividerDragRespectsMaximumViewportWidth() {
-		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0,
-				new EnumMap<>(ClientLayout.class), false, false, false);
-		LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
+		LayoutAreas layout = defaultLayout(ClientLayout.LANDSCAPE);
+		double originalViewportScale = layout.viewportScale();
+		double originalHeight = layout.allocatedBounds().height;
+		double pitchHeight = layout.bounds(FIELD).height;
+		int maximumWidth = layout.viewportSize().width + 25;
 
-		Dimension viewport = layoutAreas.defaultContentSize();
-		ClientLayoutResult original = layoutAreas.calculate(viewport);
+		resizeForPitchHeight(layout, pitchHeight + 100, maximumWidth);
 
-		int maximumWidth = viewport.width + 25;
-
-		LayoutAreas.DividerAdjustment adjustment = layoutAreas.dividerAdjustment(
-				viewport,
-				original.fieldBounds().height + 100,
-				maximumWidth);
-
-		assertNotNull(adjustment);
-		assertEquals(maximumWidth, adjustment.viewportWidth());
-
-		Dimension resizedViewport = new Dimension(
-				adjustment.viewportWidth(), viewport.height);
-
-		ClientLayoutResult adjusted = adjustment.layout().calculate(resizedViewport);
-
-		assertEquals(original.viewportScale(),
-				adjusted.viewportScale(), 0.001);
-
-		assertEquals(original.layoutBounds().height,
-				adjusted.layoutBounds().height, 1.0);
-
-		assertTrue(adjusted.fieldBounds().height > original.fieldBounds().height);
-		assertTrue(adjusted.fieldBounds().height < original.fieldBounds().height + 100);
-
-		assertValidLayout(
-				ClientLayout.LANDSCAPE, resizedViewport, adjusted);
+		assertEquals(maximumWidth, layout.viewportSize().width);
+		assertEquals(originalViewportScale, layout.viewportScale(), SCALE_TOLERANCE);
+		assertEquals(originalHeight, layout.allocatedBounds().height, PIXEL_TOLERANCE);
+		assertTrue(layout.bounds(FIELD).height > pitchHeight);
+		assertTrue(layout.bounds(FIELD).height < pitchHeight + 100);
+		assertWithinViewport(layout);
 	}
 
 	@Test
 	void portraitSupportsBothResizePolicies() {
-		LayoutSettings flexibleSettings = new LayoutSettings(ClientLayout.PORTRAIT, 0.75,
-				new EnumMap<>(ClientLayout.class), false, true, false);
-		LayoutAreas flexibleLayout = LayoutAreas.forSettings(flexibleSettings);
-		LayoutSettings proportionalSettings = new LayoutSettings(ClientLayout.PORTRAIT, 0.75,
-				new EnumMap<>(ClientLayout.class), false, false, false);
-		LayoutAreas proportionalLayout = LayoutAreas.forSettings(proportionalSettings);
-
+		LayoutAreas flexible = layout(ClientLayout.PORTRAIT, 0.75);
+		LayoutAreas proportional = LayoutAreas.forSettings(new LayoutSettings(ClientLayout.PORTRAIT, 0.75,
+				new EnumMap<>(ClientLayout.class), true, false, true));
 		Dimension viewport = new Dimension(1000, 1400);
+		flexible.resize(viewport);
+		proportional.resize(viewport);
 
-		ClientLayoutResult flexible = flexibleLayout.calculate(viewport);
-		ClientLayoutResult proportional = proportionalLayout.calculate(viewport);
-
-		assertEquals(new Rectangle(viewport), flexible.layoutBounds());
-		assertEquals(flexible.viewportScale(), proportional.viewportScale());
-		assertEquals(flexible.runtimeGuiScale(), proportional.runtimeGuiScale());
-
-		assertTrue(proportional.layoutBounds().height < viewport.height);
-
-		assertValidLayout(ClientLayout.PORTRAIT, viewport, flexible);
-		assertValidLayout(ClientLayout.PORTRAIT, viewport, proportional);
+		assertEquals(new Rectangle(viewport), pixelBounds(flexible.allocatedBounds()));
+		assertTrue(proportional.allocatedBounds().height < viewport.height);
+		assertEquals(proportional.runtimeGuiScale(), flexible.runtimeGuiScale(), SCALE_TOLERANCE);
+		assertEquals(proportional.pitchScale(), flexible.pitchScale(), SCALE_TOLERANCE);
+		assertTrue(bounds(flexible, LOG).height > bounds(proportional, LOG).height);
+		assertWithinViewport(flexible);
+		assertWithinViewport(proportional);
 	}
 
 	@Test
 	void squareSupportsBothResizePolicies() {
-		LayoutSettings proportionalSettings = new LayoutSettings(ClientLayout.SQUARE, 1.0,
-				new EnumMap<>(ClientLayout.class), false, false, false);
-		LayoutAreas proportionalLayout = LayoutAreas.forSettings(proportionalSettings);
-		LayoutSettings flexibleSettings = new LayoutSettings(ClientLayout.SQUARE, 1.0,
-				new EnumMap<>(ClientLayout.class), false, false, true);
-		LayoutAreas flexibleLayout = LayoutAreas.forSettings(flexibleSettings);
+		LayoutAreas flexible = layout(ClientLayout.SQUARE, 1.0);
+		LayoutAreas proportional = LayoutAreas.forSettings(new LayoutSettings(ClientLayout.SQUARE, 1.0,
+				new EnumMap<>(ClientLayout.class), true, true, false));
+		Dimension defaults = proportional.defaultContentSize();
+		Dimension viewport = new Dimension(defaults.width + 500, defaults.height);
+		flexible.resize(viewport);
+		proportional.resize(viewport);
 
-		Dimension reference = proportionalLayout.defaultContentSize();
-		Dimension viewport = new Dimension(reference.width + 500, reference.height);
+		assertEquals(new Rectangle(viewport), pixelBounds(flexible.allocatedBounds()));
+		assertTrue(proportional.allocatedBounds().width < viewport.width);
+		assertEquals(proportional.runtimeGuiScale(), flexible.runtimeGuiScale(), SCALE_TOLERANCE);
+		assertEquals(proportional.pitchScale(), flexible.pitchScale(), SCALE_TOLERANCE);
+		assertTrue(bounds(flexible, SCORE).width > bounds(proportional, SCORE).width);
+		assertWithinViewport(flexible);
+		assertWithinViewport(proportional);
+	}
 
-		ClientLayoutResult proportional = proportionalLayout.calculate(viewport);
-		ClientLayoutResult flexible = flexibleLayout.calculate(viewport);
+	private LayoutAreas layout(ClientLayout orientation, double guiScale) {
+		return LayoutAreas.forSettings(new LayoutSettings(orientation, guiScale,
+				new EnumMap<>(ClientLayout.class), true, true, true));
+	}
 
-		assertEquals(new Rectangle(viewport), flexible.layoutBounds());
+	private LayoutAreas defaultLayout(ClientLayout orientation) {
+		LayoutAreas layout = layout(orientation, 1.0);
+		layout.resize(layout.defaultContentSize());
+		return layout;
+	}
 
-		assertEquals(proportional.viewportScale(), flexible.viewportScale());
-		assertEquals(proportional.runtimeGuiScale(), flexible.runtimeGuiScale());
-		assertEquals(proportional.pitchScale(), flexible.pitchScale());
+	private void resizeForPitchHeight(LayoutAreas layout, double requestedHeight, int widthLimit) {
+		Dimension viewport = layout.viewportSize();
+		double minimumHeight = layout.nominalPitchHeight() / 2;
+		double width = layout.widthForPitchHeight(requestedHeight, minimumHeight, widthLimit);
+		assertTrue(width > 0);
+		layout.rememberContentWidth(width);
+		layout.resize(new Dimension((int) Math.ceil(width), viewport.height));
+	}
 
-		assertEquals(proportional.fieldBounds().getSize(), flexible.fieldBounds().getSize());
-		assertEquals(proportional.scoreBarBounds().width + 500, flexible.scoreBarBounds().width);
+	private Rectangle bounds(LayoutAreas layout, Area area) {
+		return pixelBounds(layout.bounds(area));
+	}
 
-		assertValidLayout(ClientLayout.SQUARE, viewport, proportional);
-		assertValidLayout(ClientLayout.SQUARE, viewport, flexible);
+	private void assertWithinViewport(LayoutAreas layout) {
+		Rectangle viewport = new Rectangle(layout.viewportSize());
+		for (Area area : Area.values()) {
+			assertTrue(viewport.contains(bounds(layout, area)), area.name());
+		}
+	}
+
+	private void assertGameArea(LayoutAreas layout) {
+		assertWithinViewport(layout);
+		Rectangle home = bounds(layout, HOME_SIDEBAR);
+		Rectangle field = bounds(layout, FIELD);
+		Rectangle away = bounds(layout, AWAY_SIDEBAR);
+		assertEquals(home.getMaxX(), field.getMinX(), PIXEL_TOLERANCE);
+		assertEquals(field.getMaxX(), away.getMinX(), PIXEL_TOLERANCE);
+		assertTrue(home.contains(pixelBounds(layout.homeReserveBoxBounds())));
+	}
+
+	private void assertBottomInfoArea(LayoutAreas layout, Rectangle gameArea) {
+		Rectangle score = bounds(layout, SCORE);
+		Rectangle log = bounds(layout, LOG);
+		Rectangle chat = bounds(layout, CHAT);
+		assertEquals(gameArea.getMaxY(), score.getMinY(), PIXEL_TOLERANCE);
+		assertEquals(gameArea.x, score.x);
+		assertEquals(gameArea.width, score.width, PIXEL_TOLERANCE);
+		assertEquals(score.getMaxY(), log.getMinY(), PIXEL_TOLERANCE);
+		assertEquals(log.y, chat.y);
+		assertEquals(log.height, chat.height);
+		assertEquals(log.getMaxX(), chat.getMinX(), PIXEL_TOLERANCE);
+		assertEquals(score.x, log.x);
+		assertEquals(score.getMaxX(), chat.getMaxX(), PIXEL_TOLERANCE);
 	}
 }

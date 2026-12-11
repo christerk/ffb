@@ -1,129 +1,87 @@
 package com.fumbbl.ffb.client;
 
 import com.fumbbl.ffb.FieldCoordinate;
-import com.fumbbl.ffb.client.layout.ClientLayoutResult;
 import com.fumbbl.ffb.client.layout.LayoutAreas;
-
 import org.junit.jupiter.api.Test;
 
 import java.awt.Dimension;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.util.EnumMap;
 
+import static com.fumbbl.ffb.client.layout.ClientLayoutPanel.pixelBounds;
+import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.FIELD;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class SetupDragHitTesterTest {
 
+	private final PitchViewport pitch;
+	private final ReserveBoxViewport reserves;
+	private final SetupDragHitTester hitTester;
+
+	SetupDragHitTesterTest() {
+		ClientLayout orientation = ClientLayout.LANDSCAPE;
+		LayoutSettings settings = new LayoutSettings(orientation, 1.0,
+				new EnumMap<>(ClientLayout.class), true, false, false);
+		LayoutAreas layout = LayoutAreas.forSettings(settings);
+		layout.resize(layout.defaultContentSize());
+
+		pitch = new PitchViewport(orientation);
+		pitch.configure(orientation, layout.pitchScale(), pixelBounds(layout.bounds(FIELD)));
+		reserves = new ReserveBoxViewport(new UiDimensionProvider(orientation, layout.runtimeGuiScale()));
+		reserves.setViewportBounds(pixelBounds(layout.homeReserveBoxBounds()));
+		hitTester = new SetupDragHitTester(pitch, reserves);
+	}
+
 	@Test
 	void mapsLandscapeReserveHitsFromContentCoordinates() {
-		SetupDragHitTester hitTester = hitTester(ClientLayout.LANDSCAPE);
-
+		Rectangle bounds = reserves.viewportBounds();
+		Dimension slot = reserves.squareSize();
 		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 0),
-				hitTester.toFieldCoordinate(new Point(0, 0), 0));
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 1),
-				hitTester.toFieldCoordinate(new Point(48, 0), 0));
+				hitTester.toFieldCoordinate(bounds.getLocation(), 0));
 		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 2),
-				hitTester.toFieldCoordinate(new Point(96, 0), 0));
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 2),
-				hitTester.toFieldCoordinate(new Point(144, 0), 0));
+				hitTester.toFieldCoordinate(new Point(bounds.x + bounds.width - 1, bounds.y), 0));
 		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 3),
-				hitTester.toFieldCoordinate(new Point(0, 48), 0));
+				hitTester.toFieldCoordinate(new Point(bounds.x, bounds.y + slot.height), 0));
 	}
 
 	@Test
 	void mapsLandscapePitchHitsFromContentCoordinates() {
-		SetupDragHitTester hitTester = hitTester(ClientLayout.LANDSCAPE);
-
-		assertNull(hitTester.toFieldCoordinate(new Point(145, 0), 0));
-		assertEquals(new FieldCoordinate(0, 0),
-				hitTester.toFieldCoordinate(new Point(146, 1), 0));
-		assertEquals(new FieldCoordinate(1, 0),
-				hitTester.toFieldCoordinate(new Point(176, 1), 0));
-		assertEquals(new FieldCoordinate(25, 14),
-				hitTester.toFieldCoordinate(new Point(896, 421), 0));
+		for (FieldCoordinate coordinate : new FieldCoordinate[] {
+				new FieldCoordinate(0, 0), new FieldCoordinate(1, 0), new FieldCoordinate(25, 14)
+		}) {
+			assertEquals(coordinate, hitTester.toFieldCoordinate(pitch.worldToScreen(coordinate, true), 0));
+		}
 	}
 
 	@Test
 	void rejectsPitchBorderInsteadOfReturningOutOfBoundsCoordinates() {
-		SetupDragHitTester hitTester = hitTester(ClientLayout.LANDSCAPE);
-
-		assertNull(hitTester.toFieldCoordinate(new Point(926, 451), 0));
-		assertNull(hitTester.toFieldCoordinate(new Point(927, 1), 0));
-		assertNull(hitTester.toFieldCoordinate(new Point(146, 452), 0));
-	}
-
-	@Test
-	void mapsPortraitReserveHitsFromContentCoordinates() {
-		SetupDragHitTester hitTester = hitTester(ClientLayout.PORTRAIT);
-
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 0),
-				hitTester.toFieldCoordinate(new Point(0, 0), 0));
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 1),
-				hitTester.toFieldCoordinate(new Point(55, 0), 0));
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 2),
-				hitTester.toFieldCoordinate(new Point(110, 0), 0));
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 3),
-				hitTester.toFieldCoordinate(new Point(0, 55), 0));
-	}
-
-	@Test
-	void mapsPortraitPitchHitsUsingTheSameViewportAsNormalInput() {
-		SetupDragHitTester hitTester = hitTester(ClientLayout.PORTRAIT);
-
-		assertEquals(new FieldCoordinate(25, 0), hitTester.toFieldCoordinate(new Point(166, 1), 0));
-		assertEquals(new FieldCoordinate(15, 0), hitTester.toFieldCoordinate(new Point(166, 330), 0));
-		assertEquals(new FieldCoordinate(14, 0),
-				hitTester.toFieldCoordinate(new Point(166, 331), 0));
-		assertEquals(new FieldCoordinate(11, 14),
-				hitTester.toFieldCoordinate(new Point(586, 421), 0));
-		assertNull(hitTester.toFieldCoordinate(new Point(165, 782), 0));
+		Rectangle field = pitch.viewportBounds();
+		int right = field.x + field.width;
+		int bottom = field.y + field.height;
+		assertNull(hitTester.toFieldCoordinate(field.getLocation(), 0));
+		assertNull(hitTester.toFieldCoordinate(new Point(right - 1, bottom - 1), 0));
+		assertNull(hitTester.toFieldCoordinate(new Point(right, field.y + 1), 0));
+		assertNull(hitTester.toFieldCoordinate(new Point(field.x + 1, bottom), 0));
 	}
 
 	@Test
 	void appliesBoxTitleOffsetToReserveHits() {
-		SetupDragHitTester hitTester = hitTester(ClientLayout.LANDSCAPE);
-
-		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 3),
-				hitTester.toFieldCoordinate(new Point(0, 58), 10));
+		Rectangle bounds = reserves.viewportBounds();
+		int titleOffset = 10;
+		Point point = new Point(bounds.x, bounds.y + reserves.squareSize().height + titleOffset - 1);
+		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 3), hitTester.toFieldCoordinate(point, 0));
+		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 0),
+				hitTester.toFieldCoordinate(point, titleOffset));
 	}
 
 	@Test
 	void returnsNullOutsideReserveAndPitchRegions() {
-		SetupDragHitTester hitTester = hitTester(ClientLayout.LANDSCAPE);
-
-		assertNull(hitTester.toFieldCoordinate(new Point(-1, 0), 0));
-		assertNull(hitTester.toFieldCoordinate(new Point(1000, 0), 0));
-		assertNull(hitTester.toFieldCoordinate(new Point(145, 712), 0));
-	}
-
-	private SetupDragHitTester hitTester(ClientLayout layout) {
-		LayoutSettings layoutSettings = new LayoutSettings(layout, 1.0,
-				new EnumMap<>(ClientLayout.class), false, false, false);
-		UiDimensionProvider uiDimensionProvider = new UiDimensionProvider(layout, layoutSettings.getGuiScale());
-		PitchViewport pitchViewport = new PitchViewport(layout);
-
-		ClientLayoutResult layoutResult = LayoutAreas.forSettings(layoutSettings)
-				.calculate(defaultLayoutSize(layout));
-
-		pitchViewport.configure(layout, layoutResult.pitchScale(), layoutResult.fieldBounds());
-
-		ReserveBoxViewport reserveBoxViewport = new ReserveBoxViewport(uiDimensionProvider);
-		reserveBoxViewport.setViewportBounds(layoutResult.homeReserveBoxBounds());
-
-		return new SetupDragHitTester(pitchViewport, reserveBoxViewport);
-	}
-
-	private Dimension defaultLayoutSize(ClientLayout layout) {
-		switch (layout) {
-			case PORTRAIT:
-				return new Dimension(782, 969);
-			case SQUARE:
-				return new Dimension(1044, 784);
-			case WIDE:
-				return new Dimension(1776, 1030);
-			default:
-				return new Dimension(1072, 712);
-		}
+		Rectangle reserve = reserves.viewportBounds();
+		Rectangle field = pitch.viewportBounds();
+		assertNull(hitTester.toFieldCoordinate(new Point(reserve.x - 1, reserve.y), 0));
+		assertNull(hitTester.toFieldCoordinate(new Point(field.x + field.width + 10, field.y + 10), 0));
+		assertNull(hitTester.toFieldCoordinate(new Point(field.x, field.y + field.height + 10), 0));
 	}
 }

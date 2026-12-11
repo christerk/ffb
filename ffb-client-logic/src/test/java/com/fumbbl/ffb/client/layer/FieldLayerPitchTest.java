@@ -5,7 +5,6 @@ import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.client.layout.LayoutAreas;
-import com.fumbbl.ffb.client.layout.ClientLayoutResult;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Color;
@@ -15,6 +14,8 @@ import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.util.EnumMap;
 
+import static com.fumbbl.ffb.client.layout.ClientLayoutPanel.pixelBounds;
+import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.FIELD;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class FieldLayerPitchTest {
@@ -27,9 +28,9 @@ class FieldLayerPitchTest {
 				LayoutAreas layoutAreas = LayoutAreas.forSettings(settings);
 				Dimension defaults = layoutAreas.defaultContentSize();
 				Dimension size = new Dimension((int) (defaults.width * scale), (int) (defaults.height * scale));
-				ClientLayoutResult result = layoutAreas.calculate(size);
+				layoutAreas.resize(size);
 				PitchViewport viewport = new PitchViewport(layout);
-				viewport.configure(layout, result.pitchScale(), result.fieldBounds());
+				viewport.configure(layout, layoutAreas.pitchScale(), pixelBounds(layoutAreas.bounds(FIELD)));
 				for (int resolution : new int[] { 1, 2 }) {
 					BufferedImage artwork = new BufferedImage(782 * resolution, 452 * resolution, BufferedImage.TYPE_INT_ARGB);
 					Graphics2D graphics = artwork.createGraphics();

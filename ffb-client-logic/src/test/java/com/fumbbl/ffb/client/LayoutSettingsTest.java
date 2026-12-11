@@ -5,22 +5,9 @@ import org.junit.jupiter.api.Test;
 import java.util.EnumMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LayoutSettingsTest {
-
-	@Test
-	void guiScaleDoesNotChangeBasePitchAndWideKeepsItsDugoutMultiplier() {
-		LayoutSettings settings = new LayoutSettings(ClientLayout.WIDE, 0.8,
-				new EnumMap<>(ClientLayout.class), false, false, false);
-		double pitch = settings.effectivePitchScale();
-		assertEquals(1.0, settings.effectiveDugoutScale());
-		LayoutSettings updated = settings.withLayoutAndGuiScale(ClientLayout.WIDE, 0.5);
-		assertEquals(0.5, updated.getGuiScale());
-		assertEquals(0.625, updated.effectiveDugoutScale());
-		assertEquals(pitch, updated.effectivePitchScale());
-	}
 
 	@Test
 	void restoresValidGuiPercentageAndHandlesInvalidValues() {
@@ -38,44 +25,39 @@ class LayoutSettingsTest {
 
 	@Test
 	void creatingUpdatedSettingsLeavesTheOriginalSettingsIntact() {
-		EnumMap<ClientLayout, Double> dividerScales = new EnumMap<>(ClientLayout.class);
-		dividerScales.put(ClientLayout.LANDSCAPE, 1.1);
-		LayoutSettings original = new LayoutSettings(ClientLayout.LANDSCAPE, 0.8, dividerScales, true, true, true);
+		EnumMap<ClientLayout, Double> dividerOffsets = new EnumMap<>(ClientLayout.class);
+		dividerOffsets.put(ClientLayout.LANDSCAPE, 20.0);
+		LayoutSettings original = new LayoutSettings(ClientLayout.LANDSCAPE, 0.8, dividerOffsets, true, true, true);
 
-		dividerScales.put(ClientLayout.LANDSCAPE, 1.2);
-		LayoutSettings updatedDivider = original.withDividerScale(1.3);
-		LayoutSettings updatedLayout = updatedDivider.withLayoutAndGuiScale(ClientLayout.PORTRAIT, 0.5);
+		dividerOffsets.put(ClientLayout.LANDSCAPE, 30.0);
+		LayoutSettings updated = original.withLayoutAndGuiScale(ClientLayout.PORTRAIT, 0.5);
 
 		assertEquals(ClientLayout.LANDSCAPE, original.getLayout());
 		assertEquals(0.8, original.getGuiScale());
-		assertEquals(Double.valueOf(1.1), original.getDividerScale());
-		assertEquals(ClientLayout.LANDSCAPE, updatedDivider.getLayout());
-		assertEquals(0.8, updatedDivider.getGuiScale());
-		assertEquals(Double.valueOf(1.3), updatedDivider.getDividerScale());
-		assertEquals(ClientLayout.PORTRAIT, updatedLayout.getLayout());
-		assertEquals(0.5, updatedLayout.getGuiScale());
-		assertTrue(updatedLayout.isPreservePitchSize());
-		assertTrue(updatedLayout.isFlexiblePortraitResize());
-		assertTrue(updatedLayout.isFlexibleSquareResize());
+		assertEquals(20.0, original.getDividerOffset());
+		assertEquals(ClientLayout.PORTRAIT, updated.getLayout());
+		assertEquals(0.5, updated.getGuiScale());
+		assertTrue(updated.isPreservePitchSize());
+		assertTrue(updated.isFlexiblePortraitResize());
+		assertTrue(updated.isFlexibleSquareResize());
 	}
 
 	@Test
 	void dividerPreferencesStayIndependentAcrossLayoutAndGuiScaleChanges() {
 		LayoutSettings landscape = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0,
-				new EnumMap<>(ClientLayout.class), false, false, false).withDividerScale(1.1);
+				new EnumMap<>(ClientLayout.class), false, false, false);
+		landscape.setDividerOffset(20.0);
+
 		LayoutSettings wide = landscape.withLayoutAndGuiScale(ClientLayout.WIDE, 0.75);
-		assertNull(wide.getDividerScale());
+		assertEquals(0.0, wide.getDividerOffset());
+		wide.setDividerOffset(-15.0);
 
-		LayoutSettings wideWithDivider = wide.withDividerScale(0.9);
-		LayoutSettings restoredLandscape = wideWithDivider.withLayoutAndGuiScale(ClientLayout.LANDSCAPE, 0.5);
-		assertEquals(Double.valueOf(1.1), restoredLandscape.getDividerScale());
-		assertEquals(Double.valueOf(0.9), restoredLandscape.withLayoutAndGuiScale(ClientLayout.WIDE, 1.0)
-				.getDividerScale());
+		LayoutSettings restoredLandscape = wide.withLayoutAndGuiScale(ClientLayout.LANDSCAPE, 0.5);
+		assertEquals(20.0, restoredLandscape.getDividerOffset());
+		restoredLandscape.setDividerOffset(0.0);
 
-		LayoutSettings clearedLandscape = restoredLandscape.withDividerScale(null);
-		assertNull(clearedLandscape.getDividerScale());
-		assertEquals(Double.valueOf(1.1), restoredLandscape.getDividerScale());
-		assertEquals(Double.valueOf(0.9), clearedLandscape.withLayoutAndGuiScale(ClientLayout.WIDE, 1.0)
-				.getDividerScale());
+		assertEquals(0.0, restoredLandscape.getDividerOffset());
+		assertEquals(20.0, landscape.getDividerOffset());
+		assertEquals(-15.0, restoredLandscape.withLayoutAndGuiScale(ClientLayout.WIDE, 1.0).getDividerOffset());
 	}
 }

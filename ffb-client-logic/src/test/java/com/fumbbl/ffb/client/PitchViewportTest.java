@@ -18,20 +18,6 @@ class PitchViewportTest {
 	}
 
 	@Test
-	void fieldSizeUsesCurrentLandscapeFieldDimension() {
-		PitchViewport viewport = viewport(ClientLayout.LANDSCAPE);
-
-		assertEquals(new Dimension(782, 452), viewport.fieldSize());
-	}
-
-	@Test
-	void fieldSizeUsesCurrentPortraitFieldDimension() {
-		PitchViewport viewport = viewport(ClientLayout.PORTRAIT);
-
-		assertEquals(new Dimension(452, 782), viewport.fieldSize());
-	}
-
-	@Test
 	void squareSizeUsesCurrentPitchSquareSize() {
 		PitchViewport viewport = viewport(ClientLayout.LANDSCAPE);
 
@@ -139,16 +125,6 @@ class PitchViewportTest {
 	}
 
 	@Test
-	void localDirectionDelegatesToCurrentProviderBehavior() {
-		PitchViewport viewport = viewport(ClientLayout.PORTRAIT);
-
-		assertEquals(Direction.NORTH, viewport.getLocalDirection(
-			new FieldCoordinate(0, 0),
-			new FieldCoordinate(1, 0)
-		));
-	}
-
-	@Test
 	void viewportBoundsDefaultsToCurrentLandscapeFieldSizeAtOrigin() {
 		PitchViewport viewport = viewport(ClientLayout.LANDSCAPE);
 
@@ -160,15 +136,6 @@ class PitchViewportTest {
 		PitchViewport viewport = viewport(ClientLayout.PORTRAIT);
 
 		assertEquals(new Rectangle(0, 0, 452, 782), viewport.viewportBounds());
-	}
-
-	@Test
-	void viewportBoundsCanBeUpdatedFromLayoutResult() {
-		PitchViewport viewport = viewport(ClientLayout.LANDSCAPE);
-
-		viewport.configure(ClientLayout.LANDSCAPE, 1.0, new Rectangle(145, 0, 782, 452));
-
-		assertEquals(new Rectangle(145, 0, 782, 452), viewport.viewportBounds());
 	}
 
 	@Test

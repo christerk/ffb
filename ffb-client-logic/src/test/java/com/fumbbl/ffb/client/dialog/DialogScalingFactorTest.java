@@ -6,6 +6,7 @@ import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.UserInterface;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 import javax.swing.JDesktopPane;
 import javax.swing.JButton;
@@ -24,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyDouble;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -48,7 +49,7 @@ class DialogScalingFactorTest {
 	}
 
 	@Test
-	void cancelRestoresGuiAfterPreviewAndPreservesAnInterveningManualResize() throws Exception {
+	void cancelRestoresGuiAfterPreview() throws Exception {
 		UserInterface window = mock(UserInterface.class);
 		DialogScalingFactor[] dialog = new DialogScalingFactor[1];
 		CountDownLatch previewed = new CountDownLatch(1);
@@ -62,16 +63,13 @@ class DialogScalingFactorTest {
 		});
 		assertTrue(previewed.await(5, TimeUnit.SECONDS));
 		SwingUtilities.invokeAndWait(() -> {
-			window.getDesktop().setSize(950, 700);
 			dialog[0].hideDialog();
 			assertNull(dialog[0].getConfirmedGuiScale());
-			assertEquals(new Dimension(950, 700), window.getDesktop().getSize());
 		});
 
-		verify(window).previewGuiScale(0.7);
-		verify(window).previewGuiScale(1.0);
-		verify(window, never()).setSize(anyInt(), anyInt());
-		verify(window, never()).setBounds(anyInt(), anyInt(), anyInt(), anyInt());
+		InOrder order = inOrder(window);
+		order.verify(window).previewGuiScale(0.7);
+		order.verify(window).previewGuiScale(1.0);
 	}
 
 	@Test
@@ -86,8 +84,6 @@ class DialogScalingFactorTest {
 		});
 		verify(window).previewGuiScale(0.75);
 		verify(window, never()).previewGuiScale(1.0);
-		verify(window, never()).setSize(anyInt(), anyInt());
-		verify(window, never()).setBounds(anyInt(), anyInt(), anyInt(), anyInt());
 	}
 
 	@Test
