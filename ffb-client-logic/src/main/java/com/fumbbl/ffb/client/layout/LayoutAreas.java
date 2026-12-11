@@ -183,7 +183,7 @@ public abstract class LayoutAreas {
 		return new Rectangle2D.Double();
 	}
 
-	public int contentWidthForGuiScaleChange(LayoutAreas previous, Dimension viewport) {
+	public int prepareGuiScaleChange(LayoutAreas previous, Dimension viewport) {
 		return viewport.width;
 	}
 

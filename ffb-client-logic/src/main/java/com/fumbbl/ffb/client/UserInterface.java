@@ -250,8 +250,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			windowSizing.enforceMinimumSize(this, fDesktop, activeLayout.minimumContentSize());
 		} else {
 			windowSizing.applyContentWidth(this, fDesktop,
-					activeLayout.contentWidthForGuiScaleChange(previousLayout, fDesktop.getSize()),
-					activeLayout.minimumContentSize());
+					activeLayout.prepareGuiScaleChange(previousLayout, fDesktop.getSize()), activeLayout.minimumContentSize());
 		}
 
 		applyClientLayout();
