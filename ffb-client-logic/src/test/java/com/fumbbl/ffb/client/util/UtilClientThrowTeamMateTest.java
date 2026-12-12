@@ -12,10 +12,9 @@ import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.FieldComponent;
 import com.fumbbl.ffb.client.FontCache;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
+import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.client.PlayerIconFactory;
-import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.UserInterface;
 import com.fumbbl.ffb.client.layer.FieldLayerOverPlayers;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
@@ -52,6 +51,7 @@ class UtilClientThrowTeamMateTest {
 	private Game game;
 	private FieldModel fieldModel;
 	private Player<?> thrownPlayer;
+	private PitchViewport pitchViewport;
 	private PitchDimensionProvider pitchDimensionProvider;
 	private FieldLayerOverPlayers layer;
 
@@ -70,8 +70,11 @@ class UtilClientThrowTeamMateTest {
 		PlayerIconFactory playerIconFactory = mock(PlayerIconFactory.class);
 		ActingPlayer actingPlayer = mock(ActingPlayer.class);
 		Player<?> thrower = mock(Player.class);
-		LayoutSettings layoutSettings = new LayoutSettings(layout, scale);
-		pitchDimensionProvider = new PitchDimensionProvider(layoutSettings);
+		pitchViewport = new PitchViewport(layout);
+		Dimension fieldSize = pitchViewport.fieldSize();
+		pitchViewport.configure(layout, scale,
+			new Rectangle((int) (fieldSize.width * scale), (int) (fieldSize.height * scale)));
+		pitchDimensionProvider = new PitchDimensionProvider(pitchViewport);
 
 		when(client.getGame()).thenReturn(game);
 		when(client.getMode()).thenReturn(ClientMode.PLAYER);
@@ -89,8 +92,7 @@ class UtilClientThrowTeamMateTest {
 		when(fieldModel.getPlayerCoordinate(eq(thrower))).thenReturn(THROWER);
 		givenState(PlayerState.IN_THE_AIR);
 
-		layer = new FieldLayerOverPlayers(client, new UiDimensionProvider(layoutSettings), pitchDimensionProvider,
-			mock(FontCache.class));
+		layer = new FieldLayerOverPlayers(client, pitchDimensionProvider, pitchViewport, mock(FontCache.class));
 		layer.initLayout();
 		when(fieldComponent.getLayerOverPlayers()).thenReturn(layer);
 	}
@@ -122,7 +124,7 @@ class UtilClientThrowTeamMateTest {
 	}
 
 	private void assertFitsAndIsRemoved(ClientLayout layout) {
-		for (double scale = LayoutSettings.MIN_SCALE_FACTOR; scale < LayoutSettings.MAX_SCALE_FACTOR; scale += 0.25) {
+		for (double scale = 0.5; scale < 3.0; scale += 0.25) {
 			setUp(layout, scale);
 			givenScatterDialog(START);
 
@@ -205,9 +207,7 @@ class UtilClientThrowTeamMateTest {
 	}
 
 	private Rectangle square(FieldCoordinate coordinate) {
-		Dimension position = pitchDimensionProvider.mapToLocal(coordinate);
-		return new Rectangle(position.width, position.height, pitchDimensionProvider.fieldSquareSize(),
-			pitchDimensionProvider.fieldSquareSize());
+		return pitchViewport.localSquare(coordinate).getBounds();
 	}
 
 	private Rectangle paintedArea() {

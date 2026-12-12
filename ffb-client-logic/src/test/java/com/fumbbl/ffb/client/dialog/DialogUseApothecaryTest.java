@@ -4,8 +4,10 @@ import com.fumbbl.ffb.ApothecaryType;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
+import com.fumbbl.ffb.client.PitchViewport;
+import com.fumbbl.ffb.client.UserInterface;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.dialog.DialogUseApothecaryParameter;
 import com.fumbbl.ffb.inducement.InducementType;
 import com.fumbbl.ffb.inducement.bb2025.InducementCollection;
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import javax.swing.AbstractButton;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
@@ -101,10 +104,13 @@ class DialogUseApothecaryTest {
 
 	private DialogUseApothecary dialog(List<ApothecaryType> types, InducementType inducementType) {
 		FantasyFootballClient client = mock(FantasyFootballClient.class, RETURNS_DEEP_STUBS);
-		when(client.getUserInterface().getPitchDimensionProvider()).thenReturn(
-			new PitchDimensionProvider(new LayoutSettings(ClientLayout.LANDSCAPE, 1.0)));
-		when(client.getUserInterface().getIconCache().getIconByProperty(any(), any()))
-			.thenReturn(new BufferedImage(30, 30, BufferedImage.TYPE_INT_ARGB));
+		UserInterface window = client.getUserInterface();
+		PitchViewport viewport = new PitchViewport(ClientLayout.LANDSCAPE);
+		when(window.getPitchViewport()).thenReturn(viewport);
+		when(window.getPitchDimensionProvider()).thenReturn(new PitchDimensionProvider(viewport));
+		when(window.getLayoutBounds()).thenReturn(new Rectangle(0, 0, 800, 600));
+		when(window.getIconCache().getScalableIconByProperty(any(), any()))
+			.thenReturn(new ScalableIcon(() -> new BufferedImage(30, 30, BufferedImage.TYPE_INT_ARGB)));
 		DialogUseApothecaryParameter parameter = new DialogUseApothecaryParameter("player",
 			new PlayerState(PlayerState.KNOCKED_OUT), null, types, inducementType);
 		return spy(DialogUseApothecary.create(client, parameter));
