@@ -9,7 +9,7 @@ import com.fumbbl.ffb.client.ReserveBoxViewport;
 import com.fumbbl.ffb.client.SetupDragHitTester;
 import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.UserInterface;
-import com.fumbbl.ffb.client.layout.LayoutAreas;
+import com.fumbbl.ffb.client.layout.ClientLayoutManager;
 import com.fumbbl.ffb.client.ui.BoxComponent;
 import com.fumbbl.ffb.client.ui.SideBarComponent;
 import org.junit.jupiter.api.Test;
@@ -23,7 +23,7 @@ import java.awt.event.MouseEvent;
 import java.util.EnumMap;
 
 import static com.fumbbl.ffb.client.layout.ClientLayoutPanel.pixelBounds;
-import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.FIELD;
+import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.FIELD;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -41,7 +41,7 @@ class UtilClientPlayerDragTest {
 		ClientLayout orientation = ClientLayout.LANDSCAPE;
 		LayoutSettings settings = new LayoutSettings(orientation, 0.75,
 				new EnumMap<>(ClientLayout.class), true, false, false);
-		LayoutAreas layout = LayoutAreas.forSettings(settings);
+		ClientLayoutManager layout = ClientLayoutManager.forSettings(settings);
 		Dimension defaults = layout.defaultContentSize();
 		layout.resize(new Dimension(defaults.width + 100, defaults.height));
 

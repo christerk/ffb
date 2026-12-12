@@ -1,7 +1,7 @@
 package com.fumbbl.ffb.client;
 
 import com.fumbbl.ffb.FieldCoordinate;
-import com.fumbbl.ffb.client.layout.LayoutAreas;
+import com.fumbbl.ffb.client.layout.ClientLayoutManager;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Dimension;
@@ -10,7 +10,7 @@ import java.awt.Rectangle;
 import java.util.EnumMap;
 
 import static com.fumbbl.ffb.client.layout.ClientLayoutPanel.pixelBounds;
-import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.FIELD;
+import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.FIELD;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -24,7 +24,7 @@ class SetupDragHitTesterTest {
 		ClientLayout orientation = ClientLayout.LANDSCAPE;
 		LayoutSettings settings = new LayoutSettings(orientation, 1.0,
 				new EnumMap<>(ClientLayout.class), true, false, false);
-		LayoutAreas layout = LayoutAreas.forSettings(settings);
+		ClientLayoutManager layout = ClientLayoutManager.forSettings(settings);
 		layout.resize(layout.defaultContentSize());
 
 		pitch = new PitchViewport(orientation);

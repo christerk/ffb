@@ -4,15 +4,15 @@ import com.fumbbl.ffb.client.LayoutSettings;
 
 import java.awt.Dimension;
 
-import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.*;
-import static com.fumbbl.ffb.client.layout.LayoutBox.row;
-import static com.fumbbl.ffb.client.layout.LayoutBox.column;
+import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.*;
+import static com.fumbbl.ffb.client.layout.LayoutCalculator.row;
+import static com.fumbbl.ffb.client.layout.LayoutCalculator.column;
 
-final class LandscapeLayout extends LayoutAreas {
+final class LandscapeLayout extends ClientLayoutManager {
 
 	private static final double MIN_LOG_HEIGHT_SCALE = 0.25;
 
-	private final LayoutBox.Size defaultReference;
+	private final LayoutCalculator.Size defaultReference;
 
 	LandscapeLayout(LayoutSettings settings) {
 		super(settings);
@@ -29,25 +29,25 @@ final class LandscapeLayout extends LayoutAreas {
 
 		double defaultWidth = composition.sizeAtProportionalScale(1, referenceGuiScale()).width;
 
-		defaultReference = new LayoutBox.Size(defaultWidth, composition.referenceSize().height);
+		defaultReference = new LayoutCalculator.Size(defaultWidth, composition.referenceSize().height);
 	}
 
 	@Override
-	protected LayoutBox.Size defaultReferenceContentSize() {
+	protected LayoutCalculator.Size defaultReferenceContentSize() {
 		return defaultReference;
 	}
 
 	@Override
-	protected LayoutBox.Size referenceContentSize() {
+	protected LayoutCalculator.Size referenceContentSize() {
 		double offset = settings.getDividerOffset();
 		if (offset == 0) {
 			return defaultReference;
 		}
-		return new LayoutBox.Size(defaultReference.width + offset, defaultReference.height);
+		return new LayoutCalculator.Size(defaultReference.width + offset, defaultReference.height);
 	}
 
 	@Override
-	public int prepareGuiScaleChange(LayoutAreas previous, Dimension viewport) {
+	public int prepareGuiScaleChange(ClientLayoutManager previous, Dimension viewport) {
 		previous.resize(viewport);
 
 		double scale = previous.viewportScale();
@@ -58,7 +58,7 @@ final class LandscapeLayout extends LayoutAreas {
 			return viewport.width;
 		}
 
-		LayoutBox.Size reference = referenceContentSize();
+		LayoutCalculator.Size reference = referenceContentSize();
 		if (viewportScale(viewport, previous.referenceContentSize()) == viewportScale(viewport, reference)) {
 			return viewport.width;
 		}

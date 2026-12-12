@@ -2,13 +2,13 @@ package com.fumbbl.ffb.client.layout;
 
 import com.fumbbl.ffb.client.LayoutSettings;
 
-import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.*;
-import static com.fumbbl.ffb.client.layout.LayoutBox.row;
-import static com.fumbbl.ffb.client.layout.LayoutBox.column;
+import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.*;
+import static com.fumbbl.ffb.client.layout.LayoutCalculator.row;
+import static com.fumbbl.ffb.client.layout.LayoutCalculator.column;
 
-final class PortraitLayout extends LayoutAreas {
+final class PortraitLayout extends ClientLayoutManager {
 
-	private final LayoutBox.Size reference;
+	private final LayoutCalculator.Size reference;
 
 	PortraitLayout(LayoutSettings settings) {
 		super(settings);
@@ -26,7 +26,7 @@ final class PortraitLayout extends LayoutAreas {
 	}
 
 	@Override
-	protected LayoutBox.Size defaultReferenceContentSize() {
+	protected LayoutCalculator.Size defaultReferenceContentSize() {
 		return reference;
 	}
 

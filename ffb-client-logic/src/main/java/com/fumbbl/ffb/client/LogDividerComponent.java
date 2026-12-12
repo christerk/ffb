@@ -1,6 +1,6 @@
 package com.fumbbl.ffb.client;
 
-import com.fumbbl.ffb.client.layout.LayoutAreas;
+import com.fumbbl.ffb.client.layout.ClientLayoutManager;
 
 import javax.swing.JDesktopPane;
 import javax.swing.JFrame;
@@ -14,7 +14,7 @@ import java.awt.geom.Rectangle2D;
 import java.util.OptionalInt;
 import java.util.function.Supplier;
 
-import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.FIELD;
+import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.FIELD;
 
 final class LogDividerComponent extends JPanel {
 	private static final int HANDLE_WIDTH = 40;
@@ -25,11 +25,11 @@ final class LogDividerComponent extends JPanel {
 	private final JDesktopPane desktop;
 	private final Component pitch;
 	private final WindowSizing windowSizing;
-	private final Supplier<LayoutAreas> currentLayout;
+	private final Supplier<ClientLayoutManager> currentLayout;
 	private final Runnable applyClientLayout;
 
 	LogDividerComponent(JFrame window, JDesktopPane desktop, Component pitch, WindowSizing windowSizing,
-			Supplier<LayoutAreas> currentLayout, Runnable applyClientLayout) {
+			Supplier<ClientLayoutManager> currentLayout, Runnable applyClientLayout) {
 		this.window = window;
 		this.desktop = desktop;
 		this.pitch = pitch;
@@ -60,7 +60,7 @@ final class LogDividerComponent extends JPanel {
 		addMouseMotionListener(drag);
 	}
 
-	Rectangle2D.Double boundsFor(LayoutAreas layout) {
+	Rectangle2D.Double boundsFor(ClientLayoutManager layout) {
 		if (!supports(layout)) {
 			return new Rectangle2D.Double();
 		}
@@ -73,7 +73,7 @@ final class LogDividerComponent extends JPanel {
 	}
 
 	private void requestPitchHeight(int requestedHeight) {
-		LayoutAreas layout = currentLayout.get();
+		ClientLayoutManager layout = currentLayout.get();
 		if (!supports(layout)) {
 			return;
 		}
@@ -96,7 +96,7 @@ final class LogDividerComponent extends JPanel {
 		applyClientLayout.run();
 	}
 
-	private boolean supports(LayoutAreas layout) {
+	private boolean supports(ClientLayoutManager layout) {
 		ClientLayout orientation = layout.getSettings().getLayout();
 		return orientation == ClientLayout.LANDSCAPE || orientation == ClientLayout.WIDE;
 	}

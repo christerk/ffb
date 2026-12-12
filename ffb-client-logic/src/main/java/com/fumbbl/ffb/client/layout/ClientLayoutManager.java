@@ -8,7 +8,7 @@ import java.awt.geom.Rectangle2D;
 import java.util.EnumMap;
 import java.util.Map;
 
-public abstract class LayoutAreas {
+public abstract class ClientLayoutManager {
 
 	private static final double MINIMUM_VIEWPORT_FRACTION = 0.5;
 
@@ -30,19 +30,19 @@ public abstract class LayoutAreas {
 	}
 
 	protected final LayoutSettings settings;
-	protected LayoutBox composition;
+	protected LayoutCalculator composition;
 
-	private final Map<Area, LayoutBox> boxes = new EnumMap<>(Area.class);
+	private final Map<Area, LayoutCalculator> boxes = new EnumMap<>(Area.class);
 
 	private Dimension viewportSize;
 	private double viewportScale;
-	private LayoutBox.Size arrangedReference;
+	private LayoutCalculator.Size arrangedReference;
 
-	protected LayoutAreas(LayoutSettings settings) {
+	protected ClientLayoutManager(LayoutSettings settings) {
 		this.settings = settings;
 	}
 
-	public static LayoutAreas forSettings(LayoutSettings settings) {
+	public static ClientLayoutManager forSettings(LayoutSettings settings) {
 		switch (settings.getLayout()) {
 			case LANDSCAPE:
 			case WIDE:
@@ -60,29 +60,29 @@ public abstract class LayoutAreas {
 		}
 	}
 
-	protected LayoutBox rectangle(Area area) {
+	protected LayoutCalculator rectangle(Area area) {
 		Dimension size = area.component.dimension(settings.getLayout());
-		LayoutBox box = LayoutBox.rectangle(size.width, size.height);
+		LayoutCalculator box = LayoutCalculator.rectangle(size.width, size.height);
 		boxes.put(area, box);
 		return box;
 	}
 
-	protected LayoutBox proportional(Area area) {
+	protected LayoutCalculator proportional(Area area) {
 		Dimension size = area.component.dimension(settings.getLayout());
-		LayoutBox box = LayoutBox.proportional(size.width, size.height);
+		LayoutCalculator box = LayoutCalculator.proportional(size.width, size.height);
 		boxes.put(area, box);
 		return box;
 	}
 
-	protected LayoutBox.Size referenceSize(Area area) {
+	protected LayoutCalculator.Size referenceSize(Area area) {
 		return boxes.get(area).referenceSize();
 	}
 
-	protected LayoutBox.Size defaultReferenceContentSize() {
+	protected LayoutCalculator.Size defaultReferenceContentSize() {
 		return composition.referenceSize();
 	}
 
-	protected LayoutBox.Size referenceContentSize() {
+	protected LayoutCalculator.Size referenceContentSize() {
 		return defaultReferenceContentSize();
 	}
 
@@ -91,7 +91,7 @@ public abstract class LayoutAreas {
 	}
 
 	public void resize(Dimension viewportSize) {
-		LayoutBox.Size reference = referenceContentSize();
+		LayoutCalculator.Size reference = referenceContentSize();
 		if (!viewportSize.equals(this.viewportSize)) {
 			resize(viewportSize, viewportScale(viewportSize, reference), reference);
 		} else if (reference.width != arrangedReference.width || reference.height != arrangedReference.height) {
@@ -103,7 +103,7 @@ public abstract class LayoutAreas {
 		resize(viewportSize, scale, referenceContentSize());
 	}
 
-	private void resize(Dimension viewportSize, double scale, LayoutBox.Size reference) {
+	private void resize(Dimension viewportSize, double scale, LayoutCalculator.Size reference) {
 		this.viewportSize = new Dimension(viewportSize);
 		viewportScale = scale;
 		arrangedReference = reference;
@@ -125,7 +125,7 @@ public abstract class LayoutAreas {
 	}
 
 	protected double viewportScale(Dimension availableSize,
-			LayoutBox.Size reference) {
+			LayoutCalculator.Size reference) {
 
 		return Math.min(
 				availableSize.width / reference.width,
@@ -157,7 +157,7 @@ public abstract class LayoutAreas {
 	}
 
 	public Dimension minimumContentSize() {
-		LayoutBox.Size reference = referenceContentSize();
+		LayoutCalculator.Size reference = referenceContentSize();
 
 		return new Dimension(
 				(int) (reference.width * MINIMUM_VIEWPORT_FRACTION),
@@ -165,7 +165,7 @@ public abstract class LayoutAreas {
 	}
 
 	public Dimension defaultContentSize() {
-		LayoutBox.Size reference = referenceContentSize();
+		LayoutCalculator.Size reference = referenceContentSize();
 
 		return new Dimension(
 				(int) Math.ceil(reference.width),
@@ -206,7 +206,7 @@ public abstract class LayoutAreas {
 		settings.setDividerOffset(offset);
 	}
 
-	public int prepareGuiScaleChange(LayoutAreas previous, Dimension viewport) {
+	public int prepareGuiScaleChange(ClientLayoutManager previous, Dimension viewport) {
 		return viewport.width;
 	}
 

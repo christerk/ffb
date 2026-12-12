@@ -7,13 +7,13 @@ import java.awt.Dimension;
 import java.awt.Rectangle;
 import java.awt.geom.Rectangle2D;
 
-import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.*;
+import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.*;
 
 /**
  * Swing panel that applies calculated client layout bounds.
  *
  * This panel uses absolute positioning because component bounds come from
- * LayoutAreas rather than Swing layout managers.
+ * ClientLayoutManager rather than Swing layout managers.
  */
 
 public class ClientLayoutPanel extends JPanel {
@@ -46,7 +46,7 @@ public class ClientLayoutPanel extends JPanel {
 		add(chat);
 	}
 
-	public void apply(LayoutAreas layout, Rectangle2D dividerBounds) {
+	public void apply(ClientLayoutManager layout, Rectangle2D dividerBounds) {
 		Dimension contentSize = layout.viewportSize();
 		setPreferredSize(contentSize);
 		setSize(contentSize);

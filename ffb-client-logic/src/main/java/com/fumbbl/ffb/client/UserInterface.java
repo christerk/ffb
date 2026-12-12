@@ -9,9 +9,9 @@ import com.fumbbl.ffb.client.dialog.DialogLeaveGame;
 import com.fumbbl.ffb.client.dialog.DialogManager;
 import com.fumbbl.ffb.client.dialog.IDialog;
 import com.fumbbl.ffb.client.dialog.IDialogCloseListener;
-import com.fumbbl.ffb.client.layout.LayoutAreas;
+import com.fumbbl.ffb.client.layout.ClientLayoutManager;
 import com.fumbbl.ffb.client.layout.ClientLayoutPanel;
-import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.FIELD;
+import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.FIELD;
 import static com.fumbbl.ffb.client.layout.ClientLayoutPanel.pixelBounds;
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
 import com.fumbbl.ffb.client.sound.SoundEngine;
@@ -66,7 +66,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final UiDimensionProvider uiDimensionProvider;
 	private final PitchDimensionProvider pitchDimensionProvider;
 	private final DugoutDimensionProvider dugoutDimensionProvider;
-	private LayoutAreas activeLayout;
+	private ClientLayoutManager activeLayout;
 	private final StyleProvider styleProvider;
 	private final CoordinateConverter coordinateConverter;
 	private final ClientSketchManager sketchManager;
@@ -101,7 +101,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		LayoutSettings settings = new LayoutSettings(layout,
 				LayoutSettings.parseGuiScale(pClient.getProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR)),
 				dividerScales, preservePitchSize, flexiblePortraitResize, flexibleSquareResize);
-		activeLayout = LayoutAreas.forSettings(settings);
+		activeLayout = ClientLayoutManager.forSettings(settings);
 		double guiScale = settings.getGuiScale();
 
 		uiDimensionProvider = new UiDimensionProvider(layout, guiScale);
@@ -239,12 +239,12 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	public void setLayout(ClientLayout layout, double guiScale) {
-		LayoutAreas previousLayout = activeLayout;
+		ClientLayoutManager previousLayout = activeLayout;
 		LayoutSettings settings = activeLayout.getSettings();
 
 		boolean orientationChanged = settings.getLayout() != layout;
 
-		activeLayout = LayoutAreas.forSettings(settings.withLayoutAndGuiScale(layout, guiScale));
+		activeLayout = ClientLayoutManager.forSettings(settings.withLayoutAndGuiScale(layout, guiScale));
 
 		if (orientationChanged) {
 			windowSizing.enforceMinimumSize(this, fDesktop, activeLayout.minimumContentSize());

@@ -2,11 +2,11 @@ package com.fumbbl.ffb.client.layout;
 
 import com.fumbbl.ffb.client.LayoutSettings;
 
-import static com.fumbbl.ffb.client.layout.LayoutAreas.Area.*;
-import static com.fumbbl.ffb.client.layout.LayoutBox.row;
-import static com.fumbbl.ffb.client.layout.LayoutBox.column;
+import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.*;
+import static com.fumbbl.ffb.client.layout.LayoutCalculator.row;
+import static com.fumbbl.ffb.client.layout.LayoutCalculator.column;
 
-final class SquareLayout extends LayoutAreas {
+final class SquareLayout extends ClientLayoutManager {
 
 	SquareLayout(LayoutSettings settings) {
 		super(settings);

@@ -4,7 +4,7 @@ import java.awt.geom.Rectangle2D;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public final class LayoutBox {
+public final class LayoutCalculator {
 
 	public static final class Size {
 
@@ -18,8 +18,8 @@ public final class LayoutBox {
 	}
 
 	private final Size referenceSize;
-	private final LayoutBox[] children;
-	private final LayoutBox fittedChild;
+	private final LayoutCalculator[] children;
+	private final LayoutCalculator fittedChild;
 
 	private final boolean horizontal;
 	private final boolean proportional;
@@ -32,8 +32,8 @@ public final class LayoutBox {
 	private boolean fillWidth;
 	private boolean fillHeight;
 
-	private LayoutBox(Size referenceSize, boolean proportional,
-			boolean horizontal, LayoutBox... children) {
+	private LayoutCalculator(Size referenceSize, boolean proportional,
+			boolean horizontal, LayoutCalculator... children) {
 
 		this.proportional = proportional;
 		this.horizontal = horizontal;
@@ -47,9 +47,9 @@ public final class LayoutBox {
 				? new Size(0, 0)
 				: this.referenceSize;
 
-		LayoutBox fitted = null;
+		LayoutCalculator fitted = null;
 
-		for (LayoutBox child : children) {
+		for (LayoutCalculator child : children) {
 			if (child.proportional || child.fittedChild != null) {
 				fitted = child;
 			}
@@ -58,42 +58,42 @@ public final class LayoutBox {
 		fittedChild = fitted;
 	}
 
-	public static LayoutBox rectangle(double width, double height) {
-		return new LayoutBox(new Size(width, height), false, false);
+	public static LayoutCalculator rectangle(double width, double height) {
+		return new LayoutCalculator(new Size(width, height), false, false);
 	}
 
-	public static LayoutBox proportional(double width, double height) {
-		return new LayoutBox(new Size(width, height), true, false);
+	public static LayoutCalculator proportional(double width, double height) {
+		return new LayoutCalculator(new Size(width, height), true, false);
 	}
 
-	public static LayoutBox row(LayoutBox... children) {
-		return new LayoutBox(null, false, true, children);
+	public static LayoutCalculator row(LayoutCalculator... children) {
+		return new LayoutCalculator(null, false, true, children);
 	}
 
-	public static LayoutBox column(LayoutBox... children) {
-		return new LayoutBox(null, false, false, children);
+	public static LayoutCalculator column(LayoutCalculator... children) {
+		return new LayoutCalculator(null, false, false, children);
 	}
 
-	public LayoutBox fillWidth() {
+	public LayoutCalculator fillWidth() {
 		applyToRectangles(box -> box.fillWidth = true);
 		return this;
 	}
 
-	public LayoutBox fillHeight() {
+	public LayoutCalculator fillHeight() {
 		applyToRectangles(box -> box.fillHeight = true);
 		return this;
 	}
 
-	public LayoutBox shrinkWidth() {
+	public LayoutCalculator shrinkWidth() {
 		applyToRectangles(box -> box.minimumSize = new Size(0, box.minimumSize.height));
 		return this;
 	}
 
-	public LayoutBox shrinkHeight() {
+	public LayoutCalculator shrinkHeight() {
 		return shrinkHeightTo(0);
 	}
 
-	public LayoutBox shrinkHeightTo(double fraction) {
+	public LayoutCalculator shrinkHeightTo(double fraction) {
 		applyToRectangles(box -> box.minimumSize = new Size(
 				box.minimumSize.width,
 				box.referenceSize.height * fraction));
@@ -109,7 +109,7 @@ public final class LayoutBox {
 			return fittedChild.canExpand(width);
 		}
 
-		for (LayoutBox child : children) {
+		for (LayoutCalculator child : children) {
 			if (child.canExpand(width)) {
 				return true;
 			}
@@ -143,12 +143,12 @@ public final class LayoutBox {
 		return Math.min(requiredSize.width, widthLimit);
 	}
 
-	private Size combinedSize(Function<LayoutBox, Size> dimensions) {
+	private Size combinedSize(Function<LayoutCalculator, Size> dimensions) {
 
 		double width = 0;
 		double height = 0;
 
-		for (LayoutBox child : children) {
+		for (LayoutCalculator child : children) {
 			Size size = dimensions.apply(child);
 
 			if (horizontal) {
@@ -168,13 +168,13 @@ public final class LayoutBox {
 		return prepare(guiScale, proportionalScale);
 	}
 
-	private void applyToRectangles(Consumer<LayoutBox> action) {
+	private void applyToRectangles(Consumer<LayoutCalculator> action) {
 		if (children.length == 0) {
 			if (!proportional) {
 				action.accept(this);
 			}
 		} else {
-			for (LayoutBox child : children) {
+			for (LayoutCalculator child : children) {
 				child.applyToRectangles(action);
 			}
 		}
@@ -264,13 +264,13 @@ public final class LayoutBox {
 
 		int flexible = 0;
 
-		for (LayoutBox child : children) {
+		for (LayoutCalculator child : children) {
 			if (child.canExpand(horizontal)) {
 				flexible++;
 			}
 		}
 
-		for (LayoutBox child : children) {
+		for (LayoutCalculator child : children) {
 			double w = child.requiredSize.width;
 			double h = child.requiredSize.height;
 			double share = 0;
