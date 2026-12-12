@@ -88,7 +88,7 @@ public class DialogUseApothecary extends DialogThreeWayChoice {
 		buttonPanel.add(pastriesButton, noneIndex);
 		buttonPanel.add(Box.createHorizontalStrut(5), noneIndex + 1);
 		pack();
-		setLocationToCenter();
+		positionDialog();
 	}
 
 	@Override
