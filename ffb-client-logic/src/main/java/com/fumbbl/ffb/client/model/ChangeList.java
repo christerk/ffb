@@ -20,6 +20,7 @@ public class ChangeList {
 			.addBugfix("Kick 'Em: During a Kick 'Em blitz the block hotkeys were used against the blitzing player, they now have no effect there")
 			.addBugfix("Block: The server accepted a block of a player against themselves, e.g. sent by a block hotkey during a block action in 2016 and 2020, and rolled the block dice against the acting player")
 			.addBugfix("Squig Rage: A Ball & Chain player forced to block by Squig Rage was forced to follow up")
+			.addBugfix("Diving Catch: Catching an accurate pass in an adjacent square wrongly applied a -1 modifier")
 			.addBugfix("Cheering Fans: The tooltip and kick-off description now state that the extra assist applies to the first block in the team's next turn instead of their next block")
 		);
 

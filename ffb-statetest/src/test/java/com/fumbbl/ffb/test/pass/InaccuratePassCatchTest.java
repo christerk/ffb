@@ -5,6 +5,7 @@ import com.eclipsesource.json.JsonObject;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.json.IJsonOption;
 import com.fumbbl.ffb.PlayerAction;
+import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.Weather;
 import com.fumbbl.ffb.net.commands.ServerCommandModelSync;
 import com.fumbbl.ffb.report.ReportCatchRoll;
@@ -94,6 +95,30 @@ class InaccuratePassCatchTest {
 		ReportCatchRoll catchRoll = singleCatchRoll(state);
 		assertEquals(3, catchRoll.getMinimumRoll());
 		assertEquals(0, catchRoll.getRollModifiers().length);
+	}
+
+	@Test
+	void divingCatchOfAccuratePassAppliesNoModifier() {
+		GameState state = new GameStateBuilder(server.getGameState())
+			.withRule("BB2025").withWeather(Weather.NICE).withBallAt(10, 7)
+			.withTeam(true, team -> team
+				.player("thrower", player -> player.at(10, 7).stats(6, 3, 3, 4, 8))
+				.player("receiver", player -> player.at(LANDING.getX(), LANDING.getY()).stats(6, 3, 3, 4, 8)
+					.skill("Diving Catch")))
+			.withTeam(false, team -> team.player("opponent", player -> player.at(20, 1).stats(6, 3, 3, 5, 8)))
+			.build();
+		// pass roll 6 (accurate) onto the empty target square next to the receiver, catch 3
+		TestRolls.on(state).general(6, 3);
+		StepEngine.start(state);
+		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.PASS_MOVE));
+		StepEngine.respond(state, Commands.pass("thrower", TARGET));
+		StepEngine.respond(state, Commands.playerChoice(PlayerChoiceMode.CATCH,
+			state.getGame().getPlayerById("receiver")));
+
+		ReportCatchRoll catchRoll = singleCatchRoll(state);
+		assertEquals(3, catchRoll.getMinimumRoll());
+		assertEquals(0, catchRoll.getRollModifiers().length);
+		assertTrue(UtilPlayer.hasBall(state.getGame(), state.getGame().getPlayerById("receiver")));
 	}
 
 	private GameState inaccuratePass(FieldCoordinate receiverCoordinate) {
