@@ -16,7 +16,7 @@ final class PortraitLayout extends ClientLayoutManager {
 		composition = column(
 				row(
 						rectangle(HOME_SIDEBAR).fillHeight().shrinkHeight(),
-						proportional(FIELD),
+						pitch(),
 						rectangle(AWAY_SIDEBAR).fillHeight().shrinkHeight()),
 				rectangle(SCORE).fillWidth().shrinkWidth(),
 				row(

@@ -20,7 +20,7 @@ final class LandscapeLayout extends ClientLayoutManager {
 		composition = row(
 				rectangle(HOME_SIDEBAR).fillHeight().shrinkHeight(),
 				column(
-						proportional(FIELD),
+						pitch(),
 						rectangle(SCORE).fillWidth().shrinkWidth(),
 						row(
 								rectangle(LOG), rectangle(CHAT)).fillWidth().fillHeight().shrinkWidth()

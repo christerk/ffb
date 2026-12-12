@@ -67,11 +67,11 @@ public abstract class ClientLayoutManager {
 		return box;
 	}
 
-	protected LayoutCalculator proportional(Area area) {
-		Dimension size = area.component.dimension(settings.getLayout());
-		LayoutCalculator box = LayoutCalculator.proportional(size.width, size.height);
-		boxes.put(area, box);
-		return box;
+	protected LayoutCalculator pitch() {
+		Dimension size = Area.FIELD.component.dimension(settings.getLayout());
+		LayoutCalculator pitch = LayoutCalculator.proportional(size.width, size.height);
+		boxes.put(Area.FIELD, pitch);
+		return pitch;
 	}
 
 	protected LayoutCalculator.Size referenceSize(Area area) {

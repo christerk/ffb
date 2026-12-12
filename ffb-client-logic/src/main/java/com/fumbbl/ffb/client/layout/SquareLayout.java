@@ -13,7 +13,7 @@ final class SquareLayout extends ClientLayoutManager {
 
 		composition = row(
 				rectangle(HOME_SIDEBAR).fillHeight().shrinkHeight(),
-				proportional(FIELD),
+				pitch(),
 				rectangle(AWAY_SIDEBAR).fillHeight().shrinkHeight(),
 				column(
 						rectangle(LOG).fillHeight().shrinkHeight(),
