@@ -1,6 +1,7 @@
 package com.fumbbl.ffb.client;
 
 import com.fumbbl.ffb.BloodSpot;
+import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.DiceDecoration;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.MoveSquare;
@@ -24,6 +25,7 @@ import com.fumbbl.ffb.client.overlay.Overlay;
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
 import com.fumbbl.ffb.client.state.ClientState;
 import com.fumbbl.ffb.client.state.logic.LogicModule;
+import com.fumbbl.ffb.client.util.UtilClientThrowTeamMate;
 import com.fumbbl.ffb.marking.FieldMarker;
 import com.fumbbl.ffb.marking.PlayerMarker;
 import com.fumbbl.ffb.model.FieldModel;
@@ -133,8 +135,19 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 		Dimension size = pitchViewport.fieldSize();
 		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
 		refreshField();
+		restoreThrownPlayer();
 		renderedLayout = pitchViewport.getLayout();
 		renderedPitchScale = pitchViewport.effectiveScale();
+	}
+
+	private void restoreThrownPlayer() {
+		FantasyFootballClient client = getClient();
+		ClientReplayer replayer = client.getReplayer();
+		// Restoring the overlay relies on live model updates to clear it.
+		if (client.getMode() != ClientMode.REPLAY && (replayer == null || !replayer.isReplaying())) {
+			UtilClientThrowTeamMate.updateThrownPlayer(client);
+			refresh();
+		}
 	}
 
 	public FieldLayerPitch getLayerField() {
@@ -362,6 +375,7 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 		Game game = getClient().getGame();
 		game.addObserver(this);
 		refreshField();
+		restoreThrownPlayer();
 	}
 
 	public synchronized void refreshField() {
