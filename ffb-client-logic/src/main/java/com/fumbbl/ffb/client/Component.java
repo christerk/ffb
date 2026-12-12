@@ -40,7 +40,6 @@ public enum Component {
 	RESOURCE_SLOT(new Dimension(46, 40)),
 	MAX_ICON(new Dimension(40, 40)),
 	ABOUT_DIALOG(new Dimension(813, 542)),
-	CLIENT_SIZE(new Dimension(1078, 762), new Dimension(788, 1019), new Dimension(1050, 834), new Dimension(1920, 1080)),
 	MENU_COLOR_ICON(new Dimension(20, 20)),
 	MENU_IMAGE_ICON(new Dimension(10, 10)),
 	SKETCH_STROKE(new Dimension(5, 5)),

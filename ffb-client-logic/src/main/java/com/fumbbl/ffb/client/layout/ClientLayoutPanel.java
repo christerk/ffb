@@ -3,7 +3,6 @@ package com.fumbbl.ffb.client.layout;
 import javax.swing.JPanel;
 
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.Rectangle;
 import java.awt.geom.Rectangle2D;
 
@@ -47,9 +46,7 @@ public class ClientLayoutPanel extends JPanel {
 	}
 
 	public void apply(ClientLayoutManager layout, Rectangle2D dividerBounds) {
-		Dimension contentSize = layout.viewportSize();
-		setPreferredSize(contentSize);
-		setSize(contentSize);
+		setSize(layout.viewportSize());
 
 		applyBounds(fieldComponent, layout.bounds(FIELD));
 		applyBounds(homeSidebar, layout.bounds(HOME_SIDEBAR));

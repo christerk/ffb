@@ -11,7 +11,6 @@ public class LayoutSettings {
 	public static final int SIDEBAR_WIDTH_L = 145;
 	public static final int SIDEBAR_WIDTH_P = 165;
 	public static final int BASE_SQUARE_SIZE = 30;
-	public static final int TITLE_BAR_HEIGHT = 29;
 
 	private final ClientLayout layout;
 	private final double guiScale;
@@ -63,18 +62,6 @@ public class LayoutSettings {
 		} catch (NumberFormatException ignored) {
 			return MAX_GUI_SCALE;
 		}
-	}
-
-	public double getDugoutScale() {
-		return getGuiScale();
-	}
-
-	public double effectivePitchScale() {
-		return layout.getPitchScale();
-	}
-
-	public double effectiveDugoutScale() {
-		return getDugoutScale() * layout.getDugoutScale();
 	}
 
 	public boolean isFlexiblePortraitResize() {
