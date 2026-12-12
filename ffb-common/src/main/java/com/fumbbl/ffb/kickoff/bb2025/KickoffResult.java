@@ -15,7 +15,7 @@ public enum KickoffResult implements com.fumbbl.ffb.kickoff.KickoffResult {
 	SOLID_DEFENCE("Solid Defence", "The kicking team may setup D3+3 of its players again."),
 	HIGH_KICK("High Kick", "A player on the receiving team may try to catch the ball directly."),
 	CHEERING_FANS("Cheering Fans",
-		"The team with the most enthusiastic fans gains an additional offensive assist on their next block."),
+		"The team with the most enthusiastic fans gains an additional offensive assist on the first block in their next turn."),
 	WEATHER_CHANGE("Weather Change", "The weather changes suddenly."),
 	BRILLIANT_COACHING("Brilliant Coaching", "The team with the best coaching gains a re-roll.") {
 		@Override

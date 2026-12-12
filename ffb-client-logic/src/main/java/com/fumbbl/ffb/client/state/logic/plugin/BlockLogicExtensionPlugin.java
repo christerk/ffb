@@ -27,7 +27,10 @@ public abstract class BlockLogicExtensionPlugin implements LogicPlugin {
 
   public abstract boolean playerCanNotMove(PlayerState playerState);
 
-  public abstract ActionContext blockActionContext(ActingPlayer actingPlayer, boolean multiBlock, ActionContext actionContext,
-    BlockLogicExtension logicModule);
+  /**
+   * @param defender the opponent the block is aimed at, null if there is no specific one
+   */
+  public abstract ActionContext blockActionContext(ActingPlayer actingPlayer, Player<?> defender, boolean multiBlock,
+    ActionContext actionContext, BlockLogicExtension logicModule);
 
   }

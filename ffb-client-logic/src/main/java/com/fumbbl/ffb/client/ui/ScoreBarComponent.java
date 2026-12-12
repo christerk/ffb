@@ -397,13 +397,13 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 			toolTip = "<html><b>Cheering Fans</b><br>" +
 				game.getTeamHome().getName() + " gains +" + fCheeringFansBlockAssistHome +
 				" offensive assist" + (fCheeringFansBlockAssistHome > 1 ? "s" : "") +
-				" on their next block action.</html>";
+				" on the first block in their next turn.</html>";
 		}
 		if ((fCheeringFansBlockAssistAway > 0) && cheeringFansAway.contains(pMouseEvent.getPoint())) {
 			toolTip = "<html><b>Cheering Fans</b><br>" +
 				game.getTeamAway().getName() + " gains +" + fCheeringFansBlockAssistAway +
 				" offensive assist" + (fCheeringFansBlockAssistAway > 1 ? "s" : "") +
-				" on their next block action.</html>";
+				" on the first block in their next turn.</html>";
 		}
 		return toolTip;
 	}

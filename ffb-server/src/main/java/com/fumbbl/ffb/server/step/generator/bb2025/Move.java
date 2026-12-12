@@ -6,6 +6,7 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.step.IStepLabel;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameterKey;
+import com.fumbbl.ffb.server.step.bb2025.block.TricksterTrigger;
 import com.fumbbl.ffb.server.step.generator.Sequence;
 
 import static com.fumbbl.ffb.server.step.StepParameter.from;
@@ -29,6 +30,7 @@ public class Move extends com.fumbbl.ffb.server.step.generator.Move {
 
 		sequence.add(StepId.FOUL_APPEARANCE, from(StepParameterKey.GOTO_LABEL_ON_FAILURE, IStepLabel.END_MOVING));
 		sequence.add(StepId.DUMP_OFF);
+		sequence.add(StepId.TRICKSTER, from(StepParameterKey.TRICKSTER_TRIGGER, TricksterTrigger.HYPNOTIC_GAZE));
 		sequence.add(StepId.HYPNOTIC_GAZE, IStepLabel.HYPNOTIC_GAZE,
 			from(StepParameterKey.GOTO_LABEL_ON_END, IStepLabel.END_MOVING));
 		sequence.add(StepId.MOVE_BALL_AND_CHAIN, from(StepParameterKey.GOTO_LABEL_ON_END, IStepLabel.END_MOVING),

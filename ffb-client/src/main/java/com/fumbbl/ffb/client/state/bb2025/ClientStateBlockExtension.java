@@ -16,27 +16,36 @@ import com.fumbbl.ffb.model.Player;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 
 public class ClientStateBlockExtension {
   
-  public boolean actionKeyPressed(ClientStateAwt<?> clientState, ActionKey pActionKey) {
+  /**
+   * @param blockTarget resolves the opponent a block action applies to, empty if the action is not possible right now
+   */
+  public boolean actionKeyPressed(ClientStateAwt<?> clientState, ActionKey pActionKey,
+    Function<ClientAction, Optional<Player<?>>> blockTarget) {
     Game game = clientState.getClient().getGame();
     ActingPlayer actingPlayer = game.getActingPlayer();
     Player<?> player = actingPlayer.getPlayer();
 
     switch (pActionKey) {
+      // block actions are always aimed at the opponent, the server would let the acting player block themselves
       case PLAYER_ACTION_BLOCK:
-        clientState.menuItemSelected(player, IPlayerPopupMenuKeys.KEY_BLOCK);
-        break;
+        return selectForBlockTarget(clientState, blockTarget, ClientAction.BLOCK, IPlayerPopupMenuKeys.KEY_BLOCK);
       case PLAYER_ACTION_STAB:
-        clientState.menuItemSelected(player, IPlayerPopupMenuKeys.KEY_STAB);
-        break;
+        return selectForBlockTarget(clientState, blockTarget, ClientAction.STAB, IPlayerPopupMenuKeys.KEY_STAB);
       case PLAYER_ACTION_CHAINSAW:
-        clientState.menuItemSelected(player, IPlayerPopupMenuKeys.KEY_CHAINSAW);
-        break;
+        return selectForBlockTarget(clientState, blockTarget, ClientAction.CHAINSAW, IPlayerPopupMenuKeys.KEY_CHAINSAW);
       case PLAYER_ACTION_PROJECTILE_VOMIT:
-        clientState.menuItemSelected(player, IPlayerPopupMenuKeys.KEY_PROJECTILE_VOMIT);
-        break;
+        return selectForBlockTarget(clientState, blockTarget, ClientAction.PROJECTILE_VOMIT,
+          IPlayerPopupMenuKeys.KEY_PROJECTILE_VOMIT);
+      case PLAYER_ACTION_BREATHE_FIRE:
+        return selectForBlockTarget(clientState, blockTarget, ClientAction.BREATHE_FIRE,
+          IPlayerPopupMenuKeys.KEY_BREATHE_FIRE);
+      case PLAYER_ACTION_CHOMP:
+        return selectForBlockTarget(clientState, blockTarget, ClientAction.CHOMP, IPlayerPopupMenuKeys.KEY_CHOMP);
       case PLAYER_ACTION_TREACHEROUS:
         clientState.menuItemSelected(player, IPlayerPopupMenuKeys.KEY_TREACHEROUS);
         break;
@@ -58,12 +67,6 @@ public class ClientStateBlockExtension {
       case PLAYER_ACTION_THEN_I_STARTED_BLASTIN:
         clientState.menuItemSelected(player, IPlayerPopupMenuKeys.KEY_THEN_I_STARTED_BLASTIN);
         return true;
-      case PLAYER_ACTION_BREATHE_FIRE:
-        clientState.menuItemSelected(player, IPlayerPopupMenuKeys.KEY_BREATHE_FIRE);
-        return true;
-      case PLAYER_ACTION_CHOMP:
-        clientState.menuItemSelected(player, IPlayerPopupMenuKeys.KEY_CHOMP);
-        return true;
       default:
         if (clientState.handleResize(pActionKey)) {
           return true;
@@ -78,6 +81,11 @@ public class ClientStateBlockExtension {
     return false;
   }
 
+  private boolean selectForBlockTarget(ClientStateAwt<?> clientState,
+    Function<ClientAction, Optional<Player<?>>> blockTarget, ClientAction action, int menuKey) {
+    blockTarget.apply(action).ifPresent(target -> clientState.menuItemSelected(target, menuKey));
+    return true;
+  }
 
  public Map<Influences, Map<ClientAction, MenuItemConfig>> influencedItemConfigs() {
     Map<Influences, Map<ClientAction, MenuItemConfig>> influences = new HashMap<>();

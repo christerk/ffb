@@ -289,6 +289,35 @@ class SquigRageServiceTest {
 		assertFalse(service.isBlockForced(actingPlayer));
 	}
 	@Test
+	void blockActionForcedBySquigRageStaysForcedAfterBlocking() {
+		doReturn(squig).when(actingPlayer).getPlayer();
+		when(actingPlayer.isSkillUsed(squigRage)).thenReturn(true);
+		when(actingPlayer.isMustCompleteAction()).thenReturn(true);
+		when(actingPlayer.getPlayerAction()).thenReturn(PlayerAction.BLOCK);
+
+		assertTrue(service.isBlockActionForcedBySquigRage(actingPlayer));
+
+		when(actingPlayer.hasBlocked()).thenReturn(true);
+		assertTrue(service.isBlockActionForcedBySquigRage(actingPlayer));
+	}
+
+	@Test
+	void blockActionIsNotForcedBySquigRageWithoutRollOrMustComplete() {
+		doReturn(squig).when(actingPlayer).getPlayer();
+		when(actingPlayer.getPlayerAction()).thenReturn(PlayerAction.BLOCK);
+		when(actingPlayer.isMustCompleteAction()).thenReturn(true);
+		assertFalse(service.isBlockActionForcedBySquigRage(actingPlayer));
+
+		when(actingPlayer.isSkillUsed(squigRage)).thenReturn(true);
+		when(actingPlayer.isMustCompleteAction()).thenReturn(false);
+		assertFalse(service.isBlockActionForcedBySquigRage(actingPlayer));
+
+		when(actingPlayer.isMustCompleteAction()).thenReturn(true);
+		when(actingPlayer.getPlayerAction()).thenReturn(PlayerAction.BLITZ);
+		assertFalse(service.isBlockActionForcedBySquigRage(actingPlayer));
+	}
+
+	@Test
 	void declaredActionMayBeChangedAfterTheRollUntilThePlayerActs() {
 		givenActionDeclaredAfterRoll(PlayerAction.MOVE);
 

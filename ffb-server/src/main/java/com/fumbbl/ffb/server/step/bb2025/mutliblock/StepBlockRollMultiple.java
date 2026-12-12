@@ -6,6 +6,7 @@ import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.BlockResult;
 import com.fumbbl.ffb.FactoryType;
+import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.ReRollProperty;
 import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRollSourceComposer;
@@ -455,6 +456,17 @@ public class StepBlockRollMultiple extends AbstractStepMultiple {
 	}
 
 
+	private PlayerState oldDefenderState(BlockRollProperties blockRoll) {
+		PlayerState oldState = blockRoll.getOldPlayerState();
+		Game game = getGameState().getGame();
+		Player<?> target = game.getPlayerById(blockRoll.getTargetId());
+		// the state is stored at target selection, a chomp released since then (e.g. by Trickster) must not be restored
+		if (oldState != null && oldState.isChomped() && !game.getFieldModel().getPlayerState(target).isChomped()) {
+			return oldState.changeChomped(false);
+		}
+		return oldState;
+	}
+
 	private void generateBlockEvaluationSequence(BlockRollProperties blockRoll) {
 		Sequence sequence = new Sequence(getGameState());
 		sequence.add(StepId.SET_DEFENDER, new StepParameter(StepParameterKey.BLOCK_DEFENDER_ID, blockRoll.getTargetId()));
@@ -486,7 +498,7 @@ public class StepBlockRollMultiple extends AbstractStepMultiple {
 
 		// these value is only used in StepEndBlocking
 		publishParameter(new StepParameter(StepParameterKey.TARGET_PLAYER_ID, blockRoll.getTargetId()));
-		publishParameter(new StepParameter(StepParameterKey.OLD_DEFENDER_STATE, blockRoll.getOldPlayerState()));
+		publishParameter(new StepParameter(StepParameterKey.OLD_DEFENDER_STATE, oldDefenderState(blockRoll)));
 		publishParameter(new StepParameter(StepParameterKey.NR_OF_DICE, blockRoll.getNrOfDice()));
 		publishParameter(new StepParameter(StepParameterKey.BLOCK_ROLL, blockRoll.getBlockRoll()));
 		publishParameter(new StepParameter(StepParameterKey.DICE_INDEX, blockRoll.getSelectedIndex()));

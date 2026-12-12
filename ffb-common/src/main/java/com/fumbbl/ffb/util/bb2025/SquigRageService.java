@@ -124,6 +124,15 @@ public class SquigRageService {
 	}
 
 	/**
+	 * Whether the acting player performs a Block action that Squig Rage forced them to take, whether it has already
+	 * been performed or not.
+	 */
+	public boolean isBlockActionForcedBySquigRage(ActingPlayer actingPlayer) {
+		return actingPlayer.isMustCompleteAction() && actingPlayer.getPlayerAction() == PlayerAction.BLOCK
+			&& hasRolled(actingPlayer);
+	}
+
+	/**
 	 * Opponents the player is able to block. Ball &amp; Chain does not prevent this block.
 	 */
 	public Player<?>[] blockTargets(Game game, Player<?> player) {
