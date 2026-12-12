@@ -1,19 +1,21 @@
 package com.fumbbl.ffb.client;
 
 public class DugoutDimensionProvider extends DimensionProvider {
-	private double runtimeDugoutScale;
 
-	public DugoutDimensionProvider(LayoutSettings layoutSettings) {
-		super(layoutSettings, RenderContext.DUGOUT);
-		runtimeDugoutScale = layoutSettings.getDugoutScale();
+	private final UiDimensionProvider uiDimensionProvider;
+
+	public DugoutDimensionProvider(UiDimensionProvider uiDimensionProvider) {
+		super(RenderContext.DUGOUT);
+		this.uiDimensionProvider = uiDimensionProvider;
 	}
 
-	public void setRuntimeDugoutScale(double runtimeDugoutScale) {
-		this.runtimeDugoutScale = runtimeDugoutScale;
+	@Override
+	public ClientLayout getLayout() {
+		return uiDimensionProvider.getLayout();
 	}
 
 	@Override
 	public double effectiveScale() {
-		return runtimeDugoutScale * getLayoutSettings().getLayout().getDugoutScale();
+		return uiDimensionProvider.effectiveScale() * getLayout().getDugoutScale();
 	}
 }

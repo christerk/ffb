@@ -71,23 +71,17 @@ public class BoxComponent extends JPanel implements MouseListener, MouseMotionLi
 	}
 
 	public void initLayout() {
-		size = uiDimensionProvider.dimension(Component.BOX);
-		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
+		Dimension preferredSize = uiDimensionProvider.dimension(Component.BOX);
+
 		setLayout(null);
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
+		setMinimumSize(preferredSize);
+		setPreferredSize(preferredSize);
+		setMaximumSize(new Dimension(Integer.MAX_VALUE, preferredSize.height));
 	}
 
-	public boolean resizeIfNeeded() {
-		Dimension currentSize = uiDimensionProvider.dimension(Component.BOX);
-		if (fImage != null && currentSize.equals(size)) {
-			return false;
-		}
-
-		initLayout();
-		refresh();
-		return true;
+	public void initGraphics() {
+		size = getSize();
+		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
 	}
 
 	public void initObserver() {

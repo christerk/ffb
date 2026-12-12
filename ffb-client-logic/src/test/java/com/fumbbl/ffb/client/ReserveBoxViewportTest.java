@@ -39,9 +39,7 @@ class ReserveBoxViewportTest {
 	void rightEdgeStaysInLastColumnAcrossLayoutsAndGuiScales() {
 		for (ClientLayout layout : ClientLayout.values()) {
 			for (double scale : new double[] {0.125, 0.5, 0.73, 1.0, 1.37, 2.0}) {
-				LayoutSettings settings = new LayoutSettings(layout, 1.0);
-				UiDimensionProvider dimensions = new UiDimensionProvider(settings);
-				dimensions.setRuntimeGuiScale(scale);
+				UiDimensionProvider dimensions = new UiDimensionProvider(layout, scale);
 				ReserveBoxViewport viewport = new ReserveBoxViewport(dimensions);
 				Dimension box = viewport.boxSize();
 				Dimension square = viewport.squareSize();
@@ -122,6 +120,6 @@ class ReserveBoxViewportTest {
 	}
 
 	private ReserveBoxViewport viewport(ClientLayout layout) {
-		return new ReserveBoxViewport(new UiDimensionProvider(new LayoutSettings(layout, 1.0)));
+		return new ReserveBoxViewport(new UiDimensionProvider(layout, 1.0));
 	}
 }

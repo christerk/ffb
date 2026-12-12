@@ -1,13 +1,20 @@
 package com.fumbbl.ffb.client.ui;
 
 import com.fumbbl.ffb.BoxType;
-import com.fumbbl.ffb.client.*;
+import com.fumbbl.ffb.client.ClientLayout;
+import com.fumbbl.ffb.client.DugoutDimensionProvider;
+import com.fumbbl.ffb.client.FantasyFootballClient;
+import com.fumbbl.ffb.client.FontCache;
+import com.fumbbl.ffb.client.StyleProvider;
+import com.fumbbl.ffb.client.UiDimensionProvider;
+import com.fumbbl.ffb.client.UserInterface;
 import com.fumbbl.ffb.client.util.MarkerService;
 import com.fumbbl.ffb.model.Player;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JPanel;
+
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.event.MouseEvent;
@@ -25,15 +32,18 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 	private final BoxButtonComponent fBoxButtons;
 	private final ResourceComponent fResourceComponent;
 	private final TurnDiceStatusComponent fTurnDiceStatusComponent;
-	private final UiDimensionProvider uiDimensionProvider;
 	private final StyleProvider styleProvider;
+	private final UiDimensionProvider uiDimensionProvider;
+	private ClientLayout renderedLayout;
+	private double renderedGuiScale;
+	private Dimension renderedSize;
 
 	public SideBarComponent(FantasyFootballClient pClient, boolean pHomeSide, UiDimensionProvider uiDimensionProvider,
 													DugoutDimensionProvider dugoutDimensionProvider, StyleProvider styleProvider, FontCache fontCache,
 													MarkerService markerService) {
 		fClient = pClient;
-		this.uiDimensionProvider = uiDimensionProvider;
 		this.styleProvider = styleProvider;
+		this.uiDimensionProvider = uiDimensionProvider;
 		fHomeSide = pHomeSide;
 		fPlayerDetail = new PlayerDetailComponent(this, uiDimensionProvider, styleProvider, fontCache);
 		fBoxComponent = new BoxComponent(this, uiDimensionProvider, dugoutDimensionProvider, styleProvider, fontCache, markerService);
@@ -49,6 +59,22 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 		fTurnDiceStatusComponent.addMouseMotionListener(this);
 	}
 
+	public void layoutChanged() {
+		if (renderedLayout != uiDimensionProvider.getLayout()
+				|| renderedGuiScale != uiDimensionProvider.effectiveScale()
+				|| !getSize().equals(renderedSize)) {
+			refreshGraphics();
+		}
+	}
+
+	public void refreshGraphics() {
+		initLayout();
+		refresh();
+		renderedLayout = uiDimensionProvider.getLayout();
+		renderedGuiScale = uiDimensionProvider.effectiveScale();
+		renderedSize = getSize();
+	}
+
 	public void initLayout() {
 		fPlayerDetail.initLayout();
 		fBoxComponent.initLayout();
@@ -56,10 +82,20 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 		fResourceComponent.initLayout();
 		fTurnDiceStatusComponent.initLayout();
 
-		Dimension size = uiDimensionProvider.dimension(Component.SIDEBAR);
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
+		invalidate();
+		doLayout();
+
+		if (isBoxOpen()) {
+			fPlayerDetail.setBounds(fBoxComponent.getBounds());
+		} else {
+			fBoxComponent.setBounds(fPlayerDetail.getBounds());
+		}
+
+		fPlayerDetail.initGraphics();
+		fBoxComponent.initGraphics();
+		fBoxButtons.initGraphics();
+		fResourceComponent.initGraphics();
+		fTurnDiceStatusComponent.initGraphics();
 	}
 
 	public FantasyFootballClient getClient() {
@@ -138,17 +174,6 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 		fBoxComponent.initObserver();
 		fResourceComponent.init();
 		fTurnDiceStatusComponent.init();
-	}
-
-	public boolean resizeIfNeeded() {
-		Dimension size = uiDimensionProvider.dimension(Component.SIDEBAR);
-		if (size.equals(getPreferredSize())) {
-			return false;
-		}
-
-		initLayout();
-		refresh();
-		return true;
 	}
 
 	public void refresh() {

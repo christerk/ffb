@@ -1,5 +1,7 @@
 package com.fumbbl.ffb.client;
 
+import com.fumbbl.ffb.IClientPropertyValue;
+
 import java.util.EnumMap;
 
 public class LayoutSettings {
@@ -9,61 +11,49 @@ public class LayoutSettings {
 	public static final int SIDEBAR_WIDTH_L = 145;
 	public static final int SIDEBAR_WIDTH_P = 165;
 	public static final int BASE_SQUARE_SIZE = 30;
-	public static final int TITLE_BAR_HEIGHT = 29;
 
-	private double guiScale;
-	private ClientLayout layout;
-	private final EnumMap<ClientLayout, Double> dividerScales = new EnumMap<>(ClientLayout.class);
-	private boolean preservePitchSize = false; // TODO: add settings to menu
-	private boolean flexiblePortraitResize = false; // TODO: add settings to menu
-	private boolean flexibleSquareResize = false; // TODO: add settings to menu
+	private final ClientLayout layout;
+	private final double guiScale;
+	private final EnumMap<ClientLayout, Double> dividerOffsets;
+	private final boolean preservePitchSize;
+	private final boolean flexiblePortraitResize;
+	private final boolean flexibleSquareResize;
 
-	public LayoutSettings(ClientLayout layout, double guiScale) {
+	public LayoutSettings(ClientLayout layout, double guiScale,
+			EnumMap<ClientLayout, Double> dividerOffsets,
+			boolean preservePitchSize,
+			boolean flexiblePortraitResize,
+			boolean flexibleSquareResize) {
+
 		this.layout = layout;
-		setGuiScale(guiScale);
+		this.guiScale = Double.isFinite(guiScale)
+				? Math.max(MIN_GUI_SCALE, Math.min(guiScale, MAX_GUI_SCALE))
+				: MAX_GUI_SCALE;
+
+		this.dividerOffsets = new EnumMap<>(dividerOffsets);
+		this.preservePitchSize = preservePitchSize;
+		this.flexiblePortraitResize = flexiblePortraitResize;
+		this.flexibleSquareResize = flexibleSquareResize;
 	}
 
 	public ClientLayout getLayout() {
 		return layout;
 	}
 
-	public void setLayout(ClientLayout layout) {
-		this.layout = layout;
-	}
-
-	public void setGuiScale(double guiScale) {
-		this.guiScale = Double.isFinite(guiScale)
-				? Math.max(MIN_GUI_SCALE, Math.min(guiScale, MAX_GUI_SCALE))
-				: MAX_GUI_SCALE;
-	}
-
 	public double getGuiScale() {
 		return guiScale;
 	}
 
-	public Double getDividerScale() {
-		return dividerScales.get(layout);
+	public double getDividerOffset() {
+		return dividerOffsets.getOrDefault(layout, 0.0);
 	}
 
-	public void setDividerScale(Double dividerScale) {
-		if (dividerScale != null
-				&& (!Double.isFinite(dividerScale) || dividerScale <= 0)) {
-			throw new IllegalArgumentException("Invalid divider scale");
-		}
-
-		if (dividerScale == null) {
-			dividerScales.remove(layout);
-		} else {
-			dividerScales.put(layout, dividerScale);
-		}
+	public void setDividerOffset(double offset) {
+		dividerOffsets.put(layout, offset);
 	}
 
 	public boolean isPreservePitchSize() {
 		return preservePitchSize;
-	}
-
-	public void setPreservePitchSize(boolean preservePitchSize) {
-		this.preservePitchSize = preservePitchSize;
 	}
 
 	public static double parseGuiScale(String value) {
@@ -74,32 +64,31 @@ public class LayoutSettings {
 		}
 	}
 
-	public double getDugoutScale() {
-		return getGuiScale();
-	}
-
-	public double effectivePitchScale() {
-		return layout.getPitchScale();
-	}
-
-	public double effectiveDugoutScale() {
-		return getDugoutScale() * layout.getDugoutScale();
-	}
-
 	public boolean isFlexiblePortraitResize() {
 		return flexiblePortraitResize;
-	}
-
-	public void setFlexiblePortraitResize(boolean flexiblePortraitResize) {
-		this.flexiblePortraitResize = flexiblePortraitResize;
 	}
 
 	public boolean isFlexibleSquareResize() {
 		return flexibleSquareResize;
 	}
 
-	public void setFlexibleSquareResize(boolean flexibleSquareResize) {
-		this.flexibleSquareResize = flexibleSquareResize;
+	public LayoutSettings withLayoutAndGuiScale(ClientLayout layout, double guiScale) {
+		return new LayoutSettings(layout, guiScale, dividerOffsets,
+				preservePitchSize, flexiblePortraitResize, flexibleSquareResize);
+	}
+
+	public static ClientLayout parseLayout(String orientation) {
+		if (orientation != null) {
+			switch (orientation) {
+				case IClientPropertyValue.SETTING_LAYOUT_PORTRAIT:
+					return ClientLayout.PORTRAIT;
+				case IClientPropertyValue.SETTING_LAYOUT_SQUARE:
+					return ClientLayout.SQUARE;
+				case IClientPropertyValue.SETTING_LAYOUT_WIDE:
+					return ClientLayout.WIDE;
+			}
+		}
+		return ClientLayout.LANDSCAPE;
 	}
 
 }

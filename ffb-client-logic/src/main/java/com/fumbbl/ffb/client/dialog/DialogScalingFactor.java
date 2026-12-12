@@ -3,6 +3,7 @@ package com.fumbbl.ffb.client.dialog;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UiDimensionProvider;
+import com.fumbbl.ffb.client.UserInterface;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -30,8 +31,9 @@ public class DialogScalingFactor extends Dialog {
 	public DialogScalingFactor(FantasyFootballClient client) {
 
 		super(client, "GUI Scale", true);
-		UiDimensionProvider dimensions = client.getUserInterface().getUiDimensionProvider();
-		initialGuiScale = dimensions.getLayoutSettings().getGuiScale();
+		UserInterface userInterface = client.getUserInterface();
+		UiDimensionProvider dimensions = userInterface.getUiDimensionProvider();
+		initialGuiScale = userInterface.getGuiScalePreference();
 		selectedGuiScale = initialGuiScale;
 		previewedGuiScale = initialGuiScale;
 		previewTimer = new Timer(100, event -> preview());
@@ -39,7 +41,7 @@ public class DialogScalingFactor extends Dialog {
 
 		int initialStep = (int) Math.round(initialGuiScale * SLIDER_FACTOR);
 		JSlider guiSlider = new JSlider((int) (LayoutSettings.MIN_GUI_SCALE * SLIDER_FACTOR),
-			(int) (LayoutSettings.MAX_GUI_SCALE * SLIDER_FACTOR), initialStep);
+				(int) (LayoutSettings.MAX_GUI_SCALE * SLIDER_FACTOR), initialStep);
 		guiLabel = new JLabel(dimensions, "");
 		guiSlider.addChangeListener(event -> {
 			double scale = (double) guiSlider.getValue() / SLIDER_FACTOR;
@@ -133,6 +135,11 @@ public class DialogScalingFactor extends Dialog {
 			preview();
 		}
 		super.hideDialog();
+	}
+
+	@Override
+	public void updateScale() {
+		// Keep the slider steady while the client previews the new scale.
 	}
 
 	public void internalFrameClosing(InternalFrameEvent pE) {

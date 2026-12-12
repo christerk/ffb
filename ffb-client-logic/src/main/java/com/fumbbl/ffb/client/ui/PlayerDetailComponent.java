@@ -95,12 +95,18 @@ public class PlayerDetailComponent extends JPanel {
 	}
 
 	public void initLayout() {
-		size = dimensionProvider.dimension(Component.PLAYER_DETAIL);
-		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
+		Dimension preferredSize = dimensionProvider.dimension(Component.PLAYER_DETAIL);
+
 		setLayout(null);
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
+		setMinimumSize(preferredSize);
+		setPreferredSize(preferredSize);
+		setMaximumSize(new Dimension(Integer.MAX_VALUE, preferredSize.height));
+	}
+
+	public void initGraphics() {
+		size = getSize();
+		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
+		fRefreshNecessary = true;
 	}
 
 	private void drawBackground() {

@@ -3,14 +3,16 @@ package com.fumbbl.ffb.client.layout;
 import javax.swing.JPanel;
 
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.Rectangle;
+import java.awt.geom.Rectangle2D;
+
+import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.*;
 
 /**
  * Swing panel that applies calculated client layout bounds.
  *
  * This panel uses absolute positioning because component bounds come from
- * LayoutAreas rather than Swing layout managers.
+ * ClientLayoutManager rather than Swing layout managers.
  */
 
 public class ClientLayoutPanel extends JPanel {
@@ -43,24 +45,31 @@ public class ClientLayoutPanel extends JPanel {
 		add(chat);
 	}
 
-	public void apply(ClientLayoutResult layoutResult) {
-		Dimension contentSize = layoutResult.contentSize();
-		setPreferredSize(contentSize);
-		setSize(contentSize);
+	public void apply(ClientLayoutManager layout, Rectangle2D dividerBounds) {
+		setSize(layout.viewportSize());
 
-		applyBounds(fieldComponent, layoutResult.fieldBounds());
-		applyBounds(homeSidebar, layoutResult.homeSidebarBounds());
-		applyBounds(awaySidebar, layoutResult.awaySidebarBounds());
-		applyBounds(scoreBar, layoutResult.scoreBarBounds());
-		applyBounds(log, layoutResult.logBounds());
-		applyBounds(chat, layoutResult.chatBounds());
-		applyBounds(logDivider, layoutResult.logDividerBounds());
+		applyBounds(fieldComponent, layout.bounds(FIELD));
+		applyBounds(homeSidebar, layout.bounds(HOME_SIDEBAR));
+		applyBounds(awaySidebar, layout.bounds(AWAY_SIDEBAR));
+		applyBounds(scoreBar, layout.bounds(SCORE));
+		applyBounds(log, layout.bounds(LOG));
+		applyBounds(chat, layout.bounds(CHAT));
+		applyBounds(logDivider, dividerBounds);
 
 		revalidate();
 		repaint();
 	}
 
-	private void applyBounds(Component component, Rectangle bounds) {
-		component.setBounds(bounds);
+	private void applyBounds(Component component, Rectangle2D bounds) {
+		component.setBounds(pixelBounds(bounds));
+	}
+
+	public static Rectangle pixelBounds(Rectangle2D bounds) {
+		int x = (int) bounds.getX();
+		int y = (int) bounds.getY();
+
+		return new Rectangle(x, y,
+				(int) bounds.getMaxX() - x,
+				(int) bounds.getMaxY() - y);
 	}
 }

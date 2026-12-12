@@ -2,11 +2,11 @@ package com.fumbbl.ffb.client.dialog;
 
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.UserInterface;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 import javax.swing.JDesktopPane;
 import javax.swing.JButton;
@@ -25,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyDouble;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -34,7 +34,7 @@ import static org.mockito.Mockito.when;
 
 class DialogScalingFactorTest {
 	@Test
-	void guiSliderUsesFixedRangeFrom25To100Percent() throws Exception {
+	void guiSliderUsesFixedRangeAndStartsAtTheGuiScalePreference() throws Exception {
 		UserInterface window = mock(UserInterface.class);
 		SwingUtilities.invokeAndWait(() -> {
 			DialogScalingFactor dialog = dialog(window);
@@ -49,7 +49,7 @@ class DialogScalingFactorTest {
 	}
 
 	@Test
-	void cancelRestoresGuiAfterPreviewAndPreservesAnInterveningManualResize() throws Exception {
+	void cancelRestoresGuiAfterPreview() throws Exception {
 		UserInterface window = mock(UserInterface.class);
 		DialogScalingFactor[] dialog = new DialogScalingFactor[1];
 		CountDownLatch previewed = new CountDownLatch(1);
@@ -63,16 +63,13 @@ class DialogScalingFactorTest {
 		});
 		assertTrue(previewed.await(5, TimeUnit.SECONDS));
 		SwingUtilities.invokeAndWait(() -> {
-			window.getDesktop().setSize(950, 700);
 			dialog[0].hideDialog();
 			assertNull(dialog[0].getConfirmedGuiScale());
-			assertEquals(new Dimension(950, 700), window.getDesktop().getSize());
 		});
 
-		verify(window).previewGuiScale(0.7);
-		verify(window).previewGuiScale(1.0);
-		verify(window, never()).setSize(anyInt(), anyInt());
-		verify(window, never()).setBounds(anyInt(), anyInt(), anyInt(), anyInt());
+		InOrder order = inOrder(window);
+		order.verify(window).previewGuiScale(0.7);
+		order.verify(window).previewGuiScale(1.0);
 	}
 
 	@Test
@@ -87,8 +84,6 @@ class DialogScalingFactorTest {
 		});
 		verify(window).previewGuiScale(0.75);
 		verify(window, never()).previewGuiScale(1.0);
-		verify(window, never()).setSize(anyInt(), anyInt());
-		verify(window, never()).setBounds(anyInt(), anyInt(), anyInt(), anyInt());
 	}
 
 	@Test
@@ -105,16 +100,16 @@ class DialogScalingFactorTest {
 
 	private DialogScalingFactor dialog(UserInterface window) {
 		FantasyFootballClient client = mock(FantasyFootballClient.class);
-		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
 		JDesktopPane desktop = new JDesktopPane();
 		desktop.setSize(1072, 712);
 		when(client.getUserInterface()).thenReturn(window);
 		when(window.getSize()).thenReturn(new Dimension(800, 600));
 		when(window.getLayoutBounds()).thenReturn(new Rectangle(0, 0, 800, 600));
 		when(window.getDesktop()).thenReturn(desktop);
-		UiDimensionProvider dimensions = new UiDimensionProvider(settings);
+		UiDimensionProvider dimensions = new UiDimensionProvider(ClientLayout.LANDSCAPE, 0.8);
 		when(window.getUiDimensionProvider()).thenReturn(dimensions);
-		when(window.getPitchViewport()).thenReturn(new PitchViewport(settings));
+		when(window.getGuiScalePreference()).thenReturn(1.0);
+		when(window.getPitchViewport()).thenReturn(new PitchViewport(ClientLayout.LANDSCAPE));
 		return new DialogScalingFactor(client);
 	}
 

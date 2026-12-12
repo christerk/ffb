@@ -5,7 +5,6 @@ import com.fumbbl.ffb.ReRollSources;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
 import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.dialog.DialogReRollModifierChoiceParameter;
@@ -87,10 +86,9 @@ class DialogReRollModifierChoiceKeyboardTest {
 
 	private DialogReRollModifierChoice dialog(List<ReRollProperty> properties) {
 		FantasyFootballClient client = mock(FantasyFootballClient.class, RETURNS_DEEP_STUBS);
-		LayoutSettings layoutSettings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
-		PitchViewport viewport = new PitchViewport(layoutSettings);
+		PitchViewport viewport = new PitchViewport(ClientLayout.LANDSCAPE);
 		when(client.getUserInterface().getPitchDimensionProvider()).thenReturn(
-			new PitchDimensionProvider(layoutSettings, viewport));
+			new PitchDimensionProvider(viewport));
 		when(client.getUserInterface().getIconCache().getIconByProperty(any(), any()))
 			.thenReturn(new BufferedImage(30, 30, BufferedImage.TYPE_INT_ARGB));
 		Skill skill = new ConsummateProfessional();

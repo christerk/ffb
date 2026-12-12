@@ -6,7 +6,6 @@ import com.fumbbl.ffb.ReRollProperty;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
 import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.client.UserInterface;
@@ -50,9 +49,8 @@ class DialogReRollPropertiesTest {
 
 
 		when(client.getUserInterface()).thenReturn(userInterface);
-		LayoutSettings layoutSettings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
-		PitchViewport pitchViewport = new PitchViewport(layoutSettings);
-		when(userInterface.getPitchDimensionProvider()).thenReturn(new PitchDimensionProvider(layoutSettings, pitchViewport));
+		PitchViewport pitchViewport = new PitchViewport(ClientLayout.LANDSCAPE);
+		when(userInterface.getPitchDimensionProvider()).thenReturn(new PitchDimensionProvider(pitchViewport));
 		when(client.getGame().getRules().getSkillFactory()).thenReturn(mock(SkillFactory.class));
 		InducementType inducementType = mock(
 			InducementType.class);

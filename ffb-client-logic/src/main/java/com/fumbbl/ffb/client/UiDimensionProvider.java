@@ -1,15 +1,23 @@
 package com.fumbbl.ffb.client;
 
 public class UiDimensionProvider extends DimensionProvider {
+
+	private ClientLayout layout;
 	private double runtimeGuiScale;
 
-	public UiDimensionProvider(LayoutSettings layoutSettings) {
-		super(layoutSettings, RenderContext.UI);
-		runtimeGuiScale = layoutSettings.getGuiScale();
+	public UiDimensionProvider(ClientLayout layout, double scale) {
+		super(RenderContext.UI);
+		configure(layout, scale);
 	}
 
-	public void setRuntimeGuiScale(double runtimeGuiScale) {
-		this.runtimeGuiScale = runtimeGuiScale;
+	public void configure(ClientLayout layout, double scale) {
+		this.layout = layout;
+		this.runtimeGuiScale = scale;
+	}
+
+	@Override
+	public ClientLayout getLayout() {
+		return layout;
 	}
 
 	@Override

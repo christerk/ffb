@@ -80,8 +80,12 @@ public class FantasyFootballClientAwt extends FantasyFootballClient {
 		fReplayer = new ClientReplayer(this);
 
 		fUserInterface = new UserInterface(this, iconCache, soundEngine);
-		fUserInterface.refreshSideBars();
+		fUserInterface.applyClientLayout();
 		fUserInterface.getGameMenuBar().refresh();
+
+		fUserInterface.getDialogManager().setShownDialogParameter(null);
+		fUserInterface.getDialogManager().updateDialog();
+		fUserInterface.getChat().requestChatInputFocus();
 
 		setClientStateFactory();
 
