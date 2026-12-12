@@ -141,6 +141,9 @@ public interface IServerJsonOption extends IJsonOption {
     JsonArrayOption INJURY_RESULTS_DEAD = new JsonArrayOption("injuryResultsDead");
     JsonArrayOption INJURY_RESULTS_GETTING_EVEN = new JsonArrayOption("injuryResultsGettingEven");
     JsonArrayOption INJURY_RESULTS_REGENERATION_FAILED = new JsonArrayOption("injuryResultsRegenerationFailed");
+    JsonIntArrayOption INJURY_RESULT_INDEXES_DEAD = new JsonIntArrayOption("injuryResultIndexesDead");
+    JsonIntArrayOption INJURY_RESULT_INDEXES_GETTING_EVEN = new JsonIntArrayOption("injuryResultIndexesGettingEven");
+    JsonIntArrayOption INJURY_RESULT_INDEXES_REGENERATION_FAILED = new JsonIntArrayOption("injuryResultIndexesRegenerationFailed");
     JsonObjectOption INJURY_RESULT_DEFENDER = new JsonObjectOption("injuryResultDefender");
     JsonBooleanOption INTERCEPTION_SUCCESSFUL = new JsonBooleanOption("interceptionSuccessfull");
     JsonBooleanOption INTERCEPTOR_CHOSEN = new JsonBooleanOption("interceptorChosen");
@@ -193,6 +196,7 @@ public interface IServerJsonOption extends IJsonOption {
     JsonBooleanOption SABOTEUR_TRIGGERED_ATTACKER = new JsonBooleanOption("saboteurTriggeredAttacker");
     JsonBooleanOption SABOTEUR_TRIGGERED_DEFENDER = new JsonBooleanOption("saboteurTriggeredDefender");
     JsonObjectOption SCATTER_BOUNDS = new JsonObjectOption("scatterBounds");
+    JsonIntOption SCATTER_COUNT = new JsonIntOption("scatterCount");
     JsonIntOption SCATTER_DISTANCE = new JsonIntOption("scatterDistance");
     JsonBooleanOption SECOND_GO_FOR_IT = new JsonBooleanOption("secondGoForIt");
     JsonStringOption SESSION_MODE = new JsonStringOption("sessionMode");
@@ -249,6 +253,8 @@ public interface IServerJsonOption extends IJsonOption {
     JsonBooleanOption USING_TAUNT = new JsonBooleanOption("usingTaunt");
     JsonBooleanOption USING_TENTACLES = new JsonBooleanOption("usingTentacles");
     JsonBooleanOption USING_TRICKSTER = new JsonBooleanOption("usingTrickster");
+    JsonStringOption TRICKSTER_TRIGGER = new JsonStringOption("tricksterTrigger");
+    JsonBooleanOption TRICKSTER_HANDLED = new JsonBooleanOption("tricksterHandled");
     JsonBooleanOption USING_WRESTLE_ATTACKER = new JsonBooleanOption("usingWrestleAttacker");
     JsonBooleanOption USING_WRESTLE_DEFENDER = new JsonBooleanOption("usingWrestleDefender");
     JsonBooleanOption WITH_GAMES_INFO = new JsonBooleanOption("withGamesInfo");

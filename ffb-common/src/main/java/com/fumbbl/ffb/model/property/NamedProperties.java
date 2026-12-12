@@ -125,6 +125,7 @@ public class NamedProperties {
 	public static final ISkillProperty canRerollDodge = new NamedProperty("Can Reroll Dodge");
 	public static final ISkillProperty canRerollPickUp = new NamedProperty("Can Reroll Pick Up");
 	public static final ISkillProperty canReRollHmpScatter = new NamedProperty("Can ReRoll Hmp Scatter");
+	public static final ISkillProperty canReRollTtmScatter = new NamedProperty("Can ReRoll Ttm Scatter");
 	public static final ISkillProperty canReRollOnesOnKORecovery = new NamedProperty("Can Re-Roll Ones On KO Recovery");
 	public static final ISkillProperty canRerollOncePerTurn = new NamedProperty("Can Reroll Once Per Turn");
 	public static final ISkillProperty canRerollSingleDieOncePerPeriod = new NamedProperty("Can Reroll Single Die Once Per Period");
@@ -137,8 +138,6 @@ public class NamedProperties {
 		"Can Roll To Match Opponents Strength");
 	public static final ISkillProperty canRollToSaveFromInjury = new NamedProperty("Can Roll To Save From Injury");
 	public static final ISkillProperty canSabotageBlockerOnKnockdown = new NamedProperty("Can Sabotage Blocker On Knockdown");
-	public static final ISkillProperty canSaveReRolls = new NamedProperty("Can Save Re-Rolls");
-	public static final ISkillProperty canSkipTtmScatterOnSuperbThrow = new NamedProperty("Can Skip TTM Scatter On Superb Throw");
 	public static final ISkillProperty canSneakExtraPlayersOntoPitch = new NamedProperty(
 		"Can Sneak Extra Players Onto Pitch");
 	public static final ISkillProperty canStabAndMoveAfterwards = new NamedProperty("Can Stab And Move Afterwards");
@@ -208,6 +207,7 @@ public class NamedProperties {
 	public static final ISkillProperty ignoreTacklezonesWhenPickingUp = new NamedProperty(
 			"Ignore Tacklezones When Picking Up");
 	public static final ISkillProperty ignoreWeatherWhenPickingUp = new NamedProperty("Ignore Weather when Picking Up");
+	public static final ISkillProperty includesProWithoutAdvancement = new NamedProperty("Includes Pro Without Advancement");
 	public static final ISkillProperty increasesTeamsFame = new NamedProperty("Increases Teams Fame");
 	public static final ISkillProperty inflictsConfusion = new NamedProperty("Inflicts Confusion");
 	public static final ISkillProperty inflictsDisturbingPresence = new NamedProperty("Inflicts Disturbing Presence");
@@ -259,9 +259,12 @@ public class NamedProperties {
 	public static final ISkillProperty providesChainsawBlockAlternative = new NamedProperty("Provides Chainsaw Block Alternative");
 	public static final ISkillProperty providesChainsawFoulingAlternative = new NamedProperty("Provides Chainsaw Fouling Alternative");
 	public static final ISkillProperty providesMultipleBlockAlternative = new NamedProperty("Provides Multiple Block Alternative");
+	public static final ISkillProperty preventsRageRollOfNearbyTeamMates = new NamedProperty("Prevents Rage Roll Of Nearby Team-Mates");
 	public static final ISkillProperty providesStabBlockAlternative = new NamedProperty("Provides Stab Block Alternative");
 	public static final ISkillProperty reducesArmourToFixedValue = new NamedProperty("Reduces Armour To Fixed Value");
 	public static final ISkillProperty reducesLonerRollIfPartnerIsHurt = new NamedProperty("Reduces Loner If Partner Is Hurt");
+	public static final ISkillProperty reducesTtmScatterOnSuperbThrow = new NamedProperty("Reduces Ttm Scatter On Superb Throw");
+	public static final ISkillProperty requiresRageRollBeforeDeclaringAction = new NamedProperty("Requires Rage Roll Before Declaring Action");
 	public static final ISkillProperty requiresSecondCasualtyRoll = new NamedProperty("Requires Second Casualty Roll");
 	public static final ISkillProperty smallIcon = new NamedProperty("Display with a small icon");
 	public static final ISkillProperty setGfiRollToFive = new NamedProperty("Set Gfi Roll To Five");

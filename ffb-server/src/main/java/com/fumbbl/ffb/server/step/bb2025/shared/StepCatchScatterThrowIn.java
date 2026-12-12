@@ -376,6 +376,8 @@ public class StepCatchScatterThrowIn extends AbstractStepWithReRoll {
 				break;
 			case CATCH_KICKOFF:
 			case CATCH_ACCURATE_PASS:
+			// a diving catch of an accurate pass keeps its mode for the catch roll, it is not caught as a scattered ball
+			case CATCH_ACCURATE_PASS_EMPTY_SQUARE:
 			// an inaccurate pass keeps its mode for the catch roll, it is not caught as a scattered ball
 			case CATCH_MISSED_PASS:
 				if (askForDivingCatch(fieldModel, game)) {
@@ -409,7 +411,6 @@ public class StepCatchScatterThrowIn extends AbstractStepWithReRoll {
 				}
 				break;
 			case CATCH_THROW_IN:
-			case CATCH_ACCURATE_PASS_EMPTY_SQUARE:
 				if (askForDivingCatch(fieldModel, game)) {
 					return;
 				}

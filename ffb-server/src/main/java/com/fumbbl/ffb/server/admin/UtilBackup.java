@@ -7,6 +7,7 @@ import com.amazonaws.services.s3.model.S3Object;
 import com.amazonaws.services.s3.model.S3ObjectInputStream;
 import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.json.UtilJson;
+import com.fumbbl.ffb.server.DebugLog;
 import com.fumbbl.ffb.server.FantasyFootballServer;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerLogLevel;
@@ -61,7 +62,7 @@ public class UtilBackup {
 		try (BufferedOutputStream out = new BufferedOutputStream(Files.newOutputStream(backupFile.toPath()))) {
 			out.write(UtilJson.gzip(pGameState.toJsonValue()));
 		} catch (IOException pIoException) {
-			pGameState.getServer().getDebugLog().log(pGameState.getId(), pIoException);
+			pGameState.getServer().getDebugLog().logReplay(String.valueOf(pGameState.getId()), pIoException);
 			return false;
 		}
 		// nothing to be done here
@@ -80,7 +81,7 @@ public class UtilBackup {
 		try (DataInputStream in = new DataInputStream(Files.newInputStream(backupFile.toPath()))) {
 			in.readFully(gzippedJson);
 		} catch (IOException pIoException) {
-			pServer.getDebugLog().log(pGameId, pIoException);
+			pServer.getDebugLog().logReplay(String.valueOf(pGameId), pIoException);
 			return null;
 		}
 		// nothing to be done here
@@ -94,7 +95,7 @@ public class UtilBackup {
 			try {
 				jsonValue = UtilJson.gunzip(gzippedJson);
 			} catch (IOException pIoException) {
-				pServer.getDebugLog().log(pGameId, pIoException);
+				pServer.getDebugLog().logReplay(String.valueOf(pGameId), pIoException);
 			}
 			GameState gameState;
 			if (jsonValue != null) {
@@ -110,19 +111,20 @@ public class UtilBackup {
 	public static GameState loadGameState(long gameId, FantasyFootballServer server) {
 		GameState gameState = UtilBackup.load(server, gameId);
 		if (gameState != null) {
-			server.getDebugLog().log(IServerLogLevel.WARN, gameId, "Replay loaded from file system.");
+			server.getDebugLog().logReplay(IServerLogLevel.WARN, String.valueOf(gameId), DebugLog.COMMAND_NO_COMMAND,
+				"Replay loaded from file system.");
 		}
 		if (gameState == null) {
 			// fallback: try to load gameState from db
 			gameState = server.getGameCache().queryFromDb(gameId);
 			if (gameState != null) {
-				server.getDebugLog().log(IServerLogLevel.WARN, gameId, "Replay loaded from database.");
+				server.getDebugLog().logReplay(IServerLogLevel.WARN, String.valueOf(gameId), DebugLog.COMMAND_NO_COMMAND, "Replay loaded from database.");
 			}
 		}
 		if ((gameState == null)) {
 			gameState = loadFromS3(gameId, server);
 			if (gameState != null) {
-				server.getDebugLog().log(IServerLogLevel.WARN, gameId, "Replay loaded from s3 bucket.");
+				server.getDebugLog().logReplay(IServerLogLevel.WARN, String.valueOf(gameId), DebugLog.COMMAND_NO_COMMAND, "Replay loaded from s3 bucket.");
 			}
 		}
 		return gameState;
@@ -151,7 +153,7 @@ public class UtilBackup {
 			gameState.initFrom(gameState.getGame().getRules(), UtilJson.gunzip(byteArrayOutputStream.toByteArray()));
 			return gameState;
 		} catch (Exception e) {
-			server.getDebugLog().log(gameId, e);
+			server.getDebugLog().logReplay(String.valueOf(gameId), e);
 		}
 		return null;
 	}

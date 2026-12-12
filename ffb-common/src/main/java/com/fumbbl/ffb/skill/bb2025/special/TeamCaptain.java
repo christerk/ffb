@@ -13,7 +13,7 @@ public class TeamCaptain extends Skill {
 
 	@Override
 	public void postConstruct() {
-		registerProperty(NamedProperties.canSaveReRolls);
+		registerProperty(NamedProperties.includesProWithoutAdvancement);
 		registerProperty(NamedProperties.needsToBeSetUp);
 		registerProperty(NamedProperties.doesNotCountAsAdvancement);
 	}

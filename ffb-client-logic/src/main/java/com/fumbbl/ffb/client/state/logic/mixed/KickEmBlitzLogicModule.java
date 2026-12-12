@@ -4,6 +4,7 @@ import com.fumbbl.ffb.ClientStateId;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.state.logic.BlitzLogicModule;
+import com.fumbbl.ffb.client.state.logic.ClientAction;
 import com.fumbbl.ffb.client.state.logic.interaction.InteractionResult;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.Game;
@@ -11,6 +12,8 @@ import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
+
+import java.util.Optional;
 
 public class KickEmBlitzLogicModule extends BlitzLogicModule {
 	public KickEmBlitzLogicModule(FantasyFootballClient client) {
@@ -25,6 +28,14 @@ public class KickEmBlitzLogicModule extends BlitzLogicModule {
 	@Override
 	protected PlayerAction moveAction() {
 		return PlayerAction.KICK_EM_BLITZ;
+	}
+
+	/**
+	 * A Kick 'Em blitz attacks a downed opponent by clicking on them, the block actions do not apply.
+	 */
+	@Override
+	public Optional<Player<?>> blitzTargetFor(ClientAction action) {
+		return Optional.empty();
 	}
 
 	@Override

@@ -83,8 +83,11 @@ public class StepChomp extends AbstractStepWithReRoll {
 		getResult().setNextAction(StepAction.NEXT_STEP);
 		Game game = getGameState().getGame();
 		ActingPlayer actingPlayer = game.getActingPlayer();
-		if (actingPlayer.getPlayer().hasSkillProperty(NamedProperties.canPinPlayers) && usingChomp &&
-			!actingPlayer.isStandingUp()) {
+		// a player that stood up may only chomp during a blitz, a prone player can not declare a Chomp or Block action.
+		// isStandingUp() stays set for the rest of the activation, also if standing up required no roll.
+		boolean standingUpAllowed = actingPlayer.getPlayerAction() != null && actingPlayer.getPlayerAction().isBlitzing();
+		if (actingPlayer.getPlayer().hasSkillProperty(NamedProperties.canPinPlayers) && usingChomp
+			&& (!actingPlayer.isStandingUp() || standingUpAllowed)) {
 			getResult().setNextAction(StepAction.GOTO_LABEL, gotoLabelOnEnd);
 
 			if (ReRolledActions.CHOMP == getReRolledAction()) {

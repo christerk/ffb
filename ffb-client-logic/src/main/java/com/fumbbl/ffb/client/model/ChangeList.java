@@ -9,7 +9,35 @@ public class ChangeList {
 	private final List<VersionChangeList> versions = new ArrayList<>();
 
 	public ChangeList() {
-		versions.add(new VersionChangeList("3.4.1")
+		versions.add(new VersionChangeList("3.6.1")
+			.addBehaviorChange("Trickster: Can also be used when targeted by Hypnotic Gaze, Black Ink, \"Excuse Me, Are You a Zoat?\" or Look Into My Eyes")
+			.addBugfix("Chomp: Using Trickster or Furious Outburst now ends all chomps the player is involved in, both the ones held by them and the ones on them, regardless of where the player is placed")
+			.addBugfix("Diving Tackle: Could be used by players that were chomped or rooted")
+			.addBugfix("Chomp: A blitzing player who had stood up without a roll (MA 3+ or Jump Up) made a regular block instead")
+			.addBugfix("Chomp: The block menu offered Chomp against an opponent the player had already chomped")
+			.addBugfix("Chomp: The Chomp hotkey had no effect")
+			.addBugfix("Blitz: The hotkeys for Block, Stab, Chainsaw, Projectile Vomit and Breathe Fire were used against the blitzing player instead of the blitz target. In 2016 they apply to the only adjacent opponent that can be blocked")
+			.addBugfix("Kick 'Em: During a Kick 'Em blitz the block hotkeys were used against the blitzing player, they now have no effect there")
+			.addBugfix("Block: The server accepted a block of a player against themselves, e.g. sent by a block hotkey during a block action in 2016 and 2020, and rolled the block dice against the acting player")
+			.addBugfix("Squig Rage: A Ball & Chain player forced to block by Squig Rage was forced to follow up")
+			.addBugfix("Diving Catch: Catching an accurate pass in an adjacent square wrongly applied a -1 modifier")
+			.addBugfix("Cheering Fans: The tooltip and kick-off description now state that the extra assist applies to the first block in the team's next turn instead of their next block")
+		);
+
+		versions.add(new VersionChangeList("3.6.0")
+			.addBugfix("Crushing Blow: Declining Crushing Blow after an armour break logged the armour roll a second time after the injury roll")
+			.addBugfix("Chomp: Client threw an error when hovering over players after (re)loading a game in which a player had used Chomp")
+			.addBugfix("Steady Footing: Could be used outside of the player's own activation, e.g. when being blocked, during a pass block or kick-off return, or when hit by a thrown rock")
+			.addBehaviorChange("Passes and bombs: A roll that is a 1 after modifiers is now inaccurate instead of a fumble, a natural 1 or a result of 0 or lower after modifiers is still a fumble. Throw Team-Mate and Kick Team-Mate are not affected")
+			.addBehaviorChange("Grab: Cancels Sidestep of the block target during a Blitz again (November 2026 FAQ), unless disabled via game option. Choosing the push back square is still limited to Block actions")
+			.addBehaviorChange("Team Captain: No longer rolls to save a used team re-roll or Team Mascot")
+			.addBehaviorChange("Bullseye: One scatter roll of a thrown team-mate can be re-rolled, this has to be decided as soon as the roll is made. While deciding, the player is shown on the square they scattered from. On a superb throw it can be used to scatter the player only twice, it no longer lets the player land in the target square")
+		);
+
+		versions.add(new VersionChangeList("3.5.0")
+			.addFeature("Squig Rage")
+			.addFeature("Squig Restraint")
+			.addFeature("Bretonnian Pastries inducement (if enabled for the game): each one bought lets a coach move a Knocked Out player to the Reserves box on a 2+")
 			.addBugfix("Secure the Ball: A failed roll offered a Sure Hands re-roll")
 			.addBugfix("Catch: Catching an inaccurate pass or bomb wrongly applied a -1 modifier")
 			.addBugfix("Stalling: Game got stuck when a stalling player that received a pass that turn got hit by a rock and stayed on their feet with Steady Footing")
