@@ -168,8 +168,9 @@ public class StepSquigRage extends AbstractStepWithReRoll {
 
 		if (ArrayTool.isProvided(squigRageService.blockTargets(game, player))) {
 			getResult().addReport(new ReportSquigRage(player.getId(), ReportSquigRage.Outcome.MUST_BLOCK, null));
-			UtilServerSteps.changePlayerAction(this, player.getId(), PlayerAction.BLOCK, false);
+			// set before changing the action, the dice decorations updated by the change depend on it
 			actingPlayer.setMustCompleteAction(true);
+			UtilServerSteps.changePlayerAction(this, player.getId(), PlayerAction.BLOCK, false);
 			getResult().setNextAction(StepAction.NEXT_STEP);
 			return;
 		}
