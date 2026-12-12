@@ -471,8 +471,10 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	public void dialogClosed(IDialog pDialog) {
 		pDialog.hideDialog();
-		currentDialog = null;
-		currentDialogCloseListener = null;
+		if (currentDialog == pDialog) {
+			currentDialog = null;
+			currentDialogCloseListener = null;
+		}
 		if (DialogId.LEAVE_GAME == pDialog.getId()) {
 			if (((DialogLeaveGame) pDialog).isChoiceYes()) {
 				System.exit(0);
