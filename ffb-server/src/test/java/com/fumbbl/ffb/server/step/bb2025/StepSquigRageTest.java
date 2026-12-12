@@ -53,6 +53,7 @@ import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -225,6 +226,18 @@ class StepSquigRageTest {
 		assertEquals(ReportSquigRage.Outcome.MUST_BLOCK, squigRageReport().getOutcome());
 		utilServerSteps.verify(() -> UtilServerSteps.changePlayerAction(step, "squig", PlayerAction.BLOCK, false));
 		assertTrue(actingPlayer.isMustCompleteAction());
+	}
+
+	@Test
+	void forcedBlockIsMarkedBeforeTheActionChangeUpdatesTheDiceDecorations() {
+		when(diceRoller.rollSkill()).thenReturn(1);
+		List<Boolean> mustCompleteOnChange = new ArrayList<>();
+		utilServerSteps.when(() -> UtilServerSteps.changePlayerAction(step, "squig", PlayerAction.BLOCK, false))
+			.thenAnswer(invocation -> mustCompleteOnChange.add(actingPlayer.isMustCompleteAction()));
+
+		step.start();
+
+		assertEquals(Collections.singletonList(true), mustCompleteOnChange);
 	}
 
 	@Test
