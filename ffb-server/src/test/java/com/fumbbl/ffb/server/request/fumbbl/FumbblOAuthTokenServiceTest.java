@@ -53,7 +53,7 @@ class FumbblOAuthTokenServiceTest {
 
 	@Test
 	void requestsTokenWithClientCredentials() {
-		responses.add("{\"access_token\":\"abc\",\"token_type\":\"Bearer\",\"expires_in\":3600}");
+		responses.add("{\"access_token\":\"abc\",\"expires_in\":3600,\"token_type\":\"Bearer\"}");
 
 		assertEquals("abc", token());
 
@@ -87,34 +87,6 @@ class FumbblOAuthTokenServiceTest {
 		now += 1;
 		assertEquals("def", token());
 		assertEquals(2, requests.size());
-	}
-
-	@Test
-	void usesRefreshTokenWhenProvided() {
-		responses.add("{\"access_token\":\"abc\",\"expires_in\":60,\"refresh_token\":\"r1\"}");
-		responses.add("{\"access_token\":\"def\",\"expires_in\":3600}");
-
-		token();
-		now += 60_000L;
-		assertEquals("def", token());
-
-		assertEquals("refresh_token", requests.get(1).get("grant_type"));
-		assertEquals("r1", requests.get(1).get("refresh_token"));
-	}
-
-	@Test
-	void fallsBackToClientCredentialsIfRefreshFails() {
-		responses.add("{\"access_token\":\"abc\",\"expires_in\":60,\"refresh_token\":\"r1\"}");
-		responses.add("{\"error\":\"invalid_grant\"}");
-		responses.add("{\"access_token\":\"def\",\"expires_in\":3600}");
-
-		token();
-		now += 60_000L;
-		assertEquals("def", token());
-
-		assertEquals("refresh_token", requests.get(1).get("grant_type"));
-		assertEquals("client_credentials", requests.get(2).get("grant_type"));
-		assertTrue(errors.isEmpty());
 	}
 
 	@Test

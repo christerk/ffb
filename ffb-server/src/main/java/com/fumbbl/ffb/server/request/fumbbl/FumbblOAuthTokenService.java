@@ -18,8 +18,7 @@ import java.util.function.LongSupplier;
 
 /**
  * Obtains and caches an OAuth access token for this server via the client credentials grant and renews it before it
- * expires. If the token endpoint handed out a refresh token, renewal tries the refresh token grant first and falls
- * back to the client credentials grant.
+ * expires ({@code expires_in}).
  * <p>
  * One instance is shared by the server, all methods are thread safe.
  */
@@ -48,7 +47,6 @@ public class FumbblOAuthTokenService {
 
 	private String credentialsKey;
 	private String accessToken;
-	private String refreshToken;
 	private long expiresAt;
 	private long retryNotBefore;
 
@@ -108,42 +106,21 @@ public class FumbblOAuthTokenService {
 	 */
 	public synchronized void invalidate() {
 		accessToken = null;
-		refreshToken = null;
 		expiresAt = 0;
 		retryNotBefore = 0;
 	}
 
 	private void requestToken(String tokenUrl, String clientId, String clientSecret, Map<String, String> headers)
 		throws IOException {
-		JsonObject response = null;
-		if (refreshToken != null) {
-			Map<String, String> parameters = new LinkedHashMap<>();
-			parameters.put("grant_type", "refresh_token");
-			parameters.put("refresh_token", refreshToken);
-			parameters.put("client_id", clientId);
-			parameters.put("client_secret", clientSecret);
-			try {
-				response = post(tokenUrl, parameters, headers);
-			} catch (IOException | RuntimeException e) {
-				// refresh token rejected or expired, fall back to the client credentials grant
-				refreshToken = null;
-			}
-		}
-		if (response == null) {
-			Map<String, String> parameters = new LinkedHashMap<>();
-			parameters.put("grant_type", "client_credentials");
-			parameters.put("client_id", clientId);
-			parameters.put("client_secret", clientSecret);
-			response = post(tokenUrl, parameters, headers);
-		}
+		Map<String, String> parameters = new LinkedHashMap<>();
+		parameters.put("grant_type", "client_credentials");
+		parameters.put("client_id", clientId);
+		parameters.put("client_secret", clientSecret);
+		JsonObject response = post(tokenUrl, parameters, headers);
 
 		long expiresInMs = response.getLong("expires_in", 0L) * 1000L;
 		accessToken = response.getString("access_token", null);
 		expiresAt = clock.getAsLong() + (expiresInMs > 0 ? expiresInMs : DEFAULT_LIFETIME_MS);
-		String newRefreshToken = response.getString("refresh_token", null);
-		if (StringTool.isProvided(newRefreshToken)) {
-			refreshToken = newRefreshToken;
-		}
 	}
 
 	private JsonObject post(String tokenUrl, Map<String, String> parameters, Map<String, String> headers)
@@ -156,8 +133,8 @@ public class FumbblOAuthTokenService {
 		JsonObject object = json.asObject();
 		JsonValue token = object.get("access_token");
 		if (token == null || !token.isString() || !StringTool.isProvided(token.asString())) {
-			throw new IOException("Fumbbl token endpoint " + tokenUrl + " returned no access token (grant "
-				+ parameters.get("grant_type") + ", error: " + object.getString("error", "none") + ")");
+			throw new IOException("Fumbbl token endpoint " + tokenUrl + " returned no access token (error: "
+				+ object.getString("error", "none") + ")");
 		}
 		return object;
 	}
