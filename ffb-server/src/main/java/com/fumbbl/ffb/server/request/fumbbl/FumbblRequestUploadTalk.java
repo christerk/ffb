@@ -37,7 +37,7 @@ public class FumbblRequestUploadTalk extends ServerRequest {
 			server.getDebugLog().log(IServerLogLevel.DEBUG, gameId, DebugLog.FUMBBL_REQUEST, getRequestUrl() + " with payload " + chatJson);
 
 			String response = UtilServerHttpClient.postAuthorizedForm(getRequestUrl(), challengeResponse, "chat", chatJson,
-				new FumbblRequestHeaders().from(server.getProperties()));
+				new FumbblRequestHeaders().from(server));
 			server.getDebugLog().log(IServerLogLevel.DEBUG, gameId, response);
 
 		} catch (Exception ex) {

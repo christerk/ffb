@@ -1,5 +1,6 @@
 package com.fumbbl.ffb.server.util;
 
+import com.fumbbl.ffb.util.StringTool;
 import org.apache.http.HttpEntity;
 import org.apache.http.NameValuePair;
 import org.apache.http.client.config.RequestConfig;
@@ -96,7 +97,9 @@ public class UtilServerHttpClient {
 		HttpClientBuilder clientBuilder = getHttpClientBuilder();
 
 		MultipartEntityBuilder entityBuilder = MultipartEntityBuilder.create();
-		entityBuilder.addTextBody("response", challengeResponse);
+		if (StringTool.isProvided(challengeResponse)) {
+			entityBuilder.addTextBody("response", challengeResponse);
+		}
 		entityBuilder.addBinaryBody("f", resultXml.getBytes(CHARACTER_ENCODING), ContentType.TEXT_XML, "result.xml");
 
 		return post(clientBuilder, url, entityBuilder.build(), headers);
@@ -113,11 +116,24 @@ public class UtilServerHttpClient {
 		HttpClientBuilder clientBuilder = getHttpClientBuilder();
 
 		List<NameValuePair> params = new ArrayList<>();
-		params.add(new BasicNameValuePair("response", challengeResponse));
+		if (StringTool.isProvided(challengeResponse)) {
+			params.add(new BasicNameValuePair("response", challengeResponse));
+		}
 		params.add(new BasicNameValuePair(key, payload));
 
 		UrlEncodedFormEntity entity = new UrlEncodedFormEntity(params);
 		return post(clientBuilder, url, entity, headers);
+	}
+
+	public static String postForm(String url, Map<String, String> formParameters, Map<String, String> headers)
+		throws IOException {
+
+		HttpClientBuilder clientBuilder = getHttpClientBuilder();
+
+		List<NameValuePair> params = new ArrayList<>();
+		formParameters.forEach((key, value) -> params.add(new BasicNameValuePair(key, value)));
+
+		return post(clientBuilder, url, new UrlEncodedFormEntity(params, CHARACTER_ENCODING), headers);
 	}
 
 	public static String post(String url, File file) throws IOException {

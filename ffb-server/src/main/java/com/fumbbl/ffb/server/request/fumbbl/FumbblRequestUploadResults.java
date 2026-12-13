@@ -62,7 +62,7 @@ public class FumbblRequestUploadResults extends ServerRequest {
 		try {
 
 			String responseXml = UtilServerHttpClient.postMultipartXml(getRequestUrl(), challengeResponse, resultXml,
-				new FumbblRequestHeaders().from(server.getProperties()));
+				new FumbblRequestHeaders().from(server));
 			server.getDebugLog().log(IServerLogLevel.DEBUG, getGameState().getGame().getId(), DebugLog.FUMBBL_RESPONSE, responseXml);
 
 			if (StringTool.isProvided(responseXml)) {

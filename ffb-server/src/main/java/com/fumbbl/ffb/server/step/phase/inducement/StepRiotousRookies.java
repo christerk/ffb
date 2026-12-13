@@ -101,7 +101,7 @@ public class StepRiotousRookies extends AbstractStep {
 
 		try {
 			String name = unquote(UtilServerHttpClient.fetchPage(url.toString(),
-				new FumbblRequestHeaders().from(getGameState().getServer().getProperties())));
+				new FumbblRequestHeaders().from(getGameState().getServer())));
 			if (StringTool.isProvided(name)) {
 				return name;
 			}
