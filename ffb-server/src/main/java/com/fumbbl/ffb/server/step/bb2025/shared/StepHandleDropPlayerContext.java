@@ -9,7 +9,6 @@ import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.factory.ReportFactory;
 import com.fumbbl.ffb.injury.context.InjuryContext;
-import com.fumbbl.ffb.injury.context.ModifiedInjuryContext;
 import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.InjuryModificationOption;
@@ -97,11 +96,6 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 						if (successful) {
 							takeEdge(childId);
 						}
-					} else if (successful) {
-						getGameState().getGame().getPlayerById(playerId).markUsed(skill, getGameState().getGame());
-						successfulSkillUse(dropPlayerContext.getInjuryResult());
-					} else {
-						dropPlayerContext.getInjuryResult().injuryContext().setModifiedInjuryContext(null);
 					}
 					consume(parameter);
 					return true;
@@ -119,40 +113,10 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 			return handleTreeCommand(pReceivedCommand);
 		}
 		StepCommandStatus commandStatus = super.handleCommand(pReceivedCommand);
-		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
-			if (pReceivedCommand.getCommand().getId() == NetCommandId.CLIENT_USE_SKILL) {
-				commandStatus = StepCommandStatus.EXECUTE_STEP;
-				ClientCommandUseSkill clientCommandUseSkill = (ClientCommandUseSkill) pReceivedCommand.getCommand();
-				Skill skill = clientCommandUseSkill.getSkill();
-				InjuryResult injuryResult = dropPlayerContext.getInjuryResult();
-				getResult().addReport(new ReportSkillUse(clientCommandUseSkill.getPlayerId(), skill, clientCommandUseSkill.isSkillUsed(), injuryResult.injuryContext().getModifiedInjuryContext().getSkillUse()));
-				if (clientCommandUseSkill.isSkillUsed()) {
-
-					if (skill.getSkillBehaviour().getInjuryContextModification().requiresConditionalReRollSkill()) {
-						getGameState().pushCurrentStepOnStack();
-						Sequence sequence = new Sequence(getGameState());
-						sequence.add(StepId.PRO, StepParameter.from(StepParameterKey.PLAYER_ID, clientCommandUseSkill.getPlayerId()));
-						getGameState().getStepStack().push(sequence.getSequence());
-						commandStatus = StepCommandStatus.SKIP_STEP;
-						getResult().setNextAction(StepAction.NEXT_STEP);
-					} else {
-						getGameState().getGame().getPlayerById(clientCommandUseSkill.getPlayerId()).markUsed(skill, getGameState().getGame());
-						successfulSkillUse(injuryResult);
-					}
-				}
-			}
-		}
-
 		if (commandStatus == StepCommandStatus.EXECUTE_STEP) {
 			executeStep();
 		}
 		return commandStatus;
-	}
-
-	private void successfulSkillUse(InjuryResult injuryResult) {
-		injuryResult.injuryContext().getModifiedInjuryContext().getReports().forEach(report -> getResult().addReport(report));
-		injuryResult.swapToAlternateContext(this, getGameState().getGame());
-		dropPlayerContext.setEndTurn(dropPlayerContext.isModifiedInjuryEndsTurn());
 	}
 
 	@Override
@@ -174,25 +138,8 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 					return;
 				}
 				finishTree();
-				drop(game, injuryResult);
-			} else if (injuryResult.injuryContext().getModifiedInjuryContext() != null && !injuryResult.isAlreadyReported()) {
-				injuryResult.report(this);
-				ModifiedInjuryContext injuryContext = injuryResult.injuryContext().getModifiedInjuryContext();
-				skill = injuryContext.getUsedSkill();
-
-				if (skill.getSkillBehaviour().getInjuryContextModification().appliesToDefender()) {
-					playerId = injuryContext.fDefenderId;
-				} else if (StringTool.isProvided(injuryContext.fAttackerId)) {
-					playerId = injuryContext.fAttackerId;
-				} else {
-					playerId = game.getActingPlayer().getPlayerId();
-				}
-
-				UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(playerId, skill, 0), true);
-				getResult().setNextAction(StepAction.CONTINUE);
-			} else {
-				drop(game, injuryResult);
 			}
+			drop(game, injuryResult);
 		}
 	}
 
