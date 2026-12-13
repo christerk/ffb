@@ -27,6 +27,7 @@ import com.fumbbl.ffb.server.net.ServerNetworkEntropyTask;
 import com.fumbbl.ffb.server.net.SessionManager;
 import com.fumbbl.ffb.server.net.SessionTimeoutTask;
 import com.fumbbl.ffb.server.request.ServerRequestProcessor;
+import com.fumbbl.ffb.server.request.fumbbl.FumbblOAuthTokenService;
 import com.fumbbl.ffb.server.util.rng.Fortuna;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.DateTool;
@@ -74,6 +75,7 @@ public class FantasyFootballServer implements IFactorySource {
 	private ServerReplayer fReplayer;
 	private ServerRequestProcessor fServerRequestProcessor;
 	private boolean fBlockingNewGames;
+	private final FumbblOAuthTokenService fumbblOAuthTokenService = new FumbblOAuthTokenService();
 
 	private Timer fServerGameTimeTimer;
 	private Timer fDbKeepAliveTimer;
@@ -368,6 +370,10 @@ public class FantasyFootballServer implements IFactorySource {
 
 	public Properties getProperties() {
 		return fProperties;
+	}
+
+	public FumbblOAuthTokenService getFumbblOAuthTokenService() {
+		return fumbblOAuthTokenService;
 	}
 
 	public DbUpdater getDbUpdater() {

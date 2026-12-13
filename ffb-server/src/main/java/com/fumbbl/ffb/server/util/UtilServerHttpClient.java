@@ -1,5 +1,7 @@
 package com.fumbbl.ffb.server.util;
 
+import com.fumbbl.ffb.util.StringTool;
+
 import org.apache.http.HttpEntity;
 import org.apache.http.NameValuePair;
 import org.apache.http.client.config.RequestConfig;
@@ -32,6 +34,11 @@ import java.util.logging.Logger;
 public class UtilServerHttpClient {
 
 	public static final int CONNECTION_TIMEOUT = 10000;
+	/**
+	 * Timeout for waiting on data and on a pooled connection when requesting an OAuth token, so a stalled token
+	 * endpoint cannot hold up the caller indefinitely.
+	 */
+	public static final int TOKEN_REQUEST_TIMEOUT = 10000;
 	public static final String CHARACTER_ENCODING = "UTF-8";
 
 	static {
@@ -96,7 +103,9 @@ public class UtilServerHttpClient {
 		HttpClientBuilder clientBuilder = getHttpClientBuilder();
 
 		MultipartEntityBuilder entityBuilder = MultipartEntityBuilder.create();
-		entityBuilder.addTextBody("response", challengeResponse);
+		if (StringTool.isProvided(challengeResponse)) {
+			entityBuilder.addTextBody("response", challengeResponse);
+		}
 		entityBuilder.addBinaryBody("f", resultXml.getBytes(CHARACTER_ENCODING), ContentType.TEXT_XML, "result.xml");
 
 		return post(clientBuilder, url, entityBuilder.build(), headers);
@@ -113,11 +122,26 @@ public class UtilServerHttpClient {
 		HttpClientBuilder clientBuilder = getHttpClientBuilder();
 
 		List<NameValuePair> params = new ArrayList<>();
-		params.add(new BasicNameValuePair("response", challengeResponse));
+		if (StringTool.isProvided(challengeResponse)) {
+			params.add(new BasicNameValuePair("response", challengeResponse));
+		}
 		params.add(new BasicNameValuePair(key, payload));
 
 		UrlEncodedFormEntity entity = new UrlEncodedFormEntity(params);
 		return post(clientBuilder, url, entity, headers);
+	}
+
+	public static String postForm(String url, Map<String, String> formParameters, Map<String, String> headers)
+		throws IOException {
+
+		HttpClientBuilder clientBuilder = getHttpClientBuilder(RequestConfig.custom()
+			.setSocketTimeout(TOKEN_REQUEST_TIMEOUT)
+			.setConnectionRequestTimeout(TOKEN_REQUEST_TIMEOUT));
+
+		List<NameValuePair> params = new ArrayList<>();
+		formParameters.forEach((key, value) -> params.add(new BasicNameValuePair(key, value)));
+
+		return post(clientBuilder, url, new UrlEncodedFormEntity(params, CHARACTER_ENCODING), headers);
 	}
 
 	public static String post(String url, File file) throws IOException {
@@ -150,7 +174,10 @@ public class UtilServerHttpClient {
 	}
 
 	private static HttpClientBuilder getHttpClientBuilder() {
-		RequestConfig.Builder requestBuilder = RequestConfig.custom();
+		return getHttpClientBuilder(RequestConfig.custom());
+	}
+
+	private static HttpClientBuilder getHttpClientBuilder(RequestConfig.Builder requestBuilder) {
 		requestBuilder.setConnectTimeout(CONNECTION_TIMEOUT);
 		requestBuilder.setRedirectsEnabled(true);
 
