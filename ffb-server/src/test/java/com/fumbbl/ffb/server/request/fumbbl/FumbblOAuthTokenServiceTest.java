@@ -11,8 +11,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -155,5 +162,99 @@ class FumbblOAuthTokenServiceTest {
 
 		assertNull(token());
 		assertEquals(1, errors.size());
+	}
+
+	@Test
+	void parsesExpiresInGivenAsString() {
+		responses.add("{\"access_token\":\"abc\",\"expires_in\":\"3600\"}");
+
+		assertEquals("abc", token());
+		now += 3_600_000L - FumbblOAuthTokenService.EXPIRY_MARGIN_MS - 1;
+		assertEquals("abc", token());
+		assertEquals(1, requests.size());
+		assertTrue(errors.isEmpty());
+	}
+
+	@Test
+	void usesDefaultLifetimeForUnparsableExpiresIn() {
+		responses.add("{\"access_token\":\"abc\",\"expires_in\":\"soon\"}");
+
+		assertEquals("abc", token());
+		now += FumbblOAuthTokenService.DEFAULT_LIFETIME_MS - FumbblOAuthTokenService.EXPIRY_MARGIN_MS - 1;
+		assertEquals("abc", token());
+		assertEquals(1, requests.size());
+		assertTrue(errors.isEmpty());
+	}
+
+	@Test
+	void doesNotBlockCallerWithValidTokenWhileRenewing() throws Exception {
+		CountDownLatch renewalStarted = new CountDownLatch(1);
+		CountDownLatch releaseRenewal = new CountDownLatch(1);
+		AtomicInteger calls = new AtomicInteger();
+		service = new FumbblOAuthTokenService((url, parameters, headers) -> {
+			if (calls.incrementAndGet() == 1) {
+				return "{\"access_token\":\"abc\",\"expires_in\":3600}";
+			}
+			renewalStarted.countDown();
+			awaitQuietly(releaseRenewal);
+			return "{\"access_token\":\"def\",\"expires_in\":3600}";
+		}, () -> now);
+
+		assertEquals("abc", token());
+		now += 3_600_000L - FumbblOAuthTokenService.EXPIRY_MARGIN_MS;
+
+		ExecutorService executor = Executors.newSingleThreadExecutor();
+		try {
+			Future<String> renewing = executor.submit(this::token);
+			assertTrue(renewalStarted.await(5, TimeUnit.SECONDS));
+
+			// the renewal hangs, but the still valid token is handed out without waiting for it
+			assertEquals("abc", token());
+			assertFalse(renewing.isDone());
+
+			releaseRenewal.countDown();
+			assertEquals("def", renewing.get(5, TimeUnit.SECONDS));
+			assertEquals("def", token());
+			assertEquals(2, calls.get());
+		} finally {
+			releaseRenewal.countDown();
+			executor.shutdownNow();
+		}
+	}
+
+	@Test
+	void callersWithoutTokenWaitForTheRenewalInFlight() throws Exception {
+		CountDownLatch requestStarted = new CountDownLatch(1);
+		CountDownLatch releaseRequest = new CountDownLatch(1);
+		AtomicInteger calls = new AtomicInteger();
+		service = new FumbblOAuthTokenService((url, parameters, headers) -> {
+			calls.incrementAndGet();
+			requestStarted.countDown();
+			awaitQuietly(releaseRequest);
+			return "{\"access_token\":\"abc\",\"expires_in\":3600}";
+		}, () -> now);
+
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+		try {
+			Future<String> first = executor.submit(this::token);
+			assertTrue(requestStarted.await(5, TimeUnit.SECONDS));
+			Future<String> second = executor.submit(this::token);
+
+			releaseRequest.countDown();
+			assertEquals("abc", first.get(5, TimeUnit.SECONDS));
+			assertEquals("abc", second.get(5, TimeUnit.SECONDS));
+			assertEquals(1, calls.get());
+		} finally {
+			releaseRequest.countDown();
+			executor.shutdownNow();
+		}
+	}
+
+	private static void awaitQuietly(CountDownLatch latch) {
+		try {
+			latch.await(10, TimeUnit.SECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
 	}
 }

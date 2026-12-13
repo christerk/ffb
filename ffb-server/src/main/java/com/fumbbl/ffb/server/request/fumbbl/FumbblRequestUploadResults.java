@@ -54,6 +54,9 @@ public class FumbblRequestUploadResults extends ServerRequest {
 
 		FantasyFootballServer server = pRequestProcessor.getServer();
 		String challengeResponse = UtilFumbblRequest.getFumbblAuthChallengeResponseForFumbblUser(server);
+		if (!StringTool.isProvided(challengeResponse) && FumbblAuthMode.from(server.getProperties()).usesChallenge()) {
+			throw new FantasyFootballException("Unable to obtain a Fumbbl challenge response for the result upload");
+		}
 		FumbblResult fumbblResult = new FumbblResult(getGameState().getGame());
 		String resultXml = fumbblResult.toXml(true);
 		server.getDebugLog().log(IServerLogLevel.DEBUG, getGameState().getGame().getId(), resultXml);

@@ -1,6 +1,7 @@
 package com.fumbbl.ffb.server.util;
 
 import com.fumbbl.ffb.util.StringTool;
+
 import org.apache.http.HttpEntity;
 import org.apache.http.NameValuePair;
 import org.apache.http.client.config.RequestConfig;
@@ -33,6 +34,11 @@ import java.util.logging.Logger;
 public class UtilServerHttpClient {
 
 	public static final int CONNECTION_TIMEOUT = 10000;
+	/**
+	 * Timeout for waiting on data and on a pooled connection when requesting an OAuth token, so a stalled token
+	 * endpoint cannot hold up the caller indefinitely.
+	 */
+	public static final int TOKEN_REQUEST_TIMEOUT = 10000;
 	public static final String CHARACTER_ENCODING = "UTF-8";
 
 	static {
@@ -128,7 +134,9 @@ public class UtilServerHttpClient {
 	public static String postForm(String url, Map<String, String> formParameters, Map<String, String> headers)
 		throws IOException {
 
-		HttpClientBuilder clientBuilder = getHttpClientBuilder();
+		HttpClientBuilder clientBuilder = getHttpClientBuilder(RequestConfig.custom()
+			.setSocketTimeout(TOKEN_REQUEST_TIMEOUT)
+			.setConnectionRequestTimeout(TOKEN_REQUEST_TIMEOUT));
 
 		List<NameValuePair> params = new ArrayList<>();
 		formParameters.forEach((key, value) -> params.add(new BasicNameValuePair(key, value)));
@@ -166,7 +174,10 @@ public class UtilServerHttpClient {
 	}
 
 	private static HttpClientBuilder getHttpClientBuilder() {
-		RequestConfig.Builder requestBuilder = RequestConfig.custom();
+		return getHttpClientBuilder(RequestConfig.custom());
+	}
+
+	private static HttpClientBuilder getHttpClientBuilder(RequestConfig.Builder requestBuilder) {
 		requestBuilder.setConnectTimeout(CONNECTION_TIMEOUT);
 		requestBuilder.setRedirectsEnabled(true);
 
