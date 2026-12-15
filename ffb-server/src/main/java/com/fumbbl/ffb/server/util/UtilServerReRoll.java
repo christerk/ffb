@@ -44,12 +44,14 @@ public class UtilServerReRoll {
 	public static boolean askForReRollIfAvailable(GameState gameState, ActingPlayer actingPlayer,
 																								ReRolledAction reRolledAction, int minimumRoll, boolean fumble,
 																								Skill modifyingSkill, Set<Skill> ignoreSkills) {
-
-		Skill reRollSkill = getReRollSkill(gameState, actingPlayer, reRolledAction, ignoreSkills);
-		Player<?> player = actingPlayer.getPlayer();
-
-		return askForReRollIfAvailable(gameState, player, reRolledAction, minimumRoll, fumble, modifyingSkill, reRollSkill);
-
+		// the service resolves the re-roll skill itself, so the ignored skills have to be part of the request,
+		// otherwise a skill re-roll that is not available (e.g. Dodge cancelled by Tackle) is offered again
+		return gameState.getReRollService().askForReRollIfAvailable(
+			ReRollRequest.forActingPlayer(gameState, actingPlayer, reRolledAction, minimumRoll)
+				.fumble(fumble)
+				.modifyingSkill(modifyingSkill)
+				.ignoreSkills(ignoreSkills)
+				.build());
 	}
 
 

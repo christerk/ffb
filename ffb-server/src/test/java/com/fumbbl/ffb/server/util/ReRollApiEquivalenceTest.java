@@ -28,6 +28,7 @@ import java.util.Set;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -156,6 +157,24 @@ class ReRollApiEquivalenceTest {
 			utilCards.verify(() -> UtilCards.getUnusedRerollSource(eq(fixture.actingPlayer), eq(ACTION),
 				eq(fixture.ignoreSkills)));
 		}
+	}
+
+	@Test
+	void actingPlayerDoesNotOfferIgnoredSkillReRoll() {
+		Fixture fixture = new Fixture();
+		ReRollSource reRollSource = mock(ReRollSource.class);
+		when(reRollSource.getSkill(fixture.game)).thenReturn(fixture.resolvedReRollSkill);
+		try (MockedStatic<UtilCards> utilCards = Mockito.mockStatic(UtilCards.class)) {
+			// the skill re-roll is only found if the ignored skills are not taken into account
+			utilCards.when(() -> UtilCards.getUnusedRerollSource(any(), any(), any())).thenReturn(reRollSource);
+			utilCards.when(() -> UtilCards.getUnusedRerollSource(any(), any(), eq(fixture.ignoreSkills))).thenReturn(null);
+			UtilServerReRoll.askForReRollIfAvailable(fixture.gameState, fixture.actingPlayer, ACTION, MINIMUM_ROLL, false,
+				null, fixture.ignoreSkills);
+		}
+		ArgumentCaptor<ReRollRequest> request = ArgumentCaptor.forClass(ReRollRequest.class);
+		verify(fixture.mechanic).askForReRollIfAvailable(request.capture());
+		assertEquals(fixture.actingPlayerPlayer, request.getValue().getPlayer());
+		assertNull(request.getValue().getReRollSkill());
 	}
 
 	@Test

@@ -23,6 +23,7 @@ public class ChangeList {
 			.addBugfix("Squig Rage: A Ball & Chain player forced to block by Squig Rage showed block dice on adjacent team-mates")
 			.addBugfix("Diving Catch: Catching an accurate pass in an adjacent square wrongly applied a -1 modifier")
 			.addBugfix("Cheering Fans: The tooltip and kick-off description now state that the extra assist applies to the first block in the team's next turn instead of their next block")
+			.addBugfix("Dodge (2016/2020): A failed dodge away from a player with Tackle still offered a Dodge re-roll, choosing it stalled the game")
 		);
 
 		versions.add(new VersionChangeList("3.6.0")
