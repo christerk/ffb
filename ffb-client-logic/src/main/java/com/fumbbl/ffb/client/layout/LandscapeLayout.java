@@ -1,5 +1,7 @@
 package com.fumbbl.ffb.client.layout;
 
+import com.fumbbl.ffb.CommonProperty;
+import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.LayoutSettings;
 
 import java.awt.Dimension;
@@ -39,11 +41,20 @@ final class LandscapeLayout extends ClientLayoutManager {
 
 	@Override
 	protected LayoutCalculator.Size referenceContentSize() {
-		double offset = settings.getDividerOffset();
+		double offset = getDividerOffset();
 		if (offset == 0) {
 			return defaultReference;
 		}
 		return new LayoutCalculator.Size(defaultReference.width + offset, defaultReference.height);
+	}
+
+	@Override
+	public CommonProperty getDividerOffsetProperty() {
+		if (settings.getLayout() == ClientLayout.WIDE) {
+			return CommonProperty.SETTING_WIDE_DIVIDER_OFFSET;
+		}
+
+		return CommonProperty.SETTING_LANDSCAPE_DIVIDER_OFFSET;
 	}
 
 	@Override

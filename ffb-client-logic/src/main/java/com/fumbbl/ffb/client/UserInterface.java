@@ -144,8 +144,9 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fSideBarAway = new SideBarComponent(getClient(), false, uiDimensionProvider, dugoutDimensionProvider, styleProvider,
 				fontCache, markerService);
 		fDesktop = new JDesktopPane();
-		logDivider = new LogDividerComponent(this, fDesktop, fFieldComponent, windowSizing, () -> activeLayout,
-				this::applyClientLayout);
+		logDivider = new LogDividerComponent(fClient, this, fDesktop, fFieldComponent,
+				windowSizing, () -> activeLayout, this::applyClientLayout);
+		logDivider.restoreOffset();
 		layoutPanel = new ClientLayoutPanel(fFieldComponent, fSideBarHome, fSideBarAway, fScoreBar, fLog, fChat,
 				logDivider);
 
@@ -236,6 +237,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		boolean orientationChanged = previousLayout.getSettings().getLayout() != settings.getLayout();
 
 		activeLayout = ClientLayoutManager.forSettings(settings);
+		logDivider.restoreOffset();
 
 		if (orientationChanged) {
 			windowSizing.enforceMinimumSize(this, fDesktop, activeLayout.minimumContentSize());
@@ -422,6 +424,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	private void initOnUiThread(GameOptions gameOptions) {
+
+		setLayout(LayoutSettings.load(getClient()));
 
 		if (gameOptions != null && ArrayTool.isProvided(gameOptions.getOptions())) {
 			getStatusReport().init(gameOptions);

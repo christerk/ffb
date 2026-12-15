@@ -1,5 +1,6 @@
 package com.fumbbl.ffb.client.layout;
 
+import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.LayoutSettings;
 
@@ -36,6 +37,7 @@ public abstract class ClientLayoutManager {
 
 	private Dimension viewportSize;
 	private double viewportScale;
+	private double dividerOffset;
 	private LayoutCalculator.Size arrangedReference;
 
 	protected ClientLayoutManager(LayoutSettings settings) {
@@ -201,9 +203,20 @@ public abstract class ClientLayoutManager {
 				requestedHeight / referenceHeight, minimumHeight / referenceHeight);
 	}
 
+	public CommonProperty getDividerOffsetProperty() {
+		return null;
+	}
+
+	public double getDividerOffset() {
+		return dividerOffset;
+	}
+
+	public void setDividerOffset(double offset) {
+		dividerOffset = offset;
+	}
+
 	public void rememberContentWidth(double fittedWidth) {
-		double offset = fittedWidth / viewportScale - defaultReferenceContentSize().width;
-		settings.setDividerOffset(offset);
+		dividerOffset = fittedWidth / viewportScale - defaultReferenceContentSize().width;
 	}
 
 	public int prepareGuiScaleChange(ClientLayoutManager previous, Dimension viewport) {

@@ -1,5 +1,6 @@
 package com.fumbbl.ffb.client;
 
+import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.client.layout.ClientLayoutManager;
 
 import javax.swing.JDesktopPane;
@@ -21,6 +22,7 @@ final class LogDividerComponent extends JPanel {
 	private static final int HANDLE_HEIGHT = 5;
 	private static final double MINIMUM_PITCH_FRACTION = 0.5;
 
+	private final FantasyFootballClient client;
 	private final JFrame window;
 	private final JDesktopPane desktop;
 	private final Component pitch;
@@ -28,8 +30,9 @@ final class LogDividerComponent extends JPanel {
 	private final Supplier<ClientLayoutManager> currentLayout;
 	private final Runnable applyClientLayout;
 
-	LogDividerComponent(JFrame window, JDesktopPane desktop, Component pitch, WindowSizing windowSizing,
-			Supplier<ClientLayoutManager> currentLayout, Runnable applyClientLayout) {
+	LogDividerComponent(FantasyFootballClient client, JFrame window, JDesktopPane desktop, Component pitch,
+			WindowSizing windowSizing, Supplier<ClientLayoutManager> currentLayout, Runnable applyClientLayout) {
+		this.client = client;
 		this.window = window;
 		this.desktop = desktop;
 		this.pitch = pitch;
@@ -54,6 +57,11 @@ final class LogDividerComponent extends JPanel {
 					int requestedHeight = event.getYOnScreen() - grabOffset - pitch.getLocationOnScreen().y;
 					requestPitchHeight(requestedHeight);
 				}
+			}
+
+			@Override
+			public void mouseReleased(MouseEvent event) {
+				persistOffset();
 			}
 		};
 		addMouseListener(drag);
@@ -97,7 +105,29 @@ final class LogDividerComponent extends JPanel {
 	}
 
 	private boolean supports(ClientLayoutManager layout) {
-		ClientLayout orientation = layout.getSettings().getLayout();
-		return orientation == ClientLayout.LANDSCAPE || orientation == ClientLayout.WIDE;
+		return layout.getDividerOffsetProperty() != null;
+	}
+
+	void restoreOffset() {
+		ClientLayoutManager layout = currentLayout.get();
+		CommonProperty property = layout.getDividerOffsetProperty();
+
+		if (property != null) {
+			layout.setDividerOffset(Double.parseDouble(client.getProperty(property)));
+		}
+	}
+
+	private void persistOffset() {
+		ClientLayoutManager layout = currentLayout.get();
+		CommonProperty property = layout.getDividerOffsetProperty();
+
+		if (property != null) {
+			double offset = layout.getDividerOffset();
+
+			if (offset != Double.parseDouble(client.getProperty(property))) {
+				client.setProperty(property, Double.toString(offset));
+				client.saveUserSettings(false);
+			}
+		}
 	}
 }

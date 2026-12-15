@@ -3,8 +3,6 @@ package com.fumbbl.ffb.client;
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.IClientPropertyValue;
 
-import java.util.EnumMap;
-
 public class LayoutSettings {
 
 	public static final double MIN_GUI_SCALE = 0.25;
@@ -15,7 +13,6 @@ public class LayoutSettings {
 
 	private final ClientLayout layout;
 	private final double guiScale;
-	private final EnumMap<ClientLayout, Double> dividerOffsets = new EnumMap<>(ClientLayout.class);
 	private final boolean preservePitchSize;
 	private final boolean flexiblePortraitResize;
 	private final boolean flexibleSquareResize;
@@ -51,14 +48,6 @@ public class LayoutSettings {
 
 	public double getGuiScale() {
 		return guiScale;
-	}
-
-	public double getDividerOffset() {
-		return dividerOffsets.getOrDefault(layout, 0.0);
-	}
-
-	public void setDividerOffset(double offset) {
-		dividerOffsets.put(layout, offset);
 	}
 
 	public boolean isPreservePitchSize() {
