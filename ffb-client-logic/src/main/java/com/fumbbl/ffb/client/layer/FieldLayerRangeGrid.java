@@ -21,31 +21,41 @@ import java.awt.Rectangle;
 public class FieldLayerRangeGrid extends FieldLayer {
 
 	private FieldCoordinate fCenterCoordinate;
+	private boolean throwTeamMate;
 
 	public FieldLayerRangeGrid(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
-														 PitchViewport pitchViewport, FontCache fontCache) {
+			PitchViewport pitchViewport, FontCache fontCache) {
 		super(pClient, pitchDimensionProvider, pitchViewport, fontCache);
 	}
 
 	public boolean drawRangeGrid(FieldCoordinate pCenterCoordinate, boolean pThrowTeamMate) {
-		if ((pCenterCoordinate != null) && !pCenterCoordinate.equals(fCenterCoordinate)) {
-			PassMechanic mechanic = (PassMechanic) getClient().getGame().getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.PASS.name());
+		if (pCenterCoordinate != null
+				&& (!pCenterCoordinate.equals(fCenterCoordinate) || throwTeamMate != pThrowTeamMate)) {
 			fCenterCoordinate = pCenterCoordinate;
-			for (int y = 0; y < FieldCoordinate.FIELD_HEIGHT; y++) {
-				for (int x = 0; x < FieldCoordinate.FIELD_WIDTH; x++) {
-					FieldCoordinate coordinate = new FieldCoordinate(x, y);
-					clear(coordinate, false);
-					PassingDistance passingDistance = mechanic.findPassingDistance(getClient().getGame(), fCenterCoordinate,
-							coordinate, pThrowTeamMate);
-					if (passingDistance != null) {
-						markSquare(coordinate, FieldLayerRangeRuler.getColorForPassingDistance(passingDistance));
-					}
+			throwTeamMate = pThrowTeamMate;
+			redrawRangeGrid();
+			return true;
+		}
+		return false;
+	}
+
+	private void redrawRangeGrid() {
+		clear(true);
+
+		PassMechanic mechanic = (PassMechanic) getClient().getGame()
+				.getFactory(FactoryType.Factory.MECHANIC)
+				.forName(Mechanic.Type.PASS.name());
+
+		for (int y = 0; y < FieldCoordinate.FIELD_HEIGHT; y++) {
+			for (int x = 0; x < FieldCoordinate.FIELD_WIDTH; x++) {
+				FieldCoordinate coordinate = new FieldCoordinate(x, y);
+				PassingDistance passingDistance = mechanic.findPassingDistance(
+						getClient().getGame(), fCenterCoordinate, coordinate, throwTeamMate);
+
+				if (passingDistance != null) {
+					markSquare(coordinate, FieldLayerRangeRuler.getColorForPassingDistance(passingDistance));
 				}
 			}
-			addUpdatedArea(new Rectangle(0, 0, getImage().getWidth(), getImage().getHeight()));
-			return true;
-		} else {
-			return false;
 		}
 	}
 
@@ -56,6 +66,13 @@ public class FieldLayerRangeGrid extends FieldLayer {
 			return true;
 		} else {
 			return false;
+		}
+	}
+
+	@Override
+	public void init() {
+		if (fCenterCoordinate != null) {
+			redrawRangeGrid();
 		}
 	}
 
