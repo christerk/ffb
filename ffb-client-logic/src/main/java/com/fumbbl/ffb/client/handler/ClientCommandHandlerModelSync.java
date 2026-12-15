@@ -9,7 +9,7 @@ import com.fumbbl.ffb.client.UserInterface;
 import com.fumbbl.ffb.client.animation.AnimationSequenceFactory;
 import com.fumbbl.ffb.client.animation.IAnimationListener;
 import com.fumbbl.ffb.client.animation.IAnimationSequence;
-import com.fumbbl.ffb.client.layer.FieldLayer;
+import com.fumbbl.ffb.client.layer.FieldLayerRangeRuler;
 import com.fumbbl.ffb.client.util.UtilClientThrowTeamMate;
 import com.fumbbl.ffb.client.util.UtilClientTimeout;
 import com.fumbbl.ffb.model.ActingPlayer;
@@ -335,7 +335,7 @@ public class ClientCommandHandlerModelSync extends ClientCommandHandler implemen
 			if (fMode == ClientCommandHandlerMode.REPLAYING) {
 				getClient().getReplayer().pause();
 			}
-			FieldLayer fieldLayerRangeRuler = getClient().getUserInterface().getFieldComponent().getLayerRangeRuler();
+			FieldLayerRangeRuler fieldLayerRangeRuler = getClient().getUserInterface().getFieldComponent().getLayerRangeRuler();
 			animationSequence.play(fieldLayerRangeRuler, this);
 		}
 	}

@@ -9,6 +9,7 @@ import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
 import com.fumbbl.ffb.client.PitchViewport;
+import com.fumbbl.ffb.client.animation.IAnimationSequence;
 import com.fumbbl.ffb.client.ui.GraphicsEnhancer;
 import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.mechanics.PassMechanic;
@@ -59,6 +60,7 @@ public class FieldLayerRangeRuler extends FieldLayer {
 
 	private FieldCoordinate fSelectSquareCoordinate;
 	private FieldCoordinate[] fMarkedCoordinates;
+	private volatile IAnimationSequence activeAnimation;
 
 	public FieldLayerRangeRuler(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
 															PitchViewport pitchViewport, FontCache fontCache) {
@@ -263,11 +265,25 @@ public class FieldLayerRangeRuler extends FieldLayer {
 		}
 	}
 
+	public void setActiveAnimation(IAnimationSequence animation) {
+		activeAnimation = animation;
+	}
+
+	public void clearActiveAnimation(IAnimationSequence animation) {
+		if (activeAnimation == animation) {
+			activeAnimation = null;
+		}
+	}
+
 	public void init() {
 		clear(true);
 		FieldModel fieldModel = getClient().getGame().getFieldModel();
 		if (fieldModel != null) {
 			drawRangeRuler(fieldModel.getRangeRuler());
+		}
+		IAnimationSequence animation = activeAnimation;
+		if (animation != null) {
+			animation.drawCurrentFrame();
 		}
 	}
 

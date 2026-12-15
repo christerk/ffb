@@ -1,12 +1,15 @@
 package com.fumbbl.ffb.client.animation;
 
 import com.fumbbl.ffb.CommonProperty;
+import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.SoundId;
-import com.fumbbl.ffb.client.*;
-import com.fumbbl.ffb.client.layer.FieldLayer;
+import com.fumbbl.ffb.client.DimensionProvider;
+import com.fumbbl.ffb.client.FantasyFootballClient;
+import com.fumbbl.ffb.client.PlayerIconFactory;
+import com.fumbbl.ffb.client.layer.FieldLayerRangeRuler;
 import com.fumbbl.ffb.client.sound.SoundEngine;
 import com.fumbbl.ffb.model.Animation;
 import com.fumbbl.ffb.model.FieldModel;
@@ -18,18 +21,18 @@ import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
+import java.util.function.Function;
 
 public class AnimationSequenceChained implements IAnimationSequence, ActionListener {
 
 	public static AnimationSequenceChained createAnimationSequenceTrickster(FantasyFootballClient client, Animation animation) {
-		PitchDimensionProvider dimensionProvider = client.getUserInterface().getPitchDimensionProvider();
-		PitchViewport pitchViewport = client.getUserInterface().getPitchViewport();
 		PlayerIconFactory playerIconFactory = client.getUserInterface().getPlayerIconFactory();
 		Player<?> player = client.getGame().getPlayerById(animation.getThrownPlayerId());
-		BufferedImage icon = playerIconFactory.getIcon(client, player, dimensionProvider);
+		Function<DimensionProvider, BufferedImage> icon = dimensionProvider ->
+			playerIconFactory.getIcon(client, player, animation.getOldPlayerState(), dimensionProvider);
 
 		return new AnimationSequenceChained(
-			new AnimationData(pitchViewport.toLocal(animation.getStartCoordinate(), true),
+			new AnimationData(animation.getStartCoordinate(),
 				new AnimationFrame[]{
 					new AnimationFrame(IIconProperty.ANIMATION_TRICKSTER_GLOW_1, 0.8f, 1.0d, icon, 1.0f, 1.0d,120, SoundId.HYPNO),
 					new AnimationFrame(IIconProperty.ANIMATION_TRICKSTER_GLOW_2, 0.6f, 1.0d, icon, 0.9f, 0.95d,120),
@@ -40,7 +43,7 @@ public class AnimationSequenceChained implements IAnimationSequence, ActionListe
 					new AnimationFrame(IIconProperty.ANIMATION_TRICKSTER_SMOKE_3, 0.7f, 0.35d, icon, 0.2f, 0.2d,120),
 					new AnimationFrame(IIconProperty.ANIMATION_TRICKSTER_SMOKE_4, 0.5f, 0.35d, icon, 0.0f, 0.05d,120),
 				}),
-			new AnimationData(pitchViewport.toLocal(animation.getEndCoordinate(), true),
+			new AnimationData(animation.getEndCoordinate(),
 				new AnimationFrame[]{
 					new AnimationFrame(IIconProperty.ANIMATION_TRICKSTER_EXPLOSION_1, 0.8f, 0.6d, 120, SoundId.BLUNDER),
 					new AnimationFrame(IIconProperty.ANIMATION_TRICKSTER_EXPLOSION_2, 0.6f, 0.6d, icon, 0.2f, 0.2d,120),
@@ -51,30 +54,28 @@ public class AnimationSequenceChained implements IAnimationSequence, ActionListe
 				})
 		) {
 			@Override
-			public void play(FieldLayer pFieldLayer, IAnimationListener pListener) {
-				super.play(pFieldLayer, pListener);
+			public void play(FieldLayerRangeRuler pFieldLayer, IAnimationListener pListener) {
 				Game game = client.getGame();
 				FieldModel fieldModel = game.getFieldModel();
 				Player<?> player = game.getPlayerById(animation.getThrownPlayerId());
 				PlayerState playerState = fieldModel.getPlayerState(player);
 				animation.setOldPlayerState(playerState);
+				super.play(pFieldLayer, pListener);
 				fieldModel.setPlayerState(player, playerState.changeBase(PlayerState.IN_THE_AIR));
 			}
 		};
 	}
 
 
-	public static AnimationSequenceChained createAnimationSequenceBlastin(FantasyFootballClient client, Animation animation) {
-		PitchViewport pitchViewport = client.getUserInterface().getPitchViewport();
-
+	public static AnimationSequenceChained createAnimationSequenceBlastin(Animation animation) {
 		return new AnimationSequenceChained(
-			new AnimationData(pitchViewport.toLocal(animation.getStartCoordinate(), true),
+			new AnimationData(animation.getStartCoordinate(),
 				new AnimationFrame[]{
 					new AnimationFrame(IIconProperty.ANIMATION_BLASTIN_EXPLOSION_1, 0.8f, 0.5d, 60, SoundId.BLUNDER),
 					new AnimationFrame(IIconProperty.ANIMATION_BLASTIN_SMOKE_1, 1.0f, 0.35d, 60),
 					new AnimationFrame(IIconProperty.ANIMATION_BLASTIN_SMOKE_2, 1.0f, 0.15d,60),
 				}),
-			new AnimationData(pitchViewport.toLocal(animation.getEndCoordinate(), true),
+			new AnimationData(animation.getEndCoordinate(),
 				new AnimationFrame[]{
 					new AnimationFrame(IIconProperty.ANIMATION_BLASTIN_EXPLOSION_1, 0.8f, 0.6d,  120, SoundId.EXPLODE),
 					new AnimationFrame(IIconProperty.ANIMATION_BLASTIN_EXPLOSION_2, 0.6f, 0.6d, 120),
@@ -93,24 +94,22 @@ public class AnimationSequenceChained implements IAnimationSequence, ActionListe
 	private static final int _TIMER_DELAY = 100;
 	private final Timer timer;
 	private int framePosition, dataPosition;
-	private FieldLayer fFieldLayer;
+	private FieldLayerRangeRuler fFieldLayer;
 
 	private int fDelay;
 	private IAnimationListener fListener;
-	private Dimension position;
 
 	protected AnimationSequenceChained(AnimationData... frames) {
 		this.dataFrames = frames;
 		timer = new Timer(_TIMER_DELAY, this);
 	}
 
-	public void play(FieldLayer pFieldLayer, IAnimationListener pListener) {
+	public void play(FieldLayerRangeRuler pFieldLayer, IAnimationListener pListener) {
 		fFieldLayer = pFieldLayer;
 		fListener = pListener;
 		framePosition = -1;
 		dataPosition = 0;
 		frames = dataFrames[dataPosition].frames;
-		position = dataFrames[dataPosition].position;
 		fDelay = 0;
 		timer.start();
 	}
@@ -126,7 +125,8 @@ public class AnimationSequenceChained implements IAnimationSequence, ActionListe
 		if (framePosition < frames.length - 1) {
 			framePosition++;
 			fDelay = frames[framePosition].getTime();
-			frames[framePosition].drawCenteredAndScaled(fFieldLayer, position.width, position.height);
+			drawCurrentFrame();
+			fFieldLayer.setActiveAnimation(this);
 			if (frames[framePosition].getSound() != null) {
 				SoundEngine soundEngine = fFieldLayer.getClient().getUserInterface().getSoundEngine();
 				String soundSetting = fFieldLayer.getClient().getProperty(CommonProperty.SETTING_SOUND_MODE);
@@ -139,10 +139,10 @@ public class AnimationSequenceChained implements IAnimationSequence, ActionListe
 			framePosition = -1;
 			dataPosition++;
 			frames = dataFrames[dataPosition].frames;
-			position = dataFrames[dataPosition].position;
 		} else {
 			timer.stop();
 			dataPosition = -1;
+			fFieldLayer.clearActiveAnimation(this);
 		}
 		fFieldLayer.getClient().getUserInterface().getFieldComponent().refresh();
 		if ((dataPosition < 0) && (fListener != null)) {
@@ -150,12 +150,21 @@ public class AnimationSequenceChained implements IAnimationSequence, ActionListe
 		}
 	}
 
+	@Override
+	public void drawCurrentFrame() {
+		if (dataPosition >= 0 && framePosition >= 0) {
+			Dimension position = fFieldLayer.getClient().getUserInterface().getPitchViewport()
+				.toLocal(dataFrames[dataPosition].position, true);
+			frames[framePosition].drawCenteredAndScaled(fFieldLayer, position.width, position.height);
+		}
+	}
+
 
 	private static class AnimationData {
-		private final Dimension position;
+		private final FieldCoordinate position;
 		private final AnimationFrame[] frames;
 
-		private AnimationData(Dimension position, AnimationFrame[] frames) {
+		private AnimationData(FieldCoordinate position, AnimationFrame[] frames) {
 			this.position = position;
 			this.frames = frames;
 		}
