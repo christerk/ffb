@@ -1,6 +1,6 @@
 package com.fumbbl.ffb.client.animation;
 
-import com.fumbbl.ffb.client.layer.FieldLayer;
+import com.fumbbl.ffb.client.layer.FieldLayerRangeRuler;
 
 /**
  * 
@@ -8,6 +8,8 @@ import com.fumbbl.ffb.client.layer.FieldLayer;
  */
 public interface IAnimationSequence {
 
-	public void play(FieldLayer pFieldLayer, IAnimationListener pListener);
+	public void play(FieldLayerRangeRuler pFieldLayer, IAnimationListener pListener);
+
+	void drawCurrentFrame();
 
 }

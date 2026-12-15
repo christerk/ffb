@@ -279,12 +279,22 @@ public class PlayerIconFactory {
 
 	public BufferedImage getIcon(FantasyFootballClient pClient, Player<?> pPlayer, boolean ignorePlayerState,
 		DimensionProvider dimensionProvider) {
+		PlayerState playerState = pClient.getGame().getFieldModel().getPlayerState(pPlayer);
+		return getIcon(pClient, pPlayer, playerState, ignorePlayerState, dimensionProvider);
+	}
+
+	public BufferedImage getIcon(FantasyFootballClient client, Player<?> player, PlayerState playerState,
+		DimensionProvider dimensionProvider) {
+		return getIcon(client, player, playerState, false, dimensionProvider);
+	}
+
+	private BufferedImage getIcon(FantasyFootballClient pClient, Player<?> pPlayer, PlayerState playerState,
+		boolean ignorePlayerState, DimensionProvider dimensionProvider) {
 
 		BufferedImage icon = null;
 		IconCache iconCache = pClient.getUserInterface().getIconCache();
 		Game game = pClient.getGame();
 
-		PlayerState playerState = game.getFieldModel().getPlayerState(pPlayer);
 		FieldCoordinate playerCoordinate = game.getFieldModel().getPlayerCoordinate(pPlayer);
 		boolean playerOnPitch = FieldCoordinateBounds.FIELD.isInBounds(playerCoordinate);
 		boolean withBomb = (playerOnPitch
