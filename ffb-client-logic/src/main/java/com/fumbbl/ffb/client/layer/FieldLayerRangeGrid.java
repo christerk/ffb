@@ -13,7 +13,6 @@ import com.fumbbl.ffb.mechanics.PassMechanic;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
 
 /**
  * @author Kalimar
