@@ -46,6 +46,8 @@ public class FieldLayerOverPlayers extends FieldLayer {
 	private FieldCoordinate fThrownPlayerCoordinate;
 	private Rectangle scatteredPlayerBounds;
 	private FieldCoordinate fMarkerCoordinate;
+	private String markerIconProperty;
+	private boolean markerFaded;
 
 	public FieldLayerOverPlayers(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
 															 PitchViewport pitchViewport, FontCache fontCache) {
@@ -245,6 +247,8 @@ public class FieldLayerOverPlayers extends FieldLayer {
 	public void drawSpellMarker(FieldCoordinate pMarkerCoordinate, String iconProperty, boolean pFaded) {
 		if ((pMarkerCoordinate != null) && !pMarkerCoordinate.equals(fMarkerCoordinate)) {
 			fMarkerCoordinate = pMarkerCoordinate;
+			markerIconProperty = iconProperty;
+			markerFaded = pFaded;
 			clear(fMarkerCoordinate, true);
 			Dimension dimension = pitchViewport.toLocal(fMarkerCoordinate);
 			Graphics2D g2d = getImage().createGraphics();
@@ -268,6 +272,8 @@ public class FieldLayerOverPlayers extends FieldLayer {
 	public void drawFireballMarker(FieldCoordinate pMarkerCoordinate, boolean pFaded) {
 		if ((pMarkerCoordinate != null) && !pMarkerCoordinate.equals(fMarkerCoordinate)) {
 			fMarkerCoordinate = pMarkerCoordinate;
+			markerIconProperty = null;
+			markerFaded = pFaded;
 			clear(fMarkerCoordinate, true);
 			Dimension dimension = pitchViewport.toLocal(fMarkerCoordinate);
 			Graphics2D g2d = getImage().createGraphics();
@@ -328,6 +334,17 @@ public class FieldLayerOverPlayers extends FieldLayer {
 			}
 			for (MoveSquare moveSquare : fieldModel.getMoveSquares()) {
 				drawMoveSquare(moveSquare);
+			}
+		}
+
+		if (fMarkerCoordinate != null) {
+			FieldCoordinate coordinate = fMarkerCoordinate;
+			fMarkerCoordinate = null;
+
+			if (markerIconProperty == null) {
+				drawFireballMarker(coordinate, markerFaded);
+			} else {
+				drawSpellMarker(coordinate, markerIconProperty, markerFaded);
 			}
 		}
 	}
