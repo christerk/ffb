@@ -91,17 +91,9 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 		fClient = pClient;
 
-		ClientLayout layout = LayoutSettings.parseLayout(fClient.getProperty(CommonProperty.SETTING_UI_LAYOUT));
-		// TODO: Load divider offsets and resizing preferences from client settings.
-		EnumMap<ClientLayout, Double> dividerOffsets = new EnumMap<>(ClientLayout.class);
-		boolean preservePitchSize = true;
-		boolean flexiblePortraitResize = true;
-		boolean flexibleSquareResize = true;
-
-		LayoutSettings settings = new LayoutSettings(layout,
-				LayoutSettings.parseGuiScale(pClient.getProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR)),
-				dividerOffsets, preservePitchSize, flexiblePortraitResize, flexibleSquareResize);
+		LayoutSettings settings = LayoutSettings.load(pClient);
 		activeLayout = ClientLayoutManager.forSettings(settings);
+		ClientLayout layout = settings.getLayout();
 		double guiScale = settings.getGuiScale();
 
 		uiDimensionProvider = new UiDimensionProvider(layout, guiScale);
@@ -132,7 +124,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		});
 		resizeRelayoutTimer.setRepeats(false);
 		menuResizeTimer = new Timer(100, e -> {
-			if (!isGuiScaleDialogOpen()) {
+			if (!isLayoutSettingsDialogOpen()) {
 				refreshScaledMenus();
 			}
 		});
@@ -238,31 +230,27 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		return activeLayout.getSettings().getGuiScale();
 	}
 
-	public void setLayout(ClientLayout layout, double guiScale) {
+	public void setLayout(LayoutSettings settings) {
 		ClientLayoutManager previousLayout = activeLayout;
-		LayoutSettings settings = activeLayout.getSettings();
 
-		boolean orientationChanged = settings.getLayout() != layout;
+		boolean orientationChanged = previousLayout.getSettings().getLayout() != settings.getLayout();
 
-		activeLayout = ClientLayoutManager.forSettings(settings.withLayoutAndGuiScale(layout, guiScale));
+		activeLayout = ClientLayoutManager.forSettings(settings);
 
 		if (orientationChanged) {
 			windowSizing.enforceMinimumSize(this, fDesktop, activeLayout.minimumContentSize());
 		} else {
 			windowSizing.applyContentWidth(this, fDesktop,
-					activeLayout.prepareGuiScaleChange(previousLayout, fDesktop.getSize()), activeLayout.minimumContentSize());
+					activeLayout.prepareGuiScaleChange(previousLayout, fDesktop.getSize()),
+					activeLayout.minimumContentSize());
 		}
 
 		applyClientLayout();
 		menuResizeTimer.restart();
 	}
 
-	public void previewGuiScale(double guiScale) {
-		setLayout(activeLayout.getSettings().getLayout(), guiScale);
-	}
-
-	public boolean isGuiScaleDialogOpen() {
-		return currentDialog != null && currentDialog.getId() == DialogId.SCALING_FACTOR;
+	public boolean isLayoutSettingsDialogOpen() {
+		return currentDialog != null && currentDialog.getId() == DialogId.LAYOUT_SETTINGS;
 	}
 
 	private void refreshScaledMenus() {
@@ -550,7 +538,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			currentDialog = null;
 		}
 		switch (pDialog.getId()) {
-			case SCALING_FACTOR:
+			case LAYOUT_SETTINGS:
 				refreshScaledMenus();
 				break;
 			case LEAVE_GAME:

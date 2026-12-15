@@ -3,13 +3,12 @@ package com.fumbbl.ffb.client.ui.menu.settings;
 import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.IClientPropertyValue;
-import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.dialog.DialogAutoMarking;
 import com.fumbbl.ffb.client.dialog.DialogInformation;
-import com.fumbbl.ffb.client.dialog.DialogScalingFactor;
+import com.fumbbl.ffb.client.dialog.DialogLayoutSettings;
 import com.fumbbl.ffb.client.dialog.DialogSoundVolume;
 import com.fumbbl.ffb.client.dialog.IDialog;
 import com.fumbbl.ffb.client.ui.menu.FfbMenu;
@@ -29,7 +28,6 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import static com.fumbbl.ffb.CommonProperty.SETTING_GUI_SCALE_FACTOR;
 import static com.fumbbl.ffb.CommonProperty.SETTING_LOCAL_ICON_CACHE;
 import static com.fumbbl.ffb.CommonProperty.SETTING_LOCAL_ICON_CACHE_PATH;
 import static com.fumbbl.ffb.CommonProperty.SETTING_LOG;
@@ -38,7 +36,6 @@ import static com.fumbbl.ffb.CommonProperty.SETTING_LOG_MODE;
 import static com.fumbbl.ffb.CommonProperty.SETTING_PLAYER_MARKING_TYPE;
 import static com.fumbbl.ffb.CommonProperty.SETTING_SOUND_MODE;
 import static com.fumbbl.ffb.CommonProperty.SETTING_SOUND_VOLUME;
-import static com.fumbbl.ffb.CommonProperty.SETTING_UI_LAYOUT;
 
 public class ClientSettingsMenu extends FfbMenu {
 
@@ -54,12 +51,7 @@ public class ClientSettingsMenu extends FfbMenu {
 	private JRadioButtonMenuItem playersMarkingAutoMenuItem;
 	private JRadioButtonMenuItem playersMarkingAutoNoSortMenuItem;
 
-	private JMenuItem scalingItem;
-
-	private JRadioButtonMenuItem pitchLandscapeMenuItem;
-	private JRadioButtonMenuItem pitchPortraitMenuItem;
-	private JRadioButtonMenuItem layoutSquareMenuItem;
-	private JRadioButtonMenuItem layoutWideMenuItem;
+	private JMenuItem layoutSettingsItem;
 
 	private JRadioButtonMenuItem logOnMenuItem;
 	private JRadioButtonMenuItem logOffMenuItem;
@@ -86,8 +78,7 @@ public class ClientSettingsMenu extends FfbMenu {
 	public void init() {
 		createSoundMenu();
 		createMarkingMenu();
-		createClientUiMenu();
-		createScaleItem();
+		createLayoutSettingsItem();
 		createLogMenu();
 		createLocalIconCacheMenu();
 		createAutocompleteMenu();
@@ -112,12 +103,6 @@ public class ClientSettingsMenu extends FfbMenu {
 		fSpectatorCaptionsOffMenuItem.setSelected(true);
 		fSpectatorCaptionsOnMenuItem.setSelected(IClientPropertyValue.SETTING_SOUND_SPECTATOR_CAPTIONS_ON.equals(spectatorCaptionSetting));
 
-		String orientationSetting = client.getProperty(CommonProperty.SETTING_UI_LAYOUT);
-		pitchLandscapeMenuItem.setSelected(true);
-		pitchPortraitMenuItem.setSelected(IClientPropertyValue.SETTING_LAYOUT_PORTRAIT.equals(orientationSetting));
-		layoutSquareMenuItem.setSelected(IClientPropertyValue.SETTING_LAYOUT_SQUARE.equals(orientationSetting));
-		layoutWideMenuItem.setSelected(IClientPropertyValue.SETTING_LAYOUT_WIDE.equals(orientationSetting));
-
 		String logModeSetting = client.getProperty(SETTING_LOG_MODE);
 		logOnMenuItem.setSelected(true);
 		logOffMenuItem.setSelected(IClientPropertyValue.SETTING_LOG_OFF.equals(logModeSetting));
@@ -139,15 +124,6 @@ public class ClientSettingsMenu extends FfbMenu {
 	@Override
 	public void dialogClosed(IDialog dialog) {
 		switch (dialog.getId()) {
-			case SCALING_FACTOR:
-				Double guiScale = ((DialogScalingFactor) dialog).getConfirmedGuiScale();
-				if (guiScale != null) {
-					// Closing refreshes the menus from the saved GUI scale.
-					client.setProperty(SETTING_GUI_SCALE_FACTOR, Double.toString(guiScale));
-					client.saveUserSettings(false);
-				}
-				super.dialogClosed(dialog);
-				break;
 			case SOUND_VOLUME:
 				super.dialogClosed(dialog);
 				DialogSoundVolume volumeDialog = (DialogSoundVolume) dialog;
@@ -188,32 +164,8 @@ public class ClientSettingsMenu extends FfbMenu {
 			client.saveUserSettings(false);
 		}
 
-		if (source == scalingItem) {
-			showDialog(new DialogScalingFactor(client));
-		}
-
-		if (source == pitchLandscapeMenuItem) {
-			client.setProperty(SETTING_UI_LAYOUT, IClientPropertyValue.SETTING_LAYOUT_LANDSCAPE);
-			client.getUserInterface().setLayout(ClientLayout.LANDSCAPE, client.getUserInterface().getGuiScalePreference());
-			client.saveUserSettings(false);
-		}
-
-		if (source == pitchPortraitMenuItem) {
-			client.setProperty(SETTING_UI_LAYOUT, IClientPropertyValue.SETTING_LAYOUT_PORTRAIT);
-			client.getUserInterface().setLayout(ClientLayout.PORTRAIT, client.getUserInterface().getGuiScalePreference());
-			client.saveUserSettings(false);
-		}
-
-		if (source == layoutSquareMenuItem) {
-			client.setProperty(SETTING_UI_LAYOUT, IClientPropertyValue.SETTING_LAYOUT_SQUARE);
-			client.getUserInterface().setLayout(ClientLayout.SQUARE, client.getUserInterface().getGuiScalePreference());
-			client.saveUserSettings(false);
-		}
-
-		if (source == layoutWideMenuItem) {
-			client.setProperty(SETTING_UI_LAYOUT, IClientPropertyValue.SETTING_LAYOUT_WIDE);
-			client.getUserInterface().setLayout(ClientLayout.WIDE, client.getUserInterface().getGuiScalePreference());
-			client.saveUserSettings(false);
+		if (source == layoutSettingsItem) {
+			showDialog(new DialogLayoutSettings(client));
 		}
 
 		if (source == logOffMenuItem) {
@@ -423,41 +375,13 @@ public class ClientSettingsMenu extends FfbMenu {
 		fSoundMenu.add(fSpectatorCaptionsOffMenuItem);
 	}
 
-	private void createScaleItem() {
-		scalingItem = new JMenuItem(dimensionProvider, SETTING_GUI_SCALE_FACTOR.getValue());
-		scalingItem.setMnemonic(KeyEvent.VK_E);
-		scalingItem.addActionListener(this);
-		add(scalingItem);
+	private void createLayoutSettingsItem() {
+		layoutSettingsItem = new JMenuItem(dimensionProvider, "Layout Settings");
+		layoutSettingsItem.setMnemonic(KeyEvent.VK_E);
+		layoutSettingsItem.addActionListener(this);
+		add(layoutSettingsItem);
 	}
 
-	private void createClientUiMenu() {
-
-		JMenu orientationMenu = new JMenu(dimensionProvider, SETTING_UI_LAYOUT);
-		orientationMenu.setMnemonic(KeyEvent.VK_O);
-		add(orientationMenu);
-
-		ButtonGroup orientationGroup = new ButtonGroup();
-
-		pitchLandscapeMenuItem = new JRadioButtonMenuItem(dimensionProvider, "Landscape");
-		pitchLandscapeMenuItem.addActionListener(this);
-		orientationGroup.add(pitchLandscapeMenuItem);
-		orientationMenu.add(pitchLandscapeMenuItem);
-
-		pitchPortraitMenuItem = new JRadioButtonMenuItem(dimensionProvider, "Portrait");
-		pitchPortraitMenuItem.addActionListener(this);
-		orientationGroup.add(pitchPortraitMenuItem);
-		orientationMenu.add(pitchPortraitMenuItem);
-
-		layoutSquareMenuItem = new JRadioButtonMenuItem(dimensionProvider, "Square");
-		layoutSquareMenuItem.addActionListener(this);
-		orientationGroup.add(layoutSquareMenuItem);
-		orientationMenu.add(layoutSquareMenuItem);
-
-		layoutWideMenuItem = new JRadioButtonMenuItem(dimensionProvider, "Wide");
-		layoutWideMenuItem.addActionListener(this);
-		orientationGroup.add(layoutWideMenuItem);
-		orientationMenu.add(layoutWideMenuItem);
-	}
 
 	private void createLogMenu() {
 		JMenu logMenu = new JMenu(dimensionProvider, SETTING_LOG);
