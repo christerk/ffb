@@ -60,6 +60,8 @@ public class FieldLayerRangeRuler extends FieldLayer {
 
 	private FieldCoordinate fSelectSquareCoordinate;
 	private FieldCoordinate[] fMarkedCoordinates;
+	private Color markingColor;
+	private Color markingBorder;
 	private volatile IAnimationSequence activeAnimation;
 
 	public FieldLayerRangeRuler(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
@@ -220,6 +222,8 @@ public class FieldLayerRangeRuler extends FieldLayer {
 
 	public void markCoordinates(FieldCoordinate[] pMarkedCoordinates, Color pColor, Color border) {
 		fMarkedCoordinates = pMarkedCoordinates;
+		markingColor = pColor;
+		markingBorder = border;
 		if (ArrayTool.isProvided(pMarkedCoordinates) && (pColor != null)) {
 			for (int i = 0; i < pMarkedCoordinates.length; i++) {
 				clear(fMarkedCoordinates[i], true);
@@ -232,6 +236,7 @@ public class FieldLayerRangeRuler extends FieldLayer {
 		Game game = getClient().getGame();
 		if (ArrayTool.isProvided(pMarkedPlayers) && (pColor != null)) {
 			fMarkedCoordinates = new FieldCoordinate[pMarkedPlayers.length];
+			markingColor = null;
 			for (int i = 0; i < pMarkedPlayers.length; i++) {
 				fMarkedCoordinates[i] = game.getFieldModel().getPlayerCoordinate(pMarkedPlayers[i]);
 				clear(fMarkedCoordinates[i], true);
@@ -246,6 +251,7 @@ public class FieldLayerRangeRuler extends FieldLayer {
 				clear(fMarkedCoordinate, true);
 			}
 		}
+		fMarkedCoordinates = null;
 	}
 
 	private void drawRulerModifier(Graphics2D pG2d, int pTotalLength, String pMinimumRoll) {
@@ -279,7 +285,11 @@ public class FieldLayerRangeRuler extends FieldLayer {
 		clear(true);
 		FieldModel fieldModel = getClient().getGame().getFieldModel();
 		if (fieldModel != null) {
-			drawRangeRuler(fieldModel.getRangeRuler());
+			if (fieldModel.getRangeRuler() == null && markingColor != null && fMarkedCoordinates != null) {
+				markCoordinates(fMarkedCoordinates, markingColor, markingBorder);
+			} else {
+				drawRangeRuler(fieldModel.getRangeRuler());
+			}
 		}
 		IAnimationSequence animation = activeAnimation;
 		if (animation != null) {

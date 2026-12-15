@@ -31,6 +31,13 @@ public class FieldLayerMarker extends FieldLayer {
 		fFieldMarkerBounds = new HashMap<>();
 	}
 
+	private FieldMarker temporaryMarker;
+
+	public void setTemporaryMarker(FieldMarker marker) {
+		temporaryMarker = marker;
+		init();
+	}
+
 	public void drawFieldMarker(FieldMarker pFieldMarker) {
 		drawFieldMarker(pFieldMarker, getClient().getParameters().getMode() == ClientMode.PLAYER);
 	}
@@ -88,6 +95,9 @@ public class FieldLayerMarker extends FieldLayer {
 			for (FieldMarker fieldMarker : fieldModel.getTransientFieldMarkers()) {
 				drawFieldMarker(fieldMarker, true);
 			}
+		}
+		if (temporaryMarker != null) {
+			drawFieldMarker(temporaryMarker, true);
 		}
 	}
 
