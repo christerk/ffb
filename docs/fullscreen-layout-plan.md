@@ -6,21 +6,21 @@ Use a game-style client layout in which the pitch is fitted proportionally into 
 
 ## Current Status
 
-Updated 2026-12-14.
+Updated 2026-12-15.
 
 - Phases 1–14 established the viewport, coordinate mapping, dynamic resizing and consistent pitch geometry.
 - Phase 15 includes the original viewport-based windowed layout and the subsequent composition, divider and architecture refactors. The core architecture is complete; window snapping remains open.
 - Phase 16 implemented live dialog resizing and lifecycle preservation. Full desktop validation remains part of Phase 20.
 - Phase 17 implemented and committed animation rendering and rescaling through the existing pitch rendering pipeline. Release regression validation remains part of Phase 20.
-- Phase 18 is next and addresses the confirmed resize regression for temporary field markings.
-- Phases 19 and 20 cover settings and persistence, then visual polish and final validation.
+- Phase 18 is complete. Temporary field marking fixes were manually tested successfully.
+- Phase 19 is next and covers settings and persistence. Phase 20 covers visual polish and final validation.
 - Phase 21 is the fullscreen and Wide redesign. The current windowed layout refactor can ship before that redesign.
 
 The windowed layout refactor has been committed, obsolete tests were removed and relevant regression tests adapted. The full `mvn clean install` was reported successful after the class renames. Final release validation remains open.
 
 **Next task**
 
-Implement temporary field marking rendering in Phase 18. Window snapping remains open in Phase 15.
+Continue with Settings and Persistence in Phase 19. Window snapping remains open in Phase 15.
 
 ### PR review
 
@@ -54,7 +54,7 @@ The active manager is resized using the desktop dimensions. The calculator measu
 - Pitch scale follows the proportional fit, independently of GUI scale. Dugout icons use GUI scale and the layout's dugout multiplier.
 - Reference dimensions can depend on GUI preference and divider offset. Keep fractional geometry until pixel placement; use consistent rectangle edges for rendering and input.
 - Menu scaling uses the root pane; game layout uses the desktop space remaining below the menu. Avoid resize feedback between them.
-- The layout calculator determines component geometry. Viewports convert coordinates for rendering and input. Active animations redraw from retained frame or trajectory progress during resize. Temporary field markings still require reconstruction in Phase 18.
+- The layout calculator determines component geometry. Viewports convert coordinates for rendering and input. Active animations redraw from retained frame or trajectory progress during resize. The pass-range grid, Kick markings and Wizard spell markings are restored after layout changes.
 
 ## Phases 1–14: Viewport And Rendering Foundations
 
@@ -113,7 +113,7 @@ Status: Implemented. Full desktop validation remains open in Phase 20. Historica
 - Scale fonts and icons from their original reference values, not previously rounded values. `Scalable`, `ScalableIcon`, dimension providers and font/icon caches support in-place updates. Preserve the existing pitch-versus-GUI scale policy for each dialog/control.
 - Recalculate HTML, tables, lists, dropdowns, scroll areas and other size-dependent content as needed, without replacing retained control state. Replay control, emoji picker and reopened player-choice regressions were fixed and manually retested.
 
-The field rebuild redraws active animations as of Phase 17. Reconstructing temporary markings for retained prompts belongs to Phase 18.
+The field rebuild redraws active animations as of Phase 17. Phase 18 restored temporary markings for the Kick and Wizard spell prompts after layout changes.
 
 ## Phase 17: Animation Rendering And Rescaling
 
@@ -129,17 +129,19 @@ In Phase 20, test passes (including interceptions and Hail Mary), kickoff and bo
 
 ## Phase 18: Temporary Field Marking Rendering
 
-Status: Next task. Confirmed resize regression. The rendering approach remains open.
+Status: Complete. The implemented fixes were manually tested successfully.
 
-The Kick prompt can remain active while its two shaded landing squares and K marker disappear after resizing. The visuals are drawn directly into `FieldLayerRangeRuler` and `FieldLayerMarker` and are not fully reconstructible from existing model state. Keeping the dialog alive does not restore those pixels.
+- The pass-range grid renders again after layout changes.
+- Kick target square markings and the K marker are restored after layout changes and cleared when the dialog closes.
+- Lightning Bolt and Fireball markings are restored after layout changes.
+- Movement path previews were investigated and intentionally left unchanged because normal mouse interaction restores them immediately.
+- The review of other temporary markings identified no confirmed issues requiring changes.
 
-Audit ownership and lifetime of temporary highlights, including Kick and target selections. Retain logical coordinates and appearance as needed and reconstruct them using the current viewport. Reuse existing transient marker and range-ruler mechanisms where suitable; a general field-layer solution versus a handler-based refresh remains open. Distinguish older limitations from new regressions.
-
-Verify resizing and switching orientation before and after answering Kick, explicit clearing, dialog completion and handler replacement. A resize must not resurrect expired markings, alter game state, send commands or recreate prompts.
+The fixes were limited to rendering and temporary marking lifecycle management, with command processing and game logic unchanged.
 
 ## Phase 19: Settings And Persistence
 
-Status: Future.
+Status: Next task.
 
 - Expose pitch preservation and flexible Portrait/Square policies where appropriate. Decide final defaults and menu organization for the layouts in the release. Revisit choices specific to the redesigned layouts in Phase 21.
 - Persist and reset independent per-layout divider offsets, GUI preference, layout and fullscreen choices, and normal window geometry. Handle the choices available in the current release and extend persistence to any choices introduced in Phase 21 when they are implemented. Decide whether presets are useful.
