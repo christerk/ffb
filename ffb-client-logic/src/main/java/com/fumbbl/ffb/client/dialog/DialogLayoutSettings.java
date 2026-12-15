@@ -28,7 +28,6 @@ public class DialogLayoutSettings extends Dialog {
 	private final JComboBox<ClientLayout> layoutSelector;
 	private final JSlider guiSlider;
 	private final JLabel guiLabel;
-	private final JCheckBox preservePitchSize;
 	private final JCheckBox flexiblePortraitResize;
 	private final JCheckBox flexibleSquareResize;
 
@@ -51,8 +50,6 @@ public class DialogLayoutSettings extends Dialog {
 
 		guiLabel = new JLabel(dimensions, "");
 
-		preservePitchSize = new JCheckBox("Preserve pitch size",	settings.isPreservePitchSize());
-
 		flexiblePortraitResize = new JCheckBox("Flexible Portrait resizing",	settings.isFlexiblePortraitResize());
 
 		flexibleSquareResize = new JCheckBox("Flexible Square resizing",	settings.isFlexibleSquareResize());
@@ -61,7 +58,6 @@ public class DialogLayoutSettings extends Dialog {
 		previewTimer.setRepeats(false);
 
 		layoutSelector.addActionListener(event -> queuePreview());
-		preservePitchSize.addActionListener(event -> queuePreview());
 		flexiblePortraitResize.addActionListener(event -> queuePreview());
 		flexibleSquareResize.addActionListener(event -> queuePreview());
 
@@ -89,7 +85,6 @@ public class DialogLayoutSettings extends Dialog {
 		settingPanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
 		settingPanel.add(layoutPanel);
 		settingPanel.add(scalePanel);
-		settingPanel.add(preservePitchSize);
 		settingPanel.add(flexiblePortraitResize);
 		settingPanel.add(flexibleSquareResize);
 
@@ -115,7 +110,6 @@ public class DialogLayoutSettings extends Dialog {
 		return new LayoutSettings(
 				(ClientLayout) layoutSelector.getSelectedItem(),
 				(double) guiSlider.getValue() / SLIDER_FACTOR,
-				preservePitchSize.isSelected(),
 				flexiblePortraitResize.isSelected(),
 				flexibleSquareResize.isSelected());
 	}
@@ -145,11 +139,6 @@ public class DialogLayoutSettings extends Dialog {
 		client.setProperty(CommonProperty.SETTING_UI_LAYOUT,	settings.getLayout().getPropertyValue());
 
 		client.setProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR,	Double.toString(settings.getGuiScale()));
-
-		client.setProperty(CommonProperty.SETTING_PRESERVE_PITCH_SIZE,
-				settings.isPreservePitchSize()
-						? IClientPropertyValue.SETTING_PRESERVE_PITCH_SIZE_ON
-						: IClientPropertyValue.SETTING_PRESERVE_PITCH_SIZE_OFF);
 
 		client.setProperty(CommonProperty.SETTING_FLEXIBLE_PORTRAIT_RESIZE,
 				settings.isFlexiblePortraitResize()

@@ -13,16 +13,14 @@ public class LayoutSettings {
 
 	private final ClientLayout layout;
 	private final double guiScale;
-	private final boolean preservePitchSize;
 	private final boolean flexiblePortraitResize;
 	private final boolean flexibleSquareResize;
 
-	public LayoutSettings(ClientLayout layout, double guiScale, boolean preservePitchSize, boolean flexiblePortraitResize,
+	public LayoutSettings(ClientLayout layout, double guiScale, boolean flexiblePortraitResize,
 			boolean flexibleSquareResize) {
 
 		this.layout = layout;
 		this.guiScale = guiScale;
-		this.preservePitchSize = preservePitchSize;
 		this.flexiblePortraitResize = flexiblePortraitResize;
 		this.flexibleSquareResize = flexibleSquareResize;
 	}
@@ -30,14 +28,12 @@ public class LayoutSettings {
 	public static LayoutSettings load(FantasyFootballClient client) {
 		String layoutSetting = client.getProperty(CommonProperty.SETTING_UI_LAYOUT);
 		String scaleSetting = client.getProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR);
-		String preserveSetting = client.getProperty(CommonProperty.SETTING_PRESERVE_PITCH_SIZE);
 		String portraitSetting = client.getProperty(CommonProperty.SETTING_FLEXIBLE_PORTRAIT_RESIZE);
 		String squareSetting = client.getProperty(CommonProperty.SETTING_FLEXIBLE_SQUARE_RESIZE);
 
 		return new LayoutSettings(
 				parseLayout(layoutSetting),
 				Double.parseDouble(scaleSetting),
-				IClientPropertyValue.SETTING_PRESERVE_PITCH_SIZE_ON.equals(preserveSetting),
 				IClientPropertyValue.SETTING_FLEXIBLE_PORTRAIT_RESIZE_ON.equals(portraitSetting),
 				IClientPropertyValue.SETTING_FLEXIBLE_SQUARE_RESIZE_ON.equals(squareSetting));
 	}
@@ -48,10 +44,6 @@ public class LayoutSettings {
 
 	public double getGuiScale() {
 		return guiScale;
-	}
-
-	public boolean isPreservePitchSize() {
-		return preservePitchSize;
 	}
 
 	public static double parseGuiScale(String value) {

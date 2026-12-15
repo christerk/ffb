@@ -29,7 +29,7 @@ final class LandscapeLayout extends ClientLayoutManager {
 								.shrinkHeightTo(MIN_LOG_HEIGHT_SCALE)),
 				rectangle(AWAY_SIDEBAR).fillHeight().shrinkHeight());
 
-		double defaultWidth = composition.sizeAtProportionalScale(1, referenceGuiScale()).width;
+		double defaultWidth = composition.sizeAtProportionalScale(1, settings.getGuiScale()).width;
 
 		defaultReference = new LayoutCalculator.Size(defaultWidth, composition.referenceSize().height);
 	}
@@ -65,24 +65,12 @@ final class LandscapeLayout extends ClientLayoutManager {
 
 		resize(viewport, scale);
 
-		if (!settings.isPreservePitchSize()) {
-			return viewport.width;
-		}
-
 		LayoutCalculator.Size reference = referenceContentSize();
 		if (viewportScale(viewport, previous.referenceContentSize()) == viewportScale(viewport, reference)) {
 			return viewport.width;
 		}
 
 		return (int) Math.ceil(reference.width * scale);
-	}
-
-	private double referenceGuiScale() {
-		if (settings.isPreservePitchSize()) {
-			return settings.getGuiScale();
-		}
-
-		return 1;
 	}
 
 }
