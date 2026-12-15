@@ -72,4 +72,9 @@ public class ClientLayoutPanel extends JPanel {
 				(int) bounds.getMaxX() - x,
 				(int) bounds.getMaxY() - y);
 	}
+
+	@Override
+	public boolean isOptimizedDrawingEnabled() {
+		return false;
+	}
 }
