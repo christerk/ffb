@@ -13,8 +13,6 @@ import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServer;
 import com.fumbbl.ffb.util.Scanner;
 
 import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.Type;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -23,7 +21,8 @@ import java.util.Map;
  * <p>
  * Server injury types are identified by the name of the {@link InjuryType} they wrap and the rules version of the game.
  * Several server injury types may wrap the same injury type (e.g. a bomb with or without Mighty Blow), the
- * {@link Scanner} picks the one valid for the rules version according to their {@link RulesCollection} annotations.
+ * {@link Scanner} picks the one valid for the rules version according to their {@link RulesCollection} annotations,
+ * keyed by the name of the injury type created by their default constructor.
  *
  * @author Kalimar
  */
@@ -69,38 +68,11 @@ public class InjuryTypeServerFactory implements INamedObjectFactory {
 		}
 	}
 
-	/**
-	 * Determines the {@link InjuryType} class a server injury type class wraps by resolving the type argument of its
-	 * generic superclasses.
-	 *
-	 * @throws FantasyFootballException if the wrapped injury type cannot be determined
-	 */
-	Class<?> wrappedInjuryType(Class<?> serverType) {
-		Type type = serverType.getGenericSuperclass();
-		while (type != null) {
-			Class<?> rawType;
-			if (type instanceof ParameterizedType) {
-				ParameterizedType parameterizedType = (ParameterizedType) type;
-				Type argument = parameterizedType.getActualTypeArguments()[0];
-				if (argument instanceof Class && InjuryType.class.isAssignableFrom((Class<?>) argument)) {
-					return (Class<?>) argument;
-				}
-				rawType = (Class<?>) parameterizedType.getRawType();
-			} else if (type instanceof Class) {
-				rawType = (Class<?>) type;
-			} else {
-				break;
-			}
-			type = rawType.getGenericSuperclass();
-		}
-		throw new FantasyFootballException("Could not determine the injury type wrapped by " + serverType.getName());
-	}
-
 	@Override
 	public void initialize(Game game) {
 		this.game = game;
 		serverTypes.clear();
-		new Scanner<>(InjuryTypeServer.class).getSubclasses(game.getOptions(), this::wrappedInjuryType)
-			.forEach(serverType -> serverTypes.put(wrappedInjuryType(serverType), serverType));
+		new Scanner<>(InjuryTypeServer.class).getSubclassInstances(game.getOptions())
+			.forEach(serverType -> serverTypes.put(serverType.injuryType().getClass(), serverType.getClass()));
 	}
 }

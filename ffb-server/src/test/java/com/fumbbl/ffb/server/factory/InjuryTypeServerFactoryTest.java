@@ -240,11 +240,9 @@ class InjuryTypeServerFactoryTest {
 		Set<Class<InjuryTypeServer>> serverTypes = new Scanner<>(InjuryTypeServer.class).getSubclasses();
 
 		for (Rules rules : new Rules[]{Rules.BB2016, Rules.BB2020, Rules.BB2025}) {
-			setUp(rules);
-			InjuryTypeServerFactory factory = source.getFactory(Factory.INJURY_TYPE_SERVER);
 			Map<Class<?>, List<Class<?>>> byInjuryType = serverTypes.stream()
 				.filter(serverType -> isValidFor(serverType, rules))
-				.collect(Collectors.groupingBy(factory::wrappedInjuryType));
+				.collect(Collectors.groupingBy(this::wrappedInjuryType));
 			byInjuryType.forEach((injuryType, candidates) -> {
 				int maxLevel = candidates.stream().mapToInt(this::hierarchyLevel).max().orElse(0);
 				assertEquals(1, candidates.stream().filter(candidate -> hierarchyLevel(candidate) == maxLevel).count(),
@@ -285,12 +283,9 @@ class InjuryTypeServerFactoryTest {
 
 		for (Rules rules : new Rules[]{Rules.BB2016, Rules.BB2020, Rules.BB2025}) {
 			setUp(rules);
-			InjuryTypeServerFactory factory = source.getFactory(Factory.INJURY_TYPE_SERVER);
 			for (Class<InjuryTypeServer> serverType : serverTypes) {
 				if (isValidFor(serverType, rules)) {
-					@SuppressWarnings("unchecked")
-					Class<? extends InjuryType> injuryTypeClass =
-						(Class<? extends InjuryType>) factory.wrappedInjuryType(serverType);
+					Class<? extends InjuryType> injuryTypeClass = wrappedInjuryType(serverType);
 					assertNotNull(injuryTypeFactory.forClass(injuryTypeClass), rules + " " + serverType.getName());
 				}
 			}
@@ -298,18 +293,13 @@ class InjuryTypeServerFactoryTest {
 	}
 
 	@Test
-	void restoresEveryServerInjuryTypeCreatedByItsDefaultConstructor() throws ReflectiveOperationException {
+	void restoresEveryServerInjuryTypeCreatedByItsDefaultConstructor() {
 		for (Rules rules : new Rules[]{Rules.BB2016, Rules.BB2020, Rules.BB2025}) {
-			GameOptions options = mock(GameOptions.class);
-			when(options.getRulesVersion()).thenReturn(rules);
 			setUp(rules);
-			InjuryTypeServerFactory factory = source.getFactory(Factory.INJURY_TYPE_SERVER);
-			Collection<Class<InjuryTypeServer>> serverTypes =
-				new Scanner<>(InjuryTypeServer.class).getSubclasses(options, factory::wrappedInjuryType);
+			Collection<InjuryTypeServer> serverTypes =
+				new Scanner<>(InjuryTypeServer.class).getSubclassInstances(game.getOptions());
 			assertFalse(serverTypes.isEmpty(), rules.name());
-			for (Class<InjuryTypeServer> serverType : serverTypes) {
-				assertRoundTrip(serverType.getConstructor().newInstance());
-			}
+			serverTypes.forEach(this::assertRoundTrip);
 		}
 	}
 
@@ -401,6 +391,14 @@ class InjuryTypeServerFactoryTest {
 
 	private JsonObject state(InjuryTypeServer<?> injuryType) {
 		return injuryType.toJsonValue();
+	}
+
+	private Class<? extends InjuryType> wrappedInjuryType(Class<?> serverType) {
+		try {
+			return ((InjuryTypeServer<?>) serverType.getConstructor().newInstance()).injuryType().getClass();
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(serverType.getName(), e);
+		}
 	}
 
 	private boolean isValidFor(Class<?> serverType, Rules rules) {
