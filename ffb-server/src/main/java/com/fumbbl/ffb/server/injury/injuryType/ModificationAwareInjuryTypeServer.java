@@ -104,14 +104,8 @@ public abstract class ModificationAwareInjuryTypeServer<T extends InjuryType> ex
 	 */
 	public void evaluateArmour(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
 		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate, InjuryContext context) {
-		InjuryContext original = injuryContext;
-		injuryContext = context;
-		try {
-			armourRoll(game, gameState, diceRoller, attacker, defender, defenderCoordinate, fromCoordinate,
-				DiceInterpreter.getInstance(), context, true);
-		} finally {
-			injuryContext = original;
-		}
+		armourRoll(game, gameState, diceRoller, attacker, defender, defenderCoordinate, fromCoordinate,
+			DiceInterpreter.getInstance(), context, true);
 	}
 
 	/**
@@ -119,13 +113,7 @@ public abstract class ModificationAwareInjuryTypeServer<T extends InjuryType> ex
 	 */
 	public void evaluateInjury(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
 		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate, InjuryContext context) {
-		InjuryContext original = injuryContext;
-		injuryContext = context;
-		try {
-			injuryRoll(game, gameState, diceRoller, attacker, defender, defenderCoordinate, fromCoordinate, context);
-		} finally {
-			injuryContext = original;
-		}
+		injuryRoll(game, gameState, diceRoller, attacker, defender, defenderCoordinate, fromCoordinate, context);
 	}
 
 	/**
@@ -158,9 +146,17 @@ public abstract class ModificationAwareInjuryTypeServer<T extends InjuryType> ex
 		injuryContext.setInjury(new PlayerState(PlayerState.PRONE));
 	}
 
+	/**
+	 * Rolls and interprets the injury of the given context, which is not necessarily the context of this injury type
+	 * (e.g. a modified context or a node of an injury chain), so implementations must not use {@link #injuryContext}.
+	 */
 	protected abstract void injuryRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
 		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate fromCoordinate, InjuryContext injuryContext);
 
+	/**
+	 * Rolls and evaluates the armour of the given context, which is not necessarily the context of this injury type
+	 * (e.g. a modified context or a node of an injury chain), so implementations must not use {@link #injuryContext}.
+	 */
 	protected abstract void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
 		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate fromCoordinate,
 		DiceInterpreter diceInterpreter, InjuryContext injuryContext, boolean roll);

@@ -30,7 +30,7 @@ public class InjuryTypeBlockProneForSpp extends ModificationAwareInjuryTypeServe
 		if (stunty != null) {
 			injuryContext.addInjuryModifiers(new HashSet<>(stunty.getInjuryModifiers()));
 		}
-		setInjury(pDefender, gameState, diceRoller);
+		setInjury(pDefender, gameState, diceRoller, injuryContext);
 	}
 
 	@Override

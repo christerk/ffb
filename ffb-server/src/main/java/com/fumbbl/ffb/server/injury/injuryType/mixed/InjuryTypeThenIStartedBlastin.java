@@ -36,7 +36,7 @@ public class InjuryTypeThenIStartedBlastin extends ModificationAwareInjuryTypeSe
 			pDefender, isStab(), isFoul(), isVomitLike());
 		injuryContext.addInjuryModifiers(injuryModifiers);
 
-		setInjury(pDefender, gameState, diceRoller);
+		setInjury(pDefender, gameState, diceRoller, injuryContext);
 	}
 
 	@Override
