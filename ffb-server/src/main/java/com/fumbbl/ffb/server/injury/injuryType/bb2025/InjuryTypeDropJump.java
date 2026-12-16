@@ -101,7 +101,7 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 		injuryContext.setInjuryRoll(diceRoller.rollInjury());
 		InjuryModifierFactory factory = game.getFactory(FactoryType.Factory.INJURY_MODIFIER);
 		factory.findInjuryModifiers(game, injuryContext, pAttacker,
-			pDefender, isStab(), isFoul(), isVomitLike()).forEach(injuryModifier -> injuryContext.addInjuryModifier(injuryModifier));
+			pDefender, isStab(), isFoul(), isVomitLike()).forEach(injuryContext::addInjuryModifier);
 		if (avOrInjModifierSkill != null) {
 			avOrInjModifierSkill.getInjuryModifiers().forEach(injuryContext::addInjuryModifier);
 		}
@@ -112,7 +112,7 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 	public List<Player<?>> optionalSkillAttackers(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
 		return armBarPlayer(gameState.getGame(), defender, fromCoordinate)
 			.filter(player -> new OptionalSkillModifierService().isOptional(gameState, player, armBar(player)))
-			.map(player -> Collections.<Player<?>>singletonList(player))
+			.map(Collections::<Player<?>>singletonList)
 			.orElse(Collections.emptyList());
 	}
 
