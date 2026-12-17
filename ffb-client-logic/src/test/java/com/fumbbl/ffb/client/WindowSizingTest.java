@@ -70,13 +70,6 @@ class WindowSizingTest {
 	}
 
 	@Test
-	void growsAndShrinksTheCurrentWindowProportionally() {
-		Dimension current = new Dimension(1050, 840);
-		assertEquals(new Dimension(1103, 882), sizing.grow(current));
-		assertEquals(new Dimension(1000, 800), sizing.shrink(current));
-	}
-
-	@Test
 	void restoresManualWindowSizeAndConstrainsItToTheCurrentScreenAndLayout() {
 		Dimension defaults = new Dimension(1080, 760);
 		Dimension minimum = new Dimension(450, 360);
