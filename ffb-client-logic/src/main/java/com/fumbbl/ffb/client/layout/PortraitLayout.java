@@ -5,7 +5,6 @@ import com.fumbbl.ffb.client.UserInterface;
 
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
-import java.awt.Dimension;
 import java.awt.FlowLayout;
 
 import static com.fumbbl.ffb.client.Component.LOG;
