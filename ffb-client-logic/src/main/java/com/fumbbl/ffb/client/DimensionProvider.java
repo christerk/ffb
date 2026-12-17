@@ -30,11 +30,6 @@ public abstract class DimensionProvider {
 		return scale(unscaledDimension(component));
 	}
 
-	public Dimension dimension(Component component, double scale) {
-		Dimension dimension = unscaledDimension(component);
-		return new Dimension(scale(dimension.width, scale), scale(dimension.height, scale));
-	}
-
 	public int heightRoundingRemainder(Component parent, Component... sections) {
 		int height = dimension(parent).height;
 

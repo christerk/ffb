@@ -232,10 +232,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fDesktop.repaint();
 	}
 
-	public double getGuiScalePreference() {
-		return activeLayout.getGuiScalePreference();
-	}
-
 	public void setLayout(LayoutSettings settings) {
 		if (activeLayout.getLayout() != settings.getLayout()) {
 			activeLayout.uninstall();

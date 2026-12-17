@@ -71,10 +71,6 @@ final class LandscapeLayout extends ClientLayoutManager {
 		}
 	}
 
-	public double getPitchFactor() {
-		return pitchFactor;
-	}
-
 	public void dividerDragged(int requestedHeight) {
 		if (requestedHeight <= 0 || requestedHeight >= content.getHeight() - score.getHeight()) {
 			return;

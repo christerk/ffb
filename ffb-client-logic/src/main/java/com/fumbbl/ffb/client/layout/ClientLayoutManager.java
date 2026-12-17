@@ -90,10 +90,6 @@ public abstract class ClientLayoutManager {
 		return layout;
 	}
 
-	public double getGuiScalePreference() {
-		return guiScale;
-	}
-
 	public double runtimeGuiScale() {
 		return guiScale * viewportScale;
 	}
