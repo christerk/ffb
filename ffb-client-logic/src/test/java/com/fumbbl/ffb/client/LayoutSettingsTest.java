@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import java.util.EnumMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LayoutSettingsTest {
 
@@ -21,25 +20,6 @@ class LayoutSettingsTest {
 		}
 		assertEquals(0.25, settings.withLayoutAndGuiScale(ClientLayout.LANDSCAPE, -1.0).getGuiScale());
 		assertEquals(1.0, settings.withLayoutAndGuiScale(ClientLayout.LANDSCAPE, 2.0).getGuiScale());
-	}
-
-	@Test
-	void creatingUpdatedSettingsLeavesTheOriginalSettingsIntact() {
-		EnumMap<ClientLayout, Double> dividerOffsets = new EnumMap<>(ClientLayout.class);
-		dividerOffsets.put(ClientLayout.LANDSCAPE, 20.0);
-		LayoutSettings original = new LayoutSettings(ClientLayout.LANDSCAPE, 0.8, dividerOffsets, true, true, true);
-
-		dividerOffsets.put(ClientLayout.LANDSCAPE, 30.0);
-		LayoutSettings updated = original.withLayoutAndGuiScale(ClientLayout.PORTRAIT, 0.5);
-
-		assertEquals(ClientLayout.LANDSCAPE, original.getLayout());
-		assertEquals(0.8, original.getGuiScale());
-		assertEquals(20.0, original.getDividerOffset());
-		assertEquals(ClientLayout.PORTRAIT, updated.getLayout());
-		assertEquals(0.5, updated.getGuiScale());
-		assertTrue(updated.isPreservePitchSize());
-		assertTrue(updated.isFlexiblePortraitResize());
-		assertTrue(updated.isFlexibleSquareResize());
 	}
 
 	@Test

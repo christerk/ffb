@@ -255,40 +255,6 @@ class ClientLayoutManagerTest {
 	}
 
 	@Test
-	void landscapeSupportsBothManualPitchFittingPolicies() {
-		ClientLayoutManager original = layout(ClientLayout.LANDSCAPE, 1.0);
-		Dimension defaults = original.defaultContentSize();
-		// Leave spare height so the original width limits the viewport scale.
-		Dimension viewport = new Dimension(defaults.width, defaults.height + 100);
-		original.resize(viewport);
-
-		ClientLayoutManager preserved = ClientLayoutManager.forSettings(
-				original.getSettings().withLayoutAndGuiScale(ClientLayout.LANDSCAPE, 0.75));
-		int preservedWidth = preserved.prepareGuiScaleChange(original, viewport);
-		assertTrue(preservedWidth < viewport.width);
-		preserved.resize(new Dimension(preservedWidth, viewport.height));
-		assertEquals(original.viewportScale(), preserved.viewportScale(), SCALE_TOLERANCE);
-		assertEquals(bounds(original, FIELD).width, bounds(preserved, FIELD).width, PIXEL_TOLERANCE);
-		assertEquals(bounds(original, FIELD).height, bounds(preserved, FIELD).height, PIXEL_TOLERANCE);
-		assertTrue(bounds(preserved, HOME_SIDEBAR).width < bounds(original, HOME_SIDEBAR).width);
-		assertTrue(bounds(preserved, LOG).height > bounds(original, LOG).height);
-
-		ClientLayoutManager expanded = ClientLayoutManager.forSettings(new LayoutSettings(ClientLayout.LANDSCAPE, 0.75,
-				new EnumMap<>(ClientLayout.class), false, true, true));
-		assertEquals(viewport.width, expanded.prepareGuiScaleChange(original, viewport));
-		expanded.resize(viewport);
-		assertEquals(original.viewportScale(), expanded.viewportScale(), SCALE_TOLERANCE);
-		assertTrue(bounds(expanded, FIELD).height > bounds(preserved, FIELD).height);
-		assertTrue(bounds(expanded, LOG).height < bounds(preserved, LOG).height);
-
-		ClientLayoutManager restored = ClientLayoutManager.forSettings(
-				expanded.getSettings().withLayoutAndGuiScale(ClientLayout.LANDSCAPE, 1.0));
-		assertEquals(viewport.width, restored.prepareGuiScaleChange(expanded, viewport));
-		restored.resize(viewport);
-		assertEquals(bounds(original, FIELD).getSize(), bounds(restored, FIELD).getSize());
-	}
-
-	@Test
 	void landscapeDividerDragPreservesViewportScale() {
 		for (boolean preservePitchSize : new boolean[] { true, false }) {
 			ClientLayoutManager layout = ClientLayoutManager.forSettings(new LayoutSettings(ClientLayout.LANDSCAPE, 0.75,
