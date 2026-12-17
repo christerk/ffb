@@ -62,7 +62,21 @@ final class LandscapeLayout extends ClientLayoutManager {
 			return;
 		}
 
-		pitchFactor = requestedHeight / (pitch.height * viewportScale);
+		// Constrain the pitch width to the available screen or window width,
+		// preserving the viewport scale and reserving space for both sidebars.
+		int maximumWidth = userInterface.getWindowSizing().maximumContentWidth();
+
+		double maximumPitchWidth = maximumWidth - 2 * sidebarWidth * runtimeGuiScale();
+
+		if (maximumPitchWidth <= 0) {
+			return;
+		}
+
+		double maximumFactor = maximumPitchWidth / (pitch.width * viewportScale);
+		double requestedFactor = requestedHeight / (pitch.height * viewportScale);
+
+		pitchFactor = Math.min(requestedFactor, maximumFactor);
+
 		resizeWidth();
 	}
 
