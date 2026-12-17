@@ -8,8 +8,7 @@ import java.awt.BorderLayout;
 
 final class SquareLayout extends ClientLayoutManager {
 
-	private final JPanel row = new JPanel(new BorderLayout());
-	private final JPanel pitchRow = new JPanel(new BorderLayout());
+	private final JPanel topRow;
 
 	private boolean flexibleResize;
 
@@ -18,22 +17,11 @@ final class SquareLayout extends ClientLayoutManager {
 
 		flexibleResize = settings.isFlexibleSquareResize();
 
-		pitchRow.add(homeSidebar, BorderLayout.WEST);
-		pitchRow.add(field, BorderLayout.CENTER);
-		pitchRow.add(awaySidebar, BorderLayout.EAST);
+		topRow = row(
+				row(homeSidebar, field, awaySidebar),
+				column(log, column(score, chat)));
 
-		JPanel scoreChat = new JPanel(new BorderLayout());
-		scoreChat.add(score, BorderLayout.NORTH);
-		scoreChat.add(chat, BorderLayout.CENTER);
-
-		JPanel information = new JPanel(new BorderLayout());
-		information.add(log, BorderLayout.NORTH);
-		information.add(scoreChat, BorderLayout.CENTER);
-
-		row.add(pitchRow, BorderLayout.WEST);
-		row.add(information, BorderLayout.CENTER);
-
-		content.add(row, BorderLayout.NORTH);
+		content.add(topRow, BorderLayout.NORTH);
 	}
 
 	@Override
@@ -83,14 +71,14 @@ final class SquareLayout extends ClientLayoutManager {
 		int sidebar = (int) (sidebarWidth * gui);
 		int scoreHeight = (int) (scoreBoard.height * gui);
 		int pitchHeight = (int) Math.round(pitch.height * scale);
-		int rowWidth = (int) Math.round(pitch.width * scale + 2 * sidebarWidth * gui);
+		int pitchWidth = (int) Math.round(pitch.width * scale);
 
 		setPreferredSize(homeSidebar, sidebar, pitchHeight);
 		setPreferredSize(awaySidebar, sidebar, pitchHeight);
 		setPreferredSize(score, 0, scoreHeight);
 		setPreferredSize(log, 0, (pitchHeight - scoreHeight) / 2);
 
-		setPreferredSize(pitchRow, rowWidth, pitchHeight);
-		setPreferredSize(row, width, pitchHeight);
+		setPreferredSize(field, pitchWidth, pitchHeight);
+		setPreferredSize(topRow, width, pitchHeight);
 	}
 }

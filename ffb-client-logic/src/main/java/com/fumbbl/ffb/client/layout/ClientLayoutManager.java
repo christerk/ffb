@@ -74,6 +74,28 @@ public abstract class ClientLayoutManager {
 		}
 	}
 
+	protected JPanel row(JComponent left, JComponent center, JComponent right) {
+		JPanel panel = new JPanel(new BorderLayout());
+		panel.add(left, BorderLayout.WEST);
+		panel.add(center, BorderLayout.CENTER);
+		panel.add(right, BorderLayout.EAST);
+		return panel;
+	}
+
+	protected JPanel row(JComponent left, JComponent center) {
+		JPanel panel = new JPanel(new BorderLayout());
+		panel.add(left, BorderLayout.WEST);
+		panel.add(center, BorderLayout.CENTER);
+		return panel;
+	}
+
+	protected JPanel column(JComponent top, JComponent center) {
+		JPanel panel = new JPanel(new BorderLayout());
+		panel.add(top, BorderLayout.NORTH);
+		panel.add(center, BorderLayout.CENTER);
+		return panel;
+	}
+
 	protected abstract double referenceWidth();
 
 	protected abstract int referenceHeight();

@@ -3,10 +3,6 @@ package com.fumbbl.ffb.client.layout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UserInterface;
 
-import javax.swing.JPanel;
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-
 import static com.fumbbl.ffb.client.Component.LOG;
 
 final class PortraitLayout extends ClientLayoutManager {
@@ -20,21 +16,10 @@ final class PortraitLayout extends ClientLayoutManager {
 		logHeight = LOG.dimension(layout).height;
 		flexibleResize = settings.isFlexiblePortraitResize();
 
-		JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-		top.add(homeSidebar);
-		top.add(field);
-		top.add(awaySidebar);
-
-		JPanel logChat = new JPanel(new BorderLayout());
-		logChat.add(log, BorderLayout.WEST);
-		logChat.add(chat, BorderLayout.CENTER);
-
-		JPanel information = new JPanel(new BorderLayout());
-		information.add(score, BorderLayout.NORTH);
-		information.add(logChat, BorderLayout.CENTER);
-
-		content.add(top, BorderLayout.NORTH);
-		content.add(information, BorderLayout.CENTER);
+		content.add(
+				column(
+						row(homeSidebar, field, awaySidebar),
+						column(score, row(log, chat))));
 	}
 
 	private double referencePitchHeight() {
@@ -78,15 +63,16 @@ final class PortraitLayout extends ClientLayoutManager {
 	@Override
 	protected void sizeComponents(int width, int height) {
 		double gui = runtimeGuiScale();
+		double scale = pitchScale();
 
-		int rowWidth = super.contentWidth();
 		int sidebar = (int) (sidebarWidth * gui);
 		int scoreHeight = (int) (scoreBoard.height * gui);
-		int pitchHeight = (int) Math.round(referencePitchHeight() * viewportScale);
+		int pitchWidth = (int) Math.round(pitch.width * scale);
+		int pitchHeight = (int) Math.round(pitch.height * scale);
 
-		setPreferredSize(homeSidebar, sidebar, pitchHeight);
-		setPreferredSize(awaySidebar, sidebar, pitchHeight);
-		setPreferredSize(field, rowWidth - 2 * sidebar, pitchHeight);
+		setPreferredSize(homeSidebar, sidebar, 0);
+		setPreferredSize(awaySidebar, sidebar, 0);
+		setPreferredSize(field, pitchWidth, pitchHeight);
 		setPreferredSize(score, 0, scoreHeight);
 		setPreferredSize(log, width / 2, 0);
 	}

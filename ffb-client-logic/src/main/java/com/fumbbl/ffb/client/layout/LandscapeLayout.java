@@ -4,8 +4,6 @@ import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UserInterface;
 
-import javax.swing.JPanel;
-import java.awt.BorderLayout;
 import java.awt.Dimension;
 
 import static com.fumbbl.ffb.client.Component.SIDEBAR;
@@ -30,21 +28,13 @@ final class LandscapeLayout extends ClientLayoutManager {
 
 		pitchFactor = Double.parseDouble(userInterface.getClient().getProperty(pitchFactorProperty));
 
-		JPanel logChat = new JPanel(new BorderLayout());
-		logChat.add(log, BorderLayout.WEST);
-		logChat.add(chat, BorderLayout.CENTER);
-
-		JPanel information = new JPanel(new BorderLayout());
-		information.add(score, BorderLayout.NORTH);
-		information.add(logChat, BorderLayout.CENTER);
-
-		JPanel middle = new JPanel(new BorderLayout());
-		middle.add(field, BorderLayout.NORTH);
-		middle.add(information, BorderLayout.CENTER);
-
-		content.add(homeSidebar, BorderLayout.WEST);
-		content.add(middle, BorderLayout.CENTER);
-		content.add(awaySidebar, BorderLayout.EAST);
+		content.add(
+				row(
+						homeSidebar,
+						column(
+								field,
+								column(score, row(log, chat))),
+						awaySidebar));
 	}
 
 	@Override
@@ -118,14 +108,16 @@ final class LandscapeLayout extends ClientLayoutManager {
 	@Override
 	protected void sizeComponents(int width, int height) {
 		double gui = runtimeGuiScale();
+		double scale = pitchScale();
 
 		int sidebar = (int) (sidebarWidth * gui);
 		int scoreHeight = (int) (scoreBoard.height * gui);
-		int pitchHeight = (int) Math.round(pitch.height * pitchScale());
+		int pitchWidth = (int) Math.round(pitch.width * scale);
+		int pitchHeight = (int) Math.round(pitch.height * scale);
 
-		setPreferredSize(homeSidebar, sidebar, height);
-		setPreferredSize(awaySidebar, sidebar, height);
-		setPreferredSize(field, 0, pitchHeight);
+		setPreferredSize(homeSidebar, sidebar, 0);
+		setPreferredSize(awaySidebar, sidebar, 0);
+		setPreferredSize(field, pitchWidth, pitchHeight);
 		setPreferredSize(score, 0, scoreHeight);
 		setPreferredSize(log, (width - 2 * sidebar) / 2, 0);
 	}
