@@ -1,6 +1,7 @@
 package com.fumbbl.ffb.client;
 
 import com.fumbbl.ffb.CommonProperty;
+import com.fumbbl.ffb.client.layout.WindowSizing;
 import com.fumbbl.ffb.client.net.ClientCommunication;
 import org.junit.jupiter.api.Test;
 

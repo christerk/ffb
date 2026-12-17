@@ -1,76 +1,116 @@
 package com.fumbbl.ffb.client.layout;
 
-import com.fumbbl.ffb.CommonProperty;
-import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.LayoutSettings;
+import com.fumbbl.ffb.client.UserInterface;
 
+import javax.swing.JPanel;
+import java.awt.BorderLayout;
 import java.awt.Dimension;
 
-import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.*;
-import static com.fumbbl.ffb.client.layout.LayoutCalculator.row;
-import static com.fumbbl.ffb.client.layout.LayoutCalculator.column;
+import static com.fumbbl.ffb.client.Component.SIDEBAR;
 
 final class LandscapeLayout extends ClientLayoutManager {
 
-	private static final double MIN_LOG_HEIGHT_SCALE = 0.25;
+	private double pitchFactor;
+	private final LogDividerComponent logDivider = new LogDividerComponent(this);
 
-	private final LayoutCalculator.Size defaultReference;
+	LandscapeLayout(UserInterface userInterface, LayoutSettings settings,
+			double pitchFactor) {
 
-	LandscapeLayout(LayoutSettings settings) {
-		super(settings);
+		super(userInterface, settings);
 
-		composition = row(
-				rectangle(HOME_SIDEBAR).fillHeight().shrinkHeight(),
-				column(
-						pitch(),
-						rectangle(SCORE).fillWidth().shrinkWidth(),
-						row(
-								rectangle(LOG), rectangle(CHAT)).fillWidth().fillHeight().shrinkWidth()
-								.shrinkHeightTo(MIN_LOG_HEIGHT_SCALE)),
-				rectangle(AWAY_SIDEBAR).fillHeight().shrinkHeight());
+		this.pitchFactor = pitchFactor;
 
-		double defaultWidth = composition.sizeAtProportionalScale(1, settings.getGuiScale()).width;
+		JPanel logChat = new JPanel(new BorderLayout());
+		logChat.add(log, BorderLayout.WEST);
+		logChat.add(chat, BorderLayout.CENTER);
 
-		defaultReference = new LayoutCalculator.Size(defaultWidth, composition.referenceSize().height);
+		JPanel information = new JPanel(new BorderLayout());
+		information.add(score, BorderLayout.NORTH);
+		information.add(logChat, BorderLayout.CENTER);
+
+		JPanel middle = new JPanel(new BorderLayout());
+		middle.add(field, BorderLayout.NORTH);
+		middle.add(information, BorderLayout.CENTER);
+
+		content.add(homeSidebar, BorderLayout.WEST);
+		content.add(middle, BorderLayout.CENTER);
+		content.add(awaySidebar, BorderLayout.EAST);
 	}
 
 	@Override
-	protected LayoutCalculator.Size defaultReferenceContentSize() {
-		return defaultReference;
+	protected double referenceWidth() {
+		return 2 * sidebarWidth * guiScale + pitch.width * pitchFactor;
 	}
 
 	@Override
-	protected LayoutCalculator.Size referenceContentSize() {
-		double offset = getDividerOffset();
-		if (offset == 0) {
-			return defaultReference;
-		}
-		return new LayoutCalculator.Size(defaultReference.width + offset, defaultReference.height);
+	protected int referenceHeight() {
+		return SIDEBAR.dimension(layout).height;
 	}
 
 	@Override
-	public CommonProperty getDividerOffsetProperty() {
-		if (settings.getLayout() == ClientLayout.WIDE) {
-			return CommonProperty.SETTING_WIDE_DIVIDER_OFFSET;
-		}
-
-		return CommonProperty.SETTING_LANDSCAPE_DIVIDER_OFFSET;
+	public double pitchScale() {
+		return pitchFactor * viewportScale;
 	}
 
-	@Override
-	public int prepareGuiScaleChange(ClientLayoutManager previous, Dimension viewport) {
-		previous.resize(viewport);
+	public double getPitchFactor() {
+		return pitchFactor;
+	}
 
-		double scale = previous.viewportScale();
-
-		resize(viewport, scale);
-
-		LayoutCalculator.Size reference = referenceContentSize();
-		if (viewportScale(viewport, previous.referenceContentSize()) == viewportScale(viewport, reference)) {
-			return viewport.width;
+	public void dividerDragged(int requestedHeight) {
+		if (requestedHeight <= 0 || requestedHeight >= content.getHeight() - score.getHeight()) {
+			return;
 		}
 
-		return (int) Math.ceil(reference.width * scale);
+		pitchFactor = requestedHeight / (pitch.height * viewportScale);
+		resizeWidth();
 	}
 
+	@Override
+	public void guiScaleChanged(double scale) {
+		guiScale = scale;
+		resizeWidth();
+	}
+
+	private void resizeWidth() {
+		Dimension size = new Dimension(contentWidth(), desktop.getHeight());
+
+		userInterface.getWindowSizing().setContentSize(size);
+
+		applyLayout();
+	}
+
+	@Override
+	protected void sizeComponents(int width, int height) {
+		double gui = runtimeGuiScale();
+
+		int sidebar = (int) (sidebarWidth * gui);
+		int scoreHeight = (int) (scoreBoard.height * gui);
+		int pitchHeight = (int) Math.round(pitch.height * pitchScale());
+
+		setPreferredSize(homeSidebar, sidebar, height);
+		setPreferredSize(awaySidebar, sidebar, height);
+		setPreferredSize(field, 0, pitchHeight);
+		setPreferredSize(score, 0, scoreHeight);
+		setPreferredSize(log, (width - 2 * sidebar) / 2, 0);
+	}
+
+	@Override
+	public void install() {
+		desktop.add(logDivider, -1);
+		super.install();
+	}
+
+	@Override
+	public void uninstall() {
+		desktop.remove(logDivider);
+		super.uninstall();
+	}
+
+	@Override
+	protected void applyLayout() {
+		super.applyLayout();
+
+		logDivider.positionAt(userInterface.getPitchViewport().viewportBounds());
+	}
 }
