@@ -31,6 +31,11 @@ final class LogDividerComponent extends JPanel {
 
 				layout.dividerDragged(requestedHeight);
 			}
+
+			@Override
+			public void mouseReleased(MouseEvent event) {
+				layout.savePitchFactor();
+			}
 		};
 
 		addMouseListener(drag);

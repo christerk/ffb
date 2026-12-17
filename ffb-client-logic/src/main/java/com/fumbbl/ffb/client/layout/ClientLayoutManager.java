@@ -60,7 +60,7 @@ public abstract class ClientLayoutManager {
 		switch (settings.getLayout()) {
 			case LANDSCAPE:
 			case WIDE:
-				return new LandscapeLayout(userInterface, settings, 1.0);
+				return new LandscapeLayout(userInterface, settings);
 
 			case PORTRAIT:
 				return new PortraitLayout(userInterface, settings);

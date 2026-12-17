@@ -1,5 +1,6 @@
 package com.fumbbl.ffb.client.layout;
 
+import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UserInterface;
 
@@ -9,17 +10,24 @@ import java.awt.Dimension;
 
 import static com.fumbbl.ffb.client.Component.SIDEBAR;
 
+import com.fumbbl.ffb.CommonProperty;
+
 final class LandscapeLayout extends ClientLayoutManager {
 
 	private double pitchFactor;
 	private final LogDividerComponent logDivider = new LogDividerComponent(this);
+	private final CommonProperty pitchFactorProperty;
 
-	LandscapeLayout(UserInterface userInterface, LayoutSettings settings,
-			double pitchFactor) {
-
+	LandscapeLayout(UserInterface userInterface, LayoutSettings settings) {
 		super(userInterface, settings);
 
-		this.pitchFactor = pitchFactor;
+		if (layout == ClientLayout.WIDE) {
+			pitchFactorProperty = CommonProperty.SETTING_WIDE_PITCH_FACTOR;
+		} else {
+			pitchFactorProperty = CommonProperty.SETTING_LANDSCAPE_PITCH_FACTOR;
+		}
+
+		pitchFactor = Double.parseDouble(userInterface.getClient().getProperty(pitchFactorProperty));
 
 		JPanel logChat = new JPanel(new BorderLayout());
 		logChat.add(log, BorderLayout.WEST);
@@ -51,6 +59,15 @@ final class LandscapeLayout extends ClientLayoutManager {
 	@Override
 	public double pitchScale() {
 		return pitchFactor * viewportScale;
+	}
+
+	void savePitchFactor() {
+		double saved = Double.parseDouble(userInterface.getClient().getProperty(pitchFactorProperty));
+
+		if (pitchFactor != saved) {
+			userInterface.getClient().setProperty(pitchFactorProperty, Double.toString(pitchFactor));
+			userInterface.getClient().saveUserSettings(false);
+		}
 	}
 
 	public double getPitchFactor() {
