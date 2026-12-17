@@ -41,7 +41,7 @@ public class InjuryModificationCombinationService {
 		List<InjuryModificationCandidate> modifiers = new ArrayList<>();
 		boolean brokenArmourPhase = group.getPhase() == InjuryPhase.ARMOUR && node.getContext().isArmorBroken();
 
-		for (InjuryModificationCandidate candidate : unique(candidates)) {
+		for (InjuryModificationCandidate candidate : candidates) {
 			if (candidate.getModification().effect() == ModificationEffect.RE_ROLL) {
 				List<InjuryModificationCandidate> single = singletonList(candidate);
 				results.put(single, simulate(context, template, node, group, single));
@@ -200,18 +200,6 @@ public class InjuryModificationCombinationService {
 			default:
 				return "placed prone";
 		}
-	}
-
-	private List<InjuryModificationCandidate> unique(List<InjuryModificationCandidate> candidates) {
-		List<InjuryModificationCandidate> unique = new ArrayList<>();
-		for (InjuryModificationCandidate candidate : candidates) {
-			boolean duplicate = unique.stream().anyMatch(other -> other.getSkill() == candidate.getSkill()
-				&& other.getOwnerId().equals(candidate.getOwnerId()));
-			if (!duplicate) {
-				unique.add(candidate);
-			}
-		}
-		return unique;
 	}
 
 	private List<InjuryModificationCandidate> singletonList(InjuryModificationCandidate candidate) {
