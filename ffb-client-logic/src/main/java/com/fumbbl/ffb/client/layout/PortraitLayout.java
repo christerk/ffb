@@ -19,7 +19,8 @@ final class PortraitLayout extends ClientLayoutManager {
 		content.add(
 				column(
 						row(homeSidebar, field, awaySidebar),
-						column(score, row(log, chat))));
+						score,
+						row(log, chat)));
 	}
 
 	private double referencePitchHeight() {
@@ -60,20 +61,4 @@ final class PortraitLayout extends ClientLayoutManager {
 		return flexibleResize ? desktop.getHeight() : super.contentHeight();
 	}
 
-	@Override
-	protected void sizeComponents(int width, int height) {
-		double gui = runtimeGuiScale();
-		double scale = pitchScale();
-
-		int sidebar = (int) (sidebarWidth * gui);
-		int scoreHeight = (int) (scoreBoard.height * gui);
-		int pitchWidth = (int) Math.round(pitch.width * scale);
-		int pitchHeight = (int) Math.round(pitch.height * scale);
-
-		setPreferredSize(homeSidebar, sidebar, 0);
-		setPreferredSize(awaySidebar, sidebar, 0);
-		setPreferredSize(field, pitchWidth, pitchHeight);
-		setPreferredSize(score, 0, scoreHeight);
-		setPreferredSize(log, width / 2, 0);
-	}
 }

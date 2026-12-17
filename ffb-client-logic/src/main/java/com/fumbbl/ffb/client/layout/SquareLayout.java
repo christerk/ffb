@@ -3,12 +3,9 @@ package com.fumbbl.ffb.client.layout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UserInterface;
 
-import javax.swing.JPanel;
 import java.awt.BorderLayout;
 
 final class SquareLayout extends ClientLayoutManager {
-
-	private final JPanel topRow;
 
 	private boolean flexibleResize;
 
@@ -17,11 +14,11 @@ final class SquareLayout extends ClientLayoutManager {
 
 		flexibleResize = settings.isFlexibleSquareResize();
 
-		topRow = row(
-				row(homeSidebar, field, awaySidebar),
-				column(log, column(score, chat)));
-
-		content.add(topRow, BorderLayout.NORTH);
+		content.add(
+				row(
+						row(homeSidebar, field, awaySidebar),
+						column(log, score, chat)),
+				BorderLayout.NORTH);
 	}
 
 	@Override
@@ -63,22 +60,4 @@ final class SquareLayout extends ClientLayoutManager {
 		return flexibleResize ? desktop.getHeight() : super.contentHeight();
 	}
 
-	@Override
-	protected void sizeComponents(int width, int height) {
-		double gui = runtimeGuiScale();
-		double scale = pitchScale();
-
-		int sidebar = (int) (sidebarWidth * gui);
-		int scoreHeight = (int) (scoreBoard.height * gui);
-		int pitchHeight = (int) Math.round(pitch.height * scale);
-		int pitchWidth = (int) Math.round(pitch.width * scale);
-
-		setPreferredSize(homeSidebar, sidebar, pitchHeight);
-		setPreferredSize(awaySidebar, sidebar, pitchHeight);
-		setPreferredSize(score, 0, scoreHeight);
-		setPreferredSize(log, 0, (pitchHeight - scoreHeight) / 2);
-
-		setPreferredSize(field, pitchWidth, pitchHeight);
-		setPreferredSize(topRow, width, pitchHeight);
-	}
 }

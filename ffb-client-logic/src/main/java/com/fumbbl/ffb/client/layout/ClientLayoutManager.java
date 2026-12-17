@@ -4,17 +4,23 @@ import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UserInterface;
 
+import javax.swing.GroupLayout;
 import javax.swing.JComponent;
 import javax.swing.JDesktopPane;
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.util.Arrays;
+
+import static javax.swing.GroupLayout.DEFAULT_SIZE;
+import static javax.swing.GroupLayout.PREFERRED_SIZE;
 
 import static com.fumbbl.ffb.client.Component.*;
 
 public abstract class ClientLayoutManager {
 
 	protected final UserInterface userInterface;
+	private final LayoutComposition composition;
 	protected final JDesktopPane desktop;
 	protected final JPanel content = new JPanel(new BorderLayout());
 
@@ -52,6 +58,7 @@ public abstract class ClientLayoutManager {
 		pitch = FIELD.dimension(layout);
 		scoreBoard = SCORE_BOARD.dimension(layout);
 		sidebarWidth = SIDEBAR.dimension(layout).width;
+		composition = new LayoutComposition().expand(log, chat).horizontalFallback(field);
 	}
 
 	public static ClientLayoutManager create(UserInterface userInterface,
@@ -74,26 +81,12 @@ public abstract class ClientLayoutManager {
 		}
 	}
 
-	protected JPanel row(JComponent left, JComponent center, JComponent right) {
-		JPanel panel = new JPanel(new BorderLayout());
-		panel.add(left, BorderLayout.WEST);
-		panel.add(center, BorderLayout.CENTER);
-		panel.add(right, BorderLayout.EAST);
-		return panel;
+	protected JPanel row(JComponent... components) {
+		return composition.arrange(true, components);
 	}
 
-	protected JPanel row(JComponent left, JComponent center) {
-		JPanel panel = new JPanel(new BorderLayout());
-		panel.add(left, BorderLayout.WEST);
-		panel.add(center, BorderLayout.CENTER);
-		return panel;
-	}
-
-	protected JPanel column(JComponent top, JComponent center) {
-		JPanel panel = new JPanel(new BorderLayout());
-		panel.add(top, BorderLayout.NORTH);
-		panel.add(center, BorderLayout.CENTER);
-		return panel;
+	protected JPanel column(JComponent... components) {
+		return composition.arrange(false, components);
 	}
 
 	protected abstract double referenceWidth();
@@ -102,7 +95,20 @@ public abstract class ClientLayoutManager {
 
 	public abstract double pitchScale();
 
-	protected abstract void sizeComponents(int width, int height);
+	protected void sizeComponents(int width, int height) {
+		double gui = runtimeGuiScale();
+		double scale = pitchScale();
+
+		int sidebar = (int) (sidebarWidth * gui);
+		int scoreHeight = (int) (scoreBoard.height * gui);
+		int pitchWidth = (int) Math.round(pitch.width * scale);
+		int pitchHeight = (int) Math.round(pitch.height * scale);
+
+		setPreferredSize(homeSidebar, sidebar, 0);
+		setPreferredSize(awaySidebar, sidebar, 0);
+		setPreferredSize(field, pitchWidth, pitchHeight);
+		setPreferredSize(score, 0, scoreHeight);
+	}
 
 	public JPanel getContent() {
 		return content;
