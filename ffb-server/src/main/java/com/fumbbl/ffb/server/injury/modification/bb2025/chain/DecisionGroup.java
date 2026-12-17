@@ -9,7 +9,6 @@ import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.server.IServerJsonOption;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -19,18 +18,16 @@ public class DecisionGroup implements IJsonSerializable {
 
 	private InjuryPhase phase;
 	private OwnerSide side;
-	private final List<String> ownerIds = new ArrayList<>();
+	private String ownerId;
 	private final List<DecisionEdge> edges = new ArrayList<>();
 
 	public DecisionGroup() {
 	}
 
-	public DecisionGroup(InjuryPhase phase, OwnerSide side, List<String> ownerIds) {
+	public DecisionGroup(InjuryPhase phase, OwnerSide side, String ownerId) {
 		this.phase = phase;
 		this.side = side;
-		if (ownerIds != null) {
-			this.ownerIds.addAll(ownerIds);
-		}
+		this.ownerId = ownerId;
 	}
 
 	public InjuryPhase getPhase() {
@@ -41,8 +38,8 @@ public class DecisionGroup implements IJsonSerializable {
 		return side;
 	}
 
-	public List<String> getOwnerIds() {
-		return ownerIds;
+	public String getOwnerId() {
+		return ownerId;
 	}
 
 	public List<DecisionEdge> getEdges() {
@@ -58,7 +55,7 @@ public class DecisionGroup implements IJsonSerializable {
 		JsonObject jsonObject = new JsonObject();
 		IServerJsonOption.INJURY_PHASE.addTo(jsonObject, phase.name());
 		IServerJsonOption.OWNER_SIDE.addTo(jsonObject, side.name());
-		IServerJsonOption.OWNER_IDS.addTo(jsonObject, ownerIds);
+		IServerJsonOption.OWNER_ID.addTo(jsonObject, ownerId);
 		JsonArray edgeArray = new JsonArray();
 		edges.forEach(edge -> edgeArray.add(edge.toJsonValue()));
 		IServerJsonOption.DECISION_EDGES.addTo(jsonObject, edgeArray);
@@ -70,11 +67,7 @@ public class DecisionGroup implements IJsonSerializable {
 		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
 		phase = InjuryPhase.valueOf(IServerJsonOption.INJURY_PHASE.getFrom(source, jsonObject));
 		side = OwnerSide.valueOf(IServerJsonOption.OWNER_SIDE.getFrom(source, jsonObject));
-		ownerIds.clear();
-		String[] ids = IServerJsonOption.OWNER_IDS.getFrom(source, jsonObject);
-		if (ids != null) {
-			ownerIds.addAll(Arrays.asList(ids));
-		}
+		ownerId = IServerJsonOption.OWNER_ID.getFrom(source, jsonObject);
 		edges.clear();
 		JsonArray edgeArray = IServerJsonOption.DECISION_EDGES.getFrom(source, jsonObject);
 		if (edgeArray != null) {

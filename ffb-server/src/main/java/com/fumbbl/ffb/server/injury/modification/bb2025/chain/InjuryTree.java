@@ -9,7 +9,6 @@ import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.server.IServerJsonOption;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -23,7 +22,7 @@ public class InjuryTree implements IJsonSerializable {
 	private final List<InjuryNode> nodes = new ArrayList<>();
 	private int currentId;
 	private InjuryDicePool pool = new InjuryDicePool();
-	private final List<String> attackerRoleIds = new ArrayList<>();
+	private String attackerRoleId;
 	private boolean stunIsTreatedAsKo;
 
 	public InjuryNode addNode(InjuryNode node) {
@@ -64,15 +63,15 @@ public class InjuryTree implements IJsonSerializable {
 		return pool;
 	}
 
-	public List<String> getAttackerRoleIds() {
-		return attackerRoleIds;
+	/**
+	 * The player asked on the attacker side, null if nobody is.
+	 */
+	public String getAttackerRoleId() {
+		return attackerRoleId;
 	}
 
-	public void setAttackerRoleIds(List<String> ids) {
-		attackerRoleIds.clear();
-		if (ids != null) {
-			attackerRoleIds.addAll(ids);
-		}
+	public void setAttackerRoleId(String attackerRoleId) {
+		this.attackerRoleId = attackerRoleId;
 	}
 
 	public boolean isStunIsTreatedAsKo() {
@@ -91,7 +90,7 @@ public class InjuryTree implements IJsonSerializable {
 		IServerJsonOption.INJURY_NODES.addTo(jsonObject, nodeArray);
 		IServerJsonOption.CURRENT_NODE_ID.addTo(jsonObject, currentId);
 		IServerJsonOption.DICE_POOL.addTo(jsonObject, pool.toJsonValue());
-		IServerJsonOption.ATTACKER_ROLE_IDS.addTo(jsonObject, attackerRoleIds);
+		IServerJsonOption.ATTACKER_ROLE_ID.addTo(jsonObject, attackerRoleId);
 		IServerJsonOption.STUN_IS_TREATED_AS_KO.addTo(jsonObject, stunIsTreatedAsKo);
 		return jsonObject;
 	}
@@ -107,11 +106,7 @@ public class InjuryTree implements IJsonSerializable {
 		currentId = IServerJsonOption.CURRENT_NODE_ID.getFrom(source, jsonObject);
 		JsonObject poolObject = IServerJsonOption.DICE_POOL.getFrom(source, jsonObject);
 		pool = poolObject != null ? new InjuryDicePool().initFrom(source, poolObject) : new InjuryDicePool();
-		attackerRoleIds.clear();
-		String[] ids = IServerJsonOption.ATTACKER_ROLE_IDS.getFrom(source, jsonObject);
-		if (ids != null) {
-			attackerRoleIds.addAll(Arrays.asList(ids));
-		}
+		attackerRoleId = IServerJsonOption.ATTACKER_ROLE_ID.getFrom(source, jsonObject);
 		stunIsTreatedAsKo = Boolean.TRUE.equals(IServerJsonOption.STUN_IS_TREATED_AS_KO.getFrom(source, jsonObject));
 		return this;
 	}

@@ -147,8 +147,8 @@ public class InjuryModificationCombinationService {
 
 	private boolean ownersAreDefenderTeam(InjuryChainContext context, InjuryNode node, DecisionGroup group) {
 		Player<?> defender = context.getDefender(node);
-		return group.getOwnerIds().stream().map(id -> context.getGame().getPlayerById(id))
-			.anyMatch(owner -> owner != null && defender != null && owner.getTeam() == defender.getTeam());
+		Player<?> owner = context.getGame().getPlayerById(group.getOwnerId());
+		return owner != null && defender != null && owner.getTeam() == defender.getTeam();
 	}
 
 	public int injuryRank(InjuryContext injuryContext) {

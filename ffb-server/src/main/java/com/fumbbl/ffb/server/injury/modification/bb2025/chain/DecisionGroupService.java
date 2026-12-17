@@ -1,7 +1,6 @@
 package com.fumbbl.ffb.server.injury.modification.bb2025.chain;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -17,22 +16,22 @@ public class DecisionGroupService {
 
 	public List<DecisionGroup> groups(InjuryTree tree, InjuryNode node) {
 		List<DecisionGroup> groups = new ArrayList<>();
-		List<String> attackerIds = tree.getAttackerRoleIds();
+		String attackerId = tree.getAttackerRoleId();
 		String defenderId = node.getContext().fDefenderId;
 		boolean broken = node.getContext().isArmorBroken();
 		if (node.getPhase() == InjuryPhase.ARMOUR) {
 			if (broken) {
-				groups.add(new DecisionGroup(InjuryPhase.ARMOUR, OwnerSide.DEFENDER, Collections.singletonList(defenderId)));
+				groups.add(new DecisionGroup(InjuryPhase.ARMOUR, OwnerSide.DEFENDER, defenderId));
 			}
-			if (!attackerIds.isEmpty()) {
-				groups.add(new DecisionGroup(InjuryPhase.ARMOUR, OwnerSide.ATTACKER, attackerIds));
+			if (attackerId != null) {
+				groups.add(new DecisionGroup(InjuryPhase.ARMOUR, OwnerSide.ATTACKER, attackerId));
 			}
 		}
 		if (broken) {
-			if (!attackerIds.isEmpty()) {
-				groups.add(new DecisionGroup(InjuryPhase.INJURY, OwnerSide.ATTACKER, attackerIds));
+			if (attackerId != null) {
+				groups.add(new DecisionGroup(InjuryPhase.INJURY, OwnerSide.ATTACKER, attackerId));
 			} else {
-				groups.add(new DecisionGroup(InjuryPhase.INJURY, OwnerSide.DEFENDER, Collections.singletonList(defenderId)));
+				groups.add(new DecisionGroup(InjuryPhase.INJURY, OwnerSide.DEFENDER, defenderId));
 			}
 		}
 		return groups;

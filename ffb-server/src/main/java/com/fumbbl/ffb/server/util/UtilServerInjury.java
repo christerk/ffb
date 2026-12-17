@@ -46,9 +46,6 @@ import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilBox;
 import com.fumbbl.ffb.util.UtilPlayer;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * @author Kalimar
  */
@@ -121,17 +118,17 @@ public class UtilServerInjury {
 	 */
 	private static InjuryResult handleInjuryWithChains(GameState gameState, ModificationAwareInjuryTypeServer<?> injuryType,
 		Player<?> attacker, Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate) {
-		List<String> attackerRoleIds = new ArrayList<>();
+		String attackerRoleId;
 		if (attacker != null) {
-			attackerRoleIds.add(attacker.getId());
+			attackerRoleId = attacker.getId();
 		} else if (injuryType.injuryType().isChainsaw() || injuryType.injuryType().isVomitLike()) {
-			attackerRoleIds.add(defender.getId());
+			attackerRoleId = defender.getId();
 		} else {
-			injuryType.optionalSkillAttackers(gameState, defender, fromCoordinate)
-				.forEach(player -> attackerRoleIds.add(player.getId()));
+			attackerRoleId = injuryType.optionalSkillAttacker(gameState, defender, fromCoordinate)
+				.map(Player::getId).orElse(null);
 		}
 		InjuryTree tree = new InjuryTreeBuilder().build(gameState, injuryType, injuryType.injuryContext(),
-			defenderCoordinate, fromCoordinate, attackerRoleIds, injuryType.stunIsTreatedAsKo());
+			defenderCoordinate, fromCoordinate, attackerRoleId, injuryType.stunIsTreatedAsKo());
 		InjuryResult injuryResult = new InjuryResult();
 		injuryResult.setTree(tree);
 		injuryResult.setInjuryContext(tree.getRoot().getContext());

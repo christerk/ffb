@@ -16,8 +16,6 @@ import com.fumbbl.ffb.server.injury.modification.InjuryContextModification;
 import com.fumbbl.ffb.server.injury.modification.ModificationParams;
 import com.fumbbl.ffb.server.step.IStep;
 
-import java.util.Collections;
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -124,11 +122,11 @@ public abstract class ModificationAwareInjuryTypeServer<T extends InjuryType> ex
 	}
 
 	/**
-	 * BB2025 injury chains: players without attacker role that may modify the injury with an optional skill and
+	 * BB2025 injury chains: the player without attacker role that may modify the injury with an optional skill and
 	 * become the attacker by doing so, e.g. Arm Bar.
 	 */
-	public List<Player<?>> optionalSkillAttackers(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
-		return Collections.emptyList();
+	public Optional<Player<?>> optionalSkillAttacker(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
+		return Optional.empty();
 	}
 
 	/**

@@ -24,8 +24,6 @@ import com.fumbbl.ffb.util.UtilCards;
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
 
-import java.util.Collections;
-import java.util.List;
 import java.util.Optional;
 
 
@@ -122,13 +120,13 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 	}
 
 	@Override
-	public List<Player<?>> optionalSkillAttackers(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
+	public Optional<Player<?>> optionalSkillAttacker(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
 		Player<?> armBarPlayer = gameState.getGame().getPlayerById(armBarPlayerId);
 		if (avOrInjModifierSkill(armBarPlayer, defender) != null
 			&& new OptionalSkillModifierService().isOptional(gameState, armBarPlayer, armBar(armBarPlayer))) {
-			return Collections.singletonList(armBarPlayer);
+			return Optional.of(armBarPlayer);
 		}
-		return Collections.emptyList();
+		return Optional.empty();
 	}
 
 	@Override

@@ -39,10 +39,10 @@ public class InjuryTreeBuilder {
 	}
 
 	public InjuryTree build(GameState gameState, ModificationAwareInjuryTypeServer<?> typeServer, InjuryContext template,
-		FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate, List<String> attackerRoleIds,
+		FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate, String attackerRoleId,
 		boolean stunIsTreatedAsKo) {
 		InjuryTree tree = new InjuryTree();
-		tree.setAttackerRoleIds(attackerRoleIds);
+		tree.setAttackerRoleId(attackerRoleId);
 		tree.setStunIsTreatedAsKo(stunIsTreatedAsKo);
 		InjuryChainContext context = new InjuryChainContext(gameState, tree, typeServer, defenderCoordinate,
 			fromCoordinate);

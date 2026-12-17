@@ -26,8 +26,6 @@ import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
 
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -109,11 +107,9 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 	}
 
 	@Override
-	public List<Player<?>> optionalSkillAttackers(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
+	public Optional<Player<?>> optionalSkillAttacker(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
 		return armBarPlayer(gameState.getGame(), defender, fromCoordinate)
-			.filter(player -> new OptionalSkillModifierService().isOptional(gameState, player, armBar(player)))
-			.map(Collections::<Player<?>>singletonList)
-			.orElse(Collections.emptyList());
+			.filter(player -> new OptionalSkillModifierService().isOptional(gameState, player, armBar(player)));
 	}
 
 	/**

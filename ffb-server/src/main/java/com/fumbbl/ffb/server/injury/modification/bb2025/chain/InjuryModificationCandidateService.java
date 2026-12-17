@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.server.injury.modification.bb2025.chain;
 
-import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.ISkillBehaviour;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.skill.Skill;
@@ -29,18 +28,16 @@ public class InjuryModificationCandidateService {
 
 	public List<InjuryModificationCandidate> candidates(InjuryChainContext context, InjuryNode node, DecisionGroup group,
 		EligibilityMode mode) {
-		Game game = context.getGame();
+		String ownerId = group.getOwnerId();
+		Player<?> owner = context.getGame().getPlayerById(ownerId);
 		List<InjuryModificationCandidate> candidates = new ArrayList<>();
-		for (String ownerId : group.getOwnerIds()) {
-			Player<?> owner = game.getPlayerById(ownerId);
-			if (owner == null) {
-				continue;
-			}
-			for (Skill skill : owner.getSkillsIncludingTemporaryOnes()) {
-				findEligible(context, node, group, skill, ownerId, mode)
-					.ifPresent(modification -> candidates.add(
-						new InjuryModificationCandidate(modification, ownerId, group.getPhase())));
-			}
+		if (owner == null) {
+			return candidates;
+		}
+		for (Skill skill : owner.getSkillsIncludingTemporaryOnes()) {
+			findEligible(context, node, group, skill, ownerId, mode)
+				.ifPresent(modification -> candidates.add(
+					new InjuryModificationCandidate(modification, ownerId, group.getPhase())));
 		}
 		candidates.sort(orderingService.candidateComparator());
 		return candidates;
@@ -52,7 +49,7 @@ public class InjuryModificationCandidateService {
 	public Optional<ChainableInjuryModification> findEligible(InjuryChainContext context, InjuryNode node,
 		DecisionGroup group, Skill skill, String ownerId, EligibilityMode mode) {
 		Player<?> owner = context.getGame().getPlayerById(ownerId);
-		if (owner == null || skill == null || !group.getOwnerIds().contains(ownerId) || !owner.has(skill)
+		if (owner == null || skill == null || !ownerId.equals(group.getOwnerId()) || !owner.has(skill)
 			|| owner.isUsed(skill) || node.isApplied(skill, ownerId)) {
 			return Optional.empty();
 		}

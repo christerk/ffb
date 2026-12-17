@@ -26,8 +26,8 @@ public class ArmBarChainModification extends OptionalSkillChainModification {
 	@Override
 	protected boolean isAllowed(InjuryChainContext context, InjuryNode node, InjuryPhase phase, Player<?> owner,
 		Player<?> defender) {
-		return context.getTypeServer().optionalSkillAttackers(context.getGameState(), defender, context.getFromCoordinate())
-			.contains(owner);
+		return context.getTypeServer().optionalSkillAttacker(context.getGameState(), defender, context.getFromCoordinate())
+			.filter(owner::equals).isPresent();
 	}
 
 	@Override

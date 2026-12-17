@@ -280,14 +280,14 @@ public interface IServerJsonOption extends IJsonOption {
     JsonArrayOption DECISION_GROUPS = new JsonArrayOption("decisionGroups");
     JsonArrayOption DECISION_EDGES = new JsonArrayOption("decisionEdges");
     JsonStringOption OWNER_SIDE = new JsonStringOption("ownerSide");
-    JsonStringArrayOption OWNER_IDS = new JsonStringArrayOption("ownerIds");
+    JsonStringOption OWNER_ID = new JsonStringOption("ownerId");
     JsonBooleanOption EXPANDED = new JsonBooleanOption("expanded");
     JsonBooleanOption SPOTTED = new JsonBooleanOption("spotted");
     JsonObjectOption DICE_POOL = new JsonObjectOption("dicePool");
     JsonIntArrayOption ARMOUR_RE_ROLL = new JsonIntArrayOption("armourReRoll");
     JsonIntArrayOption INJURY_RE_ROLL = new JsonIntArrayOption("injuryReRoll");
     JsonArrayOption CASUALTY_DICE = new JsonArrayOption("casualtyDice");
-    JsonStringArrayOption ATTACKER_ROLE_IDS = new JsonStringArrayOption("attackerRoleIds");
+    JsonStringOption ATTACKER_ROLE_ID = new JsonStringOption("attackerRoleId");
     JsonBooleanOption STUN_IS_TREATED_AS_KO = new JsonBooleanOption("stunIsTreatedAsKo");
     JsonBooleanOption ARMOUR_REPORTED = new JsonBooleanOption("armourReported");
     JsonBooleanOption INJURY_REPORTED = new JsonBooleanOption("injuryReported");
