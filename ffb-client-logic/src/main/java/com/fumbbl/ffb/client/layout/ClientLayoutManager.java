@@ -125,6 +125,13 @@ public abstract class ClientLayoutManager {
 		applyLayout();
 	}
 
+	public void resetWindowSize() {
+		userInterface.getWindowSizing().setContentSize(defaultContentSize());
+
+		appliedSize = null;
+		windowResized();
+	}
+
 	protected double calculateViewportScale(Dimension available) {
 		return Math.min(
 				available.width / referenceWidth(),

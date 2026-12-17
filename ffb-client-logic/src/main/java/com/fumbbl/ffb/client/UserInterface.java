@@ -284,9 +284,9 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		windowSizing.shrink();
 	}
 
-	void resetWindowSize() {
+	public void resetWindowSize() {
 		setExtendedState(JFrame.NORMAL);
-		windowSizing.setContentSize(activeLayout.defaultContentSize());
+		activeLayout.resetWindowSize();
 	}
 
 	public void persistWindowSize() {

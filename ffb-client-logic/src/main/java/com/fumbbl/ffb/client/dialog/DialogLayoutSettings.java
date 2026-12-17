@@ -66,6 +66,10 @@ public class DialogLayoutSettings extends Dialog {
 			queuePreview();
 		});
 
+		JButton resetButton = new JButton(dimensions, "Reset Layout");
+		resetButton.setToolTipText("Restore the default window size and divider position.");
+		resetButton.addActionListener(event -> getClient().getUserInterface().resetWindowSize());
+
 		JButton confirmButton = new JButton(dimensions, "Confirm");
 		confirmButton.addActionListener(event -> confirm());
 
@@ -89,6 +93,7 @@ public class DialogLayoutSettings extends Dialog {
 		settingPanel.add(flexibleSquareResize);
 
 		JPanel buttons = new JPanel();
+		buttons.add(resetButton);
 		buttons.add(cancelButton);
 		buttons.add(confirmButton);
 
@@ -136,9 +141,9 @@ public class DialogLayoutSettings extends Dialog {
 
 		client.getUserInterface().setLayout(settings);
 
-		client.setProperty(CommonProperty.SETTING_UI_LAYOUT,	settings.getLayout().getPropertyValue());
+		client.setProperty(CommonProperty.SETTING_UI_LAYOUT, settings.getLayout().getPropertyValue());
 
-		client.setProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR,	Double.toString(settings.getGuiScale()));
+		client.setProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR, Double.toString(settings.getGuiScale()));
 
 		client.setProperty(CommonProperty.SETTING_FLEXIBLE_PORTRAIT_RESIZE,
 				settings.isFlexiblePortraitResize()

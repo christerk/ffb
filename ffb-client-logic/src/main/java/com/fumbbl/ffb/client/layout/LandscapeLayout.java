@@ -17,6 +17,7 @@ final class LandscapeLayout extends ClientLayoutManager {
 	private double pitchFactor;
 	private final LogDividerComponent logDivider = new LogDividerComponent(this);
 	private final CommonProperty pitchFactorProperty;
+	private static final double DEFAULT_PITCH_FACTOR = 1.0;
 
 	LandscapeLayout(UserInterface userInterface, LayoutSettings settings) {
 		super(userInterface, settings);
@@ -109,6 +110,13 @@ final class LandscapeLayout extends ClientLayoutManager {
 		userInterface.getWindowSizing().setContentSize(size);
 
 		applyLayout();
+	}
+
+	@Override
+	public void resetWindowSize() {
+		pitchFactor = DEFAULT_PITCH_FACTOR;
+		super.resetWindowSize();
+		savePitchFactor();
 	}
 
 	@Override
