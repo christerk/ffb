@@ -3,6 +3,8 @@ package com.fumbbl.ffb.client.layout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UserInterface;
 
+import static java.awt.GridBagConstraints.VERTICAL;
+
 import static com.fumbbl.ffb.client.Component.LOG;
 
 final class PortraitLayout extends ClientLayoutManager {
@@ -16,11 +18,12 @@ final class PortraitLayout extends ClientLayoutManager {
 		logHeight = LOG.dimension(layout).height;
 		flexibleResize = settings.isFlexiblePortraitResize();
 
-		content.add(
+		setContent(
 				column(
 						row(homeSidebar, field, awaySidebar),
 						score,
-						row(log, chat)));
+						expand(row(expand(log), expand(chat)))),
+				VERTICAL);
 	}
 
 	private double referencePitchHeight() {

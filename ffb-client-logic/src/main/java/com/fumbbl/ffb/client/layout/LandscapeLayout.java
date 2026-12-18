@@ -5,6 +5,7 @@ import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UserInterface;
 
 import java.awt.Dimension;
+import static java.awt.GridBagConstraints.VERTICAL;
 
 import static com.fumbbl.ffb.client.Component.SIDEBAR;
 
@@ -28,14 +29,15 @@ final class LandscapeLayout extends ClientLayoutManager {
 
 		pitchFactor = Double.parseDouble(userInterface.getClient().getProperty(pitchFactorProperty));
 
-		content.add(
+		setContent(
 				row(
 						homeSidebar,
 						column(
 								field,
 								score,
-								row(log, chat)),
-						awaySidebar));
+								expand(row(expand(log), expand(chat)))),
+						awaySidebar),
+				VERTICAL);
 	}
 
 	@Override
@@ -92,11 +94,13 @@ final class LandscapeLayout extends ClientLayoutManager {
 	}
 
 	private void resizeWidth() {
-		Dimension size = new Dimension(contentWidth(), desktop.getHeight());
+		sizeComponents();
 
-		userInterface.getWindowSizing().setContentSize(size);
+		int width = content.getPreferredSize().width;
+		
+		userInterface.getWindowSizing().setContentSize(new Dimension(width, desktop.getHeight()));
 
-		applyLayout();
+		layoutContent(width);
 	}
 
 	@Override
@@ -119,9 +123,10 @@ final class LandscapeLayout extends ClientLayoutManager {
 	}
 
 	@Override
-	protected void applyLayout() {
-		super.applyLayout();
+	protected void layoutContent(int width) {
+		super.layoutContent(width);
 
 		logDivider.positionAt(userInterface.getPitchViewport().viewportBounds());
 	}
+
 }

@@ -3,7 +3,7 @@ package com.fumbbl.ffb.client.layout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UserInterface;
 
-import java.awt.BorderLayout;
+import static java.awt.GridBagConstraints.HORIZONTAL;
 
 final class SquareLayout extends ClientLayoutManager {
 
@@ -14,11 +14,14 @@ final class SquareLayout extends ClientLayoutManager {
 
 		flexibleResize = settings.isFlexibleSquareResize();
 
-		content.add(
+		setContent(
 				row(
 						row(homeSidebar, field, awaySidebar),
-						column(log, score, chat)),
-				BorderLayout.NORTH);
+						expand(column(
+								expand(log),
+								score,
+								expand(chat)))),
+				HORIZONTAL);
 	}
 
 	@Override
@@ -33,15 +36,7 @@ final class SquareLayout extends ClientLayoutManager {
 
 	@Override
 	public double pitchScale() {
-		if (!flexibleResize) {
-			return viewportScale;
-		}
-
-		double reservedWidth = (2 * sidebarWidth + scoreBoard.width) * runtimeGuiScale();
-
-		return Math.min(
-				(desktop.getWidth() - reservedWidth) / pitch.width,
-				(double) desktop.getHeight() / pitch.height);
+		return viewportScale;
 	}
 
 	@Override
@@ -53,11 +48,6 @@ final class SquareLayout extends ClientLayoutManager {
 	@Override
 	protected int contentWidth() {
 		return flexibleResize ? desktop.getWidth() : super.contentWidth();
-	}
-
-	@Override
-	protected int contentHeight() {
-		return flexibleResize ? desktop.getHeight() : super.contentHeight();
 	}
 
 }

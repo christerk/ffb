@@ -7,8 +7,9 @@ import com.fumbbl.ffb.client.UserInterface;
 import javax.swing.JComponent;
 import javax.swing.JDesktopPane;
 import javax.swing.JPanel;
-import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 
 import static com.fumbbl.ffb.client.Component.*;
 
@@ -17,7 +18,7 @@ public abstract class ClientLayoutManager {
 	protected final UserInterface userInterface;
 	private final LayoutComposition composition;
 	protected final JDesktopPane desktop;
-	protected final JPanel content = new JPanel(new BorderLayout());
+	protected final JPanel content = new JPanel(new GridBagLayout());
 
 	protected final JComponent homeSidebar;
 	protected final JComponent awaySidebar;
@@ -53,7 +54,7 @@ public abstract class ClientLayoutManager {
 		pitch = FIELD.dimension(layout);
 		scoreBoard = SCORE_BOARD.dimension(layout);
 		sidebarWidth = SIDEBAR.dimension(layout).width;
-		composition = new LayoutComposition().expand(log, chat).horizontalFallback(field);
+		composition = new LayoutComposition();
 	}
 
 	public static ClientLayoutManager create(UserInterface userInterface,
@@ -84,13 +85,28 @@ public abstract class ClientLayoutManager {
 		return composition.arrange(false, components);
 	}
 
+	protected JComponent expand(JComponent component) {
+		return composition.expand(component);
+	}
+
+	protected void setContent(JPanel root, int fill) {
+		GridBagConstraints constraints = new GridBagConstraints();
+
+		constraints.weightx = 1;
+		constraints.weighty = 1;
+		constraints.anchor = GridBagConstraints.NORTH;
+		constraints.fill = fill;
+
+		content.add(root, constraints);
+	}
+
 	protected abstract double referenceWidth();
 
 	protected abstract int referenceHeight();
 
 	public abstract double pitchScale();
 
-	protected void sizeComponents(int width, int height) {
+	protected void sizeComponents() {
 		double gui = runtimeGuiScale();
 		double scale = pitchScale();
 
@@ -190,10 +206,12 @@ public abstract class ClientLayoutManager {
 	}
 
 	protected void applyLayout() {
-		int width = contentWidth();
-		int height = contentHeight();
+		sizeComponents();
+		layoutContent(contentWidth());
+	}
 
-		sizeComponents(width, height);
+	protected void layoutContent(int width) {
+		int height = contentHeight();
 
 		content.setBounds((desktop.getWidth() - width) / 2, 0, width, height);
 		content.validate();
