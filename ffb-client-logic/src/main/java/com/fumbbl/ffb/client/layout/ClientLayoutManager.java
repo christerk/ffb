@@ -7,7 +7,6 @@ import com.fumbbl.ffb.client.UserInterface;
 import javax.swing.JComponent;
 import javax.swing.JDesktopPane;
 import javax.swing.JLayeredPane;
-import javax.swing.JPanel;
 
 import java.awt.Dimension;
 
@@ -82,6 +81,7 @@ public abstract class ClientLayoutManager {
 		}
 	}
 
+	// Composition
 	protected LayoutPanel row(LayoutPanel... components) {
 		return composition.arrange(true, components);
 	}
@@ -104,6 +104,7 @@ public abstract class ClientLayoutManager {
 		root.add(overlay, JLayeredPane.PALETTE_LAYER);
 	}
 
+	// Layout behaviour
 	protected boolean preserveWidth() {
 		return false;
 	}
@@ -120,50 +121,7 @@ public abstract class ClientLayoutManager {
 		return false;
 	}
 
-	protected double referenceWidth() {
-		if (preserveWidth()) {
-			return referenceSize.width;
-		}
-
-		int guiWidth = referenceSize.width - pitch.width;
-
-		return guiWidth * guiScale + pitch.width * pitchFactor();
-	}
-
-	protected int referenceHeight() {
-		return referenceSize.height;
-	}
-
-	protected double pitchFactor() {
-		if (preservePitchSize()) {
-			return 1.0;
-		}
-
-		int guiHeight = referenceHeight() - pitch.height;
-		double availableHeight = referenceHeight() - guiHeight * guiScale;
-
-		return availableHeight / pitch.height;
-	}
-
-	public double pitchScale() {
-		return pitchFactor() * viewportScale;
-	}
-
-	protected void sizeComponents() {
-		double gui = runtimeGuiScale();
-		double scale = pitchScale();
-
-		int sidebar = (int) (sidebarWidth * gui);
-		int scoreHeight = (int) (scoreBoard.height * gui);
-		int pitchWidth = (int) Math.round(pitch.width * scale);
-		int pitchHeight = (int) Math.round(pitch.height * scale);
-
-		setPreferredSize(homeSidebar, sidebar, 0);
-		setPreferredSize(awaySidebar, sidebar, 0);
-		setPreferredSize(field, pitchWidth, pitchHeight);
-		setPreferredSize(score, 0, scoreHeight);
-	}
-
+	// Accessors
 	public JComponent getRoot() {
 		return root;
 	}
@@ -172,22 +130,7 @@ public abstract class ClientLayoutManager {
 		return layout;
 	}
 
-	public double runtimeGuiScale() {
-		return guiScale * viewportScale;
-	}
-
-	public Dimension defaultContentSize() {
-		return new Dimension((int) Math.ceil(referenceWidth()), referenceHeight());
-	}
-
-	protected int contentWidth() {
-		return (int) Math.round(referenceWidth() * viewportScale);
-	}
-
-	protected int contentHeight() {
-		return (int) Math.round(referenceHeight() * viewportScale);
-	}
-
+	// Events
 	public void windowResized() {
 		Dimension available = desktop.getSize();
 
@@ -210,36 +153,6 @@ public abstract class ClientLayoutManager {
 		windowResized();
 	}
 
-	protected void resizeWidth() {
-		sizeComponents();
-
-		int width = content.getPreferredSize().width;
-
-		userInterface.getWindowSizing().setContentSize(new Dimension(width, desktop.getHeight()));
-
-		layoutContent(width);
-	}
-
-	protected double calculateViewportScale(Dimension available) {
-		return Math.min(
-				available.width / referenceWidth(),
-				(double) available.height / referenceHeight());
-	}
-
-	public double guiScale(Dimension available) {
-		return guiScale * calculateViewportScale(available);
-	}
-
-	public void guiScaleChanged(double scale) {
-		guiScale = scale;
-
-		if (preserveWidth()) {
-			applyLayout();
-		} else {
-			resizeWidth();
-		}
-	}
-
 	public void settingsChanged(LayoutSettings settings) {
 		boolean previousFillWidth = fillWidth();
 		boolean previousFillHeight = fillHeight();
@@ -253,19 +166,31 @@ public abstract class ClientLayoutManager {
 		}
 	}
 
-	protected void setPreferredSize(JComponent component, int width, int height) {
-		component.setPreferredSize(new Dimension(width, height));
+	public void guiScaleChanged(double scale) {
+		guiScale = scale;
 
-		// Changing the preferred size alone does not invalidate the layout hierarchy.
-		// Explicitly invalidate so root.validate() applies the new dimensions
-		// before we rebuild the component's graphics buffers.
-		component.invalidate();
+		if (preserveWidth()) {
+			applyLayout();
+		} else {
+			resizeWidth();
+		}
 	}
 
+	// Layout application
 	protected void applyLayout() {
 		sizeComponents();
 
 		int width = preserveWidth() ? contentWidth() : content.getPreferredSize().width;
+
+		layoutContent(width);
+	}
+
+	protected void resizeWidth() {
+		sizeComponents();
+
+		int width = content.getPreferredSize().width;
+
+		userInterface.getWindowSizing().setContentSize(new Dimension(width, desktop.getHeight()));
 
 		layoutContent(width);
 	}
@@ -285,4 +210,87 @@ public abstract class ClientLayoutManager {
 
 		userInterface.refreshLayout(runtimeGuiScale(), pitchScale());
 	}
+
+	protected void sizeComponents() {
+		double gui = runtimeGuiScale();
+		double scale = pitchScale();
+
+		int sidebar = (int) (sidebarWidth * gui);
+		int scoreHeight = (int) (scoreBoard.height * gui);
+		int pitchWidth = (int) Math.round(pitch.width * scale);
+		int pitchHeight = (int) Math.round(pitch.height * scale);
+
+		setPreferredSize(homeSidebar, sidebar, 0);
+		setPreferredSize(awaySidebar, sidebar, 0);
+		setPreferredSize(field, pitchWidth, pitchHeight);
+		setPreferredSize(score, 0, scoreHeight);
+	}
+
+	protected void setPreferredSize(JComponent component, int width, int height) {
+		component.setPreferredSize(new Dimension(width, height));
+
+		// Changing the preferred size alone does not invalidate the layout hierarchy.
+		// Explicitly invalidate so root.validate() applies the new dimensions
+		// before we rebuild the component's graphics buffers.
+		component.invalidate();
+	}
+
+	// Dimensions
+
+	public Dimension defaultContentSize() {
+		return new Dimension((int) Math.ceil(referenceWidth()), referenceHeight());
+	}
+
+	protected double referenceWidth() {
+		if (preserveWidth()) {
+			return referenceSize.width;
+		}
+
+		int guiWidth = referenceSize.width - pitch.width;
+
+		return guiWidth * guiScale + pitch.width * pitchFactor();
+	}
+
+	protected int referenceHeight() {
+		return referenceSize.height;
+	}
+
+	protected int contentWidth() {
+		return (int) Math.round(referenceWidth() * viewportScale);
+	}
+
+	protected int contentHeight() {
+		return (int) Math.round(referenceHeight() * viewportScale);
+	}
+
+	// Scaling
+	protected double calculateViewportScale(Dimension available) {
+		return Math.min(
+				available.width / referenceWidth(),
+				(double) available.height / referenceHeight());
+	}
+
+	public double guiScale(Dimension available) {
+		return guiScale * calculateViewportScale(available);
+	}
+
+	public double runtimeGuiScale() {
+		return guiScale * viewportScale;
+	}
+
+	protected double pitchFactor() {
+		if (preservePitchSize()) {
+			return 1.0;
+		}
+
+		int guiHeight = referenceHeight() - pitch.height;
+		double availableHeight = referenceHeight() - guiHeight * guiScale;
+
+		return availableHeight / pitch.height;
+	}
+
+	public double pitchScale() {
+		return pitchFactor() * viewportScale;
+	}
+
 }
