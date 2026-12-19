@@ -23,18 +23,16 @@ import java.util.stream.Collectors;
 public class InjuryNodeEvaluationService {
 
 	private final InjuryContextCopyService copyService;
-	private final SpottedFoulService spottedFoulService;
 	private final OptionalSkillModifierService optionalSkillModifierService;
 	private final ClawArmourService clawArmourService = new ClawArmourService();
 
 	public InjuryNodeEvaluationService() {
-		this(new InjuryContextCopyService(), new SpottedFoulService(), new OptionalSkillModifierService());
+		this(new InjuryContextCopyService(), new OptionalSkillModifierService());
 	}
 
-	public InjuryNodeEvaluationService(InjuryContextCopyService copyService, SpottedFoulService spottedFoulService,
+	public InjuryNodeEvaluationService(InjuryContextCopyService copyService,
 		OptionalSkillModifierService optionalSkillModifierService) {
 		this.copyService = copyService;
-		this.spottedFoulService = spottedFoulService;
 		this.optionalSkillModifierService = optionalSkillModifierService;
 	}
 
@@ -84,8 +82,6 @@ public class InjuryNodeEvaluationService {
 			defender, injuryContext, gameState);
 
 		node.setContext(injuryContext);
-		node.setSpotted(spottedFoulService.foulSpottedByArmour(game, injuryContext)
-			|| spottedFoulService.foulSpottedByInjury(injuryContext));
 	}
 
 	/**

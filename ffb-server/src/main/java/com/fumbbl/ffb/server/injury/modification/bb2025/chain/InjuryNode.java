@@ -41,7 +41,6 @@ public class InjuryNode implements IJsonSerializable {
 	private InjuryModificationOption option;
 	private final ReportList edgeReports = new ReportList();
 	private InjuryContext context;
-	private boolean spotted;
 	private boolean expanded;
 	private final List<DecisionGroup> groups = new ArrayList<>();
 
@@ -182,14 +181,6 @@ public class InjuryNode implements IJsonSerializable {
 		this.context = context;
 	}
 
-	public boolean isSpotted() {
-		return spotted;
-	}
-
-	public void setSpotted(boolean spotted) {
-		this.spotted = spotted;
-	}
-
 	public boolean isExpanded() {
 		return expanded;
 	}
@@ -233,7 +224,6 @@ public class InjuryNode implements IJsonSerializable {
 			context.toJsonValue(contextObject);
 			IServerJsonOption.INJURY_CONTEXT.addTo(jsonObject, contextObject);
 		}
-		IServerJsonOption.SPOTTED.addTo(jsonObject, spotted);
 		IServerJsonOption.EXPANDED.addTo(jsonObject, expanded);
 		JsonArray groupArray = new JsonArray();
 		groups.forEach(group -> groupArray.add(group.toJsonValue()));
@@ -286,7 +276,6 @@ public class InjuryNode implements IJsonSerializable {
 			context = new InjuryContext();
 			context.initFrom(source, contextObject);
 		}
-		spotted = Boolean.TRUE.equals(IServerJsonOption.SPOTTED.getFrom(source, jsonObject));
 		expanded = Boolean.TRUE.equals(IServerJsonOption.EXPANDED.getFrom(source, jsonObject));
 		groups.clear();
 		JsonArray groupArray = IServerJsonOption.DECISION_GROUPS.getFrom(source, jsonObject);

@@ -282,7 +282,6 @@ public interface IServerJsonOption extends IJsonOption {
     JsonStringOption OWNER_SIDE = new JsonStringOption("ownerSide");
     JsonStringOption OWNER_ID = new JsonStringOption("ownerId");
     JsonBooleanOption EXPANDED = new JsonBooleanOption("expanded");
-    JsonBooleanOption SPOTTED = new JsonBooleanOption("spotted");
     JsonObjectOption DICE_POOL = new JsonObjectOption("dicePool");
     JsonIntArrayOption ARMOUR_RE_ROLL = new JsonIntArrayOption("armourReRoll");
     JsonIntArrayOption INJURY_RE_ROLL = new JsonIntArrayOption("injuryReRoll");
