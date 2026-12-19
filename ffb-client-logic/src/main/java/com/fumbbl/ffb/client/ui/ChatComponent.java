@@ -1,7 +1,19 @@
 package com.fumbbl.ffb.client.ui;
 
+import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FantasyFootballException;
-import com.fumbbl.ffb.client.*;
+import com.fumbbl.ffb.client.ActionKeyGroup;
+import com.fumbbl.ffb.client.ClientLayout;
+import com.fumbbl.ffb.client.Component;
+import com.fumbbl.ffb.client.DimensionProvider;
+import com.fumbbl.ffb.client.FantasyFootballClient;
+import com.fumbbl.ffb.client.IconCache;
+import com.fumbbl.ffb.client.ParagraphStyle;
+import com.fumbbl.ffb.client.ReplayControl;
+import com.fumbbl.ffb.client.StyleProvider;
+import com.fumbbl.ffb.client.TextStyle;
+import com.fumbbl.ffb.client.UiDimensionProvider;
+import com.fumbbl.ffb.client.layout.LayoutPanel;
 import com.fumbbl.ffb.client.ui.chat.Autocomplete;
 import com.fumbbl.ffb.client.ui.chat.ChatSegment;
 import com.fumbbl.ffb.client.ui.chat.MessageParser;
@@ -13,12 +25,11 @@ import com.fumbbl.ffb.util.StringTool;
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
-import javax.swing.UIManager;
 import javax.swing.border.Border;
 
 import java.awt.BorderLayout;
-import java.awt.Dimension;
 import java.awt.GridBagLayout;
+import java.awt.Rectangle;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
@@ -30,7 +41,7 @@ import java.util.List;
 /**
  * @author Kalimar
  */
-public class ChatComponent extends JPanel implements MouseMotionListener {
+public class ChatComponent extends LayoutPanel implements MouseMotionListener {
 
 	private static final int _MAX_CHAT_LENGTH = 512;
 	private static final int _MAX_INPUT_LOG_SIZE = 100;
@@ -51,9 +62,13 @@ public class ChatComponent extends JPanel implements MouseMotionListener {
 	private final IconCache iconCache;
 	private final ChatButtonComponent fChatButtonComponent;
 	private final JComponent fChatInputPanel;
+	private ClientLayout renderedLayout;
+	private double renderedGuiScale;
+	private Rectangle lastChatBounds;
 
 	public ChatComponent(FantasyFootballClient pClient, UiDimensionProvider dimensionProvider, StyleProvider styleProvider, IconCache iconCache) {
 
+		super(Component.CHAT);
 		fClient = pClient;
 		this.dimensionProvider = dimensionProvider;
 		this.styleProvider = styleProvider;
@@ -62,6 +77,8 @@ public class ChatComponent extends JPanel implements MouseMotionListener {
 		fInputLogPosition = -1;
 
 		fChatTextPane = new ChatLogTextPane(styleProvider, dimensionProvider);
+		fChatTextPane.setEditorKit(new WrappingEditorKit());
+		fChatTextPane.attachDocument();
 		fChatScrollPane = new ChatLogScrollPane(fChatTextPane);
 		getClient().getActionKeyBindings().addKeyBindings(fChatScrollPane, ActionKeyGroup.ALL);
 
@@ -157,30 +174,47 @@ public class ChatComponent extends JPanel implements MouseMotionListener {
 		
 	}
 
-	public void initLayout() {
-		Dimension size = dimensionProvider.dimension(Component.CHAT);
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
+	public void layoutChanged() {
+		if (renderedLayout != dimensionProvider.getLayout()
+				|| renderedGuiScale != dimensionProvider.effectiveScale()) {
+			refreshGraphics();
+			return;
+		}
+
+		Rectangle bounds = getBounds();
+		if (!bounds.equals(lastChatBounds)) {
+			// Dispose of a picker anchored to the previous chat bounds.
+			fChatButtonComponent.initLayout(fChatTextPane);
+			lastChatBounds = bounds;
+		}
+	}
+
+	public void refreshGraphics() {
 		fReplayControl.initLayout();
+
 		setBackground(styleProvider.getChatBackground());
+		setBorder(BorderFactory.createLineBorder(styleProvider.getFrame()));
 		fChatTextPane.setBackground(styleProvider.getChatBackground());
 		fChatScrollPane.setBackground(styleProvider.getChatBackground());
 		fChatInputField.setBackground(styleProvider.getChatBackground());
 		fChatInputField.setForeground(styleProvider.getInput());
 
-		// maybe a hacky solution but couldnt get fChatInputField to resize after client rescale.
-		fChatInputField.setFont(UIManager.getFont("TextField.font"));
-		dimensionProvider.scaleFont(fChatInputField);
-	  
-		fChatTextPane.setEditorKit(new WrappingEditorKit());
-		fChatTextPane.attachDocument();
+		fChatInputField.updateScale();
 		fChatTextPane.update();
 
 		autocomplete.refresh();
-		
 		fChatButtonComponent.initLayout(fChatTextPane);
 
+		fReplayControl.setActive(getClient().getMode() != ClientMode.REPLAY
+				|| getClient().getReplayer() != null && getClient().getReplayer().hasControl());
+
+		if (fReplayShown) {
+			fReplayControl.refresh();
+		}
+
+		renderedLayout = dimensionProvider.getLayout();
+		renderedGuiScale = dimensionProvider.effectiveScale();
+		lastChatBounds = getBounds();
 	}
 
 	public void append(TextStyle pStyle, String pText) {

@@ -44,7 +44,7 @@ public class ClientStateSpectate extends ClientStateAwt<SpectateLogicModule> {
 			logicModule.startReplay();
 			getClient().getUserInterface().refresh();
 		} else {
-			actionHandled = handleResize(pActionKey);
+			actionHandled = handleMoreActionsKey(pActionKey);
 		}
 		return actionHandled;
 	}

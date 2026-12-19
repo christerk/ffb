@@ -73,7 +73,6 @@ public class DialogPettyCash extends Dialog implements ActionListener, KeyListen
 		fIntegerFieldPettyCash.setText("0");
 		fIntegerFieldPettyCash.setHorizontalAlignment(JTextField.RIGHT);
 		fIntegerFieldPettyCash.selectAll();
-		fIntegerFieldPettyCash.setMaximumSize(fIntegerFieldPettyCash.getPreferredSize());
 		fIntegerFieldPettyCash.getDocument().addDocumentListener(new DocumentListener() {
 			public void removeUpdate(DocumentEvent pE) {
 				updatePettyCash();
@@ -98,13 +97,13 @@ public class DialogPettyCash extends Dialog implements ActionListener, KeyListen
 		JPanel panelPettyCash = new JPanel();
 		panelPettyCash.setLayout(new BoxLayout(panelPettyCash, BoxLayout.X_AXIS));
 		JLabel labelLeading = new JLabel(dimensionProvider(), "Petty Cash");
-		labelLeading.setFont(labelLeading.getFont().deriveFont(Font.BOLD));
+		labelLeading.setReferenceFont(labelLeading.getReferenceFont().deriveFont(Font.BOLD));
 		panelPettyCash.add(labelLeading);
 		panelPettyCash.add(Box.createHorizontalStrut(5));
 		panelPettyCash.add(fIntegerFieldPettyCash);
 		panelPettyCash.add(Box.createHorizontalStrut(5));
 		JLabel labelTrailing = new JLabel(dimensionProvider(), "k gold");
-		labelTrailing.setFont(labelTrailing.getFont().deriveFont(Font.BOLD));
+		labelTrailing.setReferenceFont(labelTrailing.getReferenceFont().deriveFont(Font.BOLD));
 		panelPettyCash.add(labelTrailing);
 		panelPettyCash.add(Box.createHorizontalGlue());
 
@@ -140,8 +139,14 @@ public class DialogPettyCash extends Dialog implements ActionListener, KeyListen
 		getContentPane().add(panelContent, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
+	}
+
+	@Override
+	public void pack() {
+		fIntegerFieldPettyCash.setMaximumSize(fIntegerFieldPettyCash.getPreferredSize());
+		super.pack();
 	}
 
 	public DialogId getId() {

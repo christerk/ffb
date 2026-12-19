@@ -1,83 +1,96 @@
 package com.fumbbl.ffb.client.animation;
 
 import com.fumbbl.ffb.FieldCoordinate;
-import com.fumbbl.ffb.client.PitchDimensionProvider;
+import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.model.AnimationType;
 
-import java.awt.*;
+import java.awt.Dimension;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 
 public class AnimationProjector {
 
-	private final double stepping;
-	private final boolean xAxisAnimation;
-	private final Dimension startDimension;
-	private final Dimension endDimension;
-	private Dimension interceptorDimension;
+	private final PitchViewport pitchViewport;
 
-	private double currentWidth;
-	private double currentHeight;
+	private final Point2D startWorld;
+	private final Point2D endWorld;
+
+	private final double stepping;
+	private final double pathLength;
+	private final double cutoffDistance;
+
+	private double travelled;
 
 	public AnimationProjector(FieldCoordinate start, FieldCoordinate end, FieldCoordinate interceptor,
-							  PitchDimensionProvider dimensionProvider, SteppingStrategy steppingStrategy) {
+			PitchViewport pitchViewport, SteppingStrategy steppingStrategy) {
+
+		this.pitchViewport = pitchViewport;
 		stepping = steppingStrategy.findStepping();
 
-		startDimension = dimensionProvider.mapToLocal(start, true);
-		endDimension = dimensionProvider.mapToLocal(end, true);
-		xAxisAnimation = (Math.abs(endDimension.width - startDimension.width) > Math.abs(endDimension.height - startDimension.height));
-		interceptorDimension = new Dimension(endDimension);
+		Rectangle2D startSquare = pitchViewport.worldSquare(start);
+		Rectangle2D endSquare = pitchViewport.worldSquare(end);
 
-		if (interceptor != null) {
-			interceptorDimension = dimensionProvider.mapToLocal(interceptor, true);
+		startWorld = new Point2D.Double(startSquare.getCenterX(), startSquare.getCenterY());
+
+		endWorld = new Point2D.Double(endSquare.getCenterX(), endSquare.getCenterY());
+
+		Dimension startLocal = pitchViewport.toLocal(start, true);
+		Dimension endLocal = pitchViewport.toLocal(end, true);
+		Dimension cutoffLocal = interceptor != null
+				? pitchViewport.toLocal(interceptor, true)
+				: endLocal;
+
+		int deltaX = endLocal.width - startLocal.width;
+		int deltaY = endLocal.height - startLocal.height;
+
+		if (Math.abs(deltaX) > Math.abs(deltaY)) {
+			pathLength = Math.abs(deltaX);
+			cutoffDistance = (cutoffLocal.width - startLocal.width) * (deltaX > 0 ? 1 : -1);
+		} else {
+			pathLength = Math.abs(deltaY);
+			cutoffDistance = (cutoffLocal.height - startLocal.height) * (deltaY > 0 ? 1 : -1);
 		}
-
-		currentWidth = startDimension.getWidth();
-		currentHeight = startDimension.getHeight();
 	}
 
 	public Dimension getCurrentDimension() {
-		return new Dimension((int) currentWidth, (int) currentHeight);
+		double progress = progress();
+
+		double x = startWorld.getX() + progress * (endWorld.getX() - startWorld.getX());
+
+		double y = startWorld.getY() + progress * (endWorld.getY() - startWorld.getY());
+
+		Point2D local = pitchViewport.worldToLocalTransform().transform(new Point2D.Double(x, y), null);
+
+		return new Dimension(
+				(int) Math.floor(local.getX()),
+				(int) Math.floor(local.getY()));
 	}
 
 	public boolean updateCurrentDimension() {
-		if (xAxisAnimation) {
-			// y - y1 = (y2 - y1) / (x2 - x1) * (x - x1)
-			currentHeight = startDimension.height + (int) (((double) (endDimension.height - startDimension.height) / (double) (endDimension.width - startDimension.width)) * (currentWidth - startDimension.width));
-			if (startDimension.width < endDimension.width) {
-				currentWidth += stepping;
-				return (currentWidth >= interceptorDimension.width);
-			} else {
-				currentWidth -= stepping;
-				return (currentWidth <= interceptorDimension.width);
-			}
-		} else {
-			// x - x1 = (x2 - x1) / (y2 - y1) * (y - y1)
-			currentWidth = startDimension.width + (int) (((double) (endDimension.width - startDimension.width) / (double) (endDimension.height - startDimension.height)) * (currentHeight - startDimension.height));
-			if (startDimension.height < endDimension.height) {
-				currentHeight += stepping;
-				return currentHeight >= interceptorDimension.height;
-			} else {
-				currentHeight -= stepping;
-				return currentHeight <= interceptorDimension.height;
-			}
+		travelled += stepping;
+		return travelled >= cutoffDistance;
+	}
+
+	private double progress() {
+		if (pathLength == 0) {
+			return 0;
 		}
+
+		return travelled / pathLength;
 	}
 
 	public double findScale(AnimationType animationType) {
-		if (xAxisAnimation) {
-			return findScale(((currentWidth - startDimension.width) / (double) (endDimension.width - startDimension.width)) * 2, animationType);
-		} else {
-			return findScale(((currentHeight - startDimension.height) / (double) (endDimension.height - startDimension.height)) * 2, animationType);
-		}
+		return findScale(progress() * 2, animationType);
 	}
 
 	private double findScale(double pX, AnimationType animationType) {
 		if ((AnimationType.PASS == animationType) || (AnimationType.THROW_A_ROCK == animationType)
-			|| (AnimationType.THROW_BOMB == animationType)) {
+				|| (AnimationType.THROW_BOMB == animationType)) {
 			return 1 - ((pX - 1) * (pX - 1) * 0.5);
 		} else if (AnimationType.THROW_TEAM_MATE == animationType || AnimationType.THROW_KEG == animationType) {
 			return 1.5 - ((pX - 1) * (pX - 1) * 0.5);
 		} else if ((AnimationType.KICK == animationType) || (AnimationType.HAIL_MARY_PASS == animationType)
-			|| (AnimationType.HAIL_MARY_BOMB == animationType)) {
+				|| (AnimationType.HAIL_MARY_BOMB == animationType)) {
 			return 1 - ((pX - 1) * (pX - 1) * 0.75);
 		} else {
 			return 0.0;

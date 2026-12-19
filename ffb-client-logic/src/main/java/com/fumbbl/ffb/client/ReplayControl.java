@@ -75,6 +75,7 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 			IIconProperty.REPLAY_SKIP_FORWARD, IIconProperty.REPLAY_SKIP_FORWARD_ACTIVE,
 			IIconProperty.REPLAY_SKIP_FORWARD_SELECTED, IIconProperty.REPLAY_SKIP_FORWARD_DISABLED, isActive(fButtonSkipForward));
 
+		enableButtons(fActive);
 	}
 
 	private boolean isActive(ReplayButton button) {

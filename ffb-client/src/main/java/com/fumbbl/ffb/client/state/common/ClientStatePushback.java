@@ -71,7 +71,7 @@ public class ClientStatePushback extends ClientStateAwt<PushbackLogicModule> {
 		if (moveDirection != null) {
 			return logicModule.pushbackTo(moveDirection);
 		}
-		return handleResize(pActionKey);
+		return handleMoreActionsKey(pActionKey);
 	}
 
 	@Override

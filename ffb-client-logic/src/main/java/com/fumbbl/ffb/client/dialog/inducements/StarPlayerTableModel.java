@@ -4,13 +4,13 @@ import com.fumbbl.ffb.PlayerType;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.PlayerIconFactory;
 import com.fumbbl.ffb.client.UserInterface;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.inducement.Usage;
 import com.fumbbl.ffb.model.*;
 import com.fumbbl.ffb.option.GameOptionId;
 import com.fumbbl.ffb.option.GameOptionInt;
 import com.fumbbl.ffb.util.StringTool;
 
-import javax.swing.*;
 import javax.swing.table.AbstractTableModel;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -149,6 +149,13 @@ public class StarPlayerTableModel extends AbstractTableModel implements Induceme
 		}
 	}
 
+	public void updateScale() {
+		for (int i = 0; i < fRowData.length; i++) {
+			fRowData[i][1] = ((ScalableIcon) fRowData[i][1]).rescale();
+			fireTableCellUpdated(i, 1);
+		}
+	}
+
 	private Object[][] buildRowData() {
 		UserInterface userInterface = fDialog.getClient().getUserInterface();
 		PlayerIconFactory playerIconFactory = userInterface.getPlayerIconFactory();
@@ -161,7 +168,8 @@ public class StarPlayerTableModel extends AbstractTableModel implements Induceme
 				player.setName(pos.getName());
 				Object[] star = new Object[5];
 				star[0] = Boolean.FALSE;
-				star[1] = new ImageIcon(playerIconFactory.getBasicIcon(fDialog.getClient(), player, true, false, false, false, dimensionProvider));
+				star[1] = playerIconFactory.getScalableBasicIcon(
+						fDialog.getClient(), player, true, false, false, false, dimensionProvider);
 				star[2] = pos.getName();
 				star[3] = StringTool.formatThousands(pos.getCost());
 				star[4] = player;

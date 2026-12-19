@@ -43,7 +43,7 @@ public class DialogOpponentBlockSelectionProperties extends AbstractDialogMultiB
 		getContentPane().add(mainPanel);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

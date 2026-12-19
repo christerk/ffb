@@ -121,7 +121,7 @@ public class ClientStateKickoffReturn extends AbstractClientStateMove<KickoffRet
 				menuItemSelected(selectedPlayer, IPlayerPopupMenuKeys.KEY_MOVE);
 				break;
 			default:
-				actionHandled = handleResize(pActionKey);
+				actionHandled = handleMoreActionsKey(pActionKey);
 				break;
 		}
 		return actionHandled;

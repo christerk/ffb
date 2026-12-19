@@ -99,14 +99,7 @@ public class DialogGameChoice extends Dialog {
 			}
 		});
 
-		for (int column = 0; column < fTable.getColumnCount(); column++) {
-			UtilClientJTable.packTableColumn(fTable, column, 5);
-		}
-
-		// int height = fTable.getTableHeader().getHeight();
-		int nrOfVisibleRows = Math.min(10, fGameListEntries.length);
-		int height = (nrOfVisibleRows + 1) * fTable.getRowHeight();
-		fTable.setPreferredScrollableViewportSize(new Dimension(fTable.getPreferredSize().width, height));
+		int nrOfVisibleRows = getVisibleRowCount();
 
 		KeyStroke enterKeyStroke = KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0);
 		Action enterKeyAction = new AbstractAction() {
@@ -161,8 +154,18 @@ public class DialogGameChoice extends Dialog {
 		getContentPane().add(buttonPanel, BorderLayout.SOUTH);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
+	}
+
+	@Override
+	public void pack() {
+		UtilClientJTable.updateTableSize(fTable, getVisibleRowCount());
+		super.pack();
+	}
+
+	private int getVisibleRowCount() {
+		return Math.min(10, fGameListEntries.length);
 	}
 
 	private static class MyTableCellRenderer extends DefaultTableCellRenderer {

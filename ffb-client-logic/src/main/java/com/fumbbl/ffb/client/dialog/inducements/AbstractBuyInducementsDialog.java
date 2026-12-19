@@ -76,6 +76,54 @@ public abstract class AbstractBuyInducementsDialog extends Dialog implements Act
 			((GameOptionInt) gameOptions.getOptionWithDefault(GameOptionId.INDUCEMENT_MERCENARIES_SKILL_COST)).getValue();
 	}
 
+	@Override
+	public void updateScale() {
+		if (fTableStarPlayers != null) {
+			fTableModelStarPlayers.updateScale();
+			updatePlayerTableSize(fTableStarPlayers, 148);
+		}
+
+		if (tableInfamousStaff != null) {
+			tableModelInfamousStaff.updateScale();
+			updatePlayerTableSize(tableInfamousStaff, 55);
+		}
+
+		if (fTableMercenaries != null) {
+			fTableModelMercenaries.updateScale();
+			updateMercenaryTableSize();
+		}
+
+		super.updateScale();
+	}
+
+	@Override
+	public void pack() {
+		for (DropDownPanel panel : fPanels) {
+			panel.updateSize();
+		}
+
+		super.pack();
+	}
+
+	private void updatePlayerTableSize(JTable playerTable, int height) {
+		playerTable.getColumnModel().getColumn(0).setPreferredWidth(dimensionProvider().scale(30));
+		playerTable.getColumnModel().getColumn(1).setPreferredWidth(dimensionProvider().scale(50));
+		playerTable.getColumnModel().getColumn(2).setPreferredWidth(dimensionProvider().scale(270));
+		playerTable.getColumnModel().getColumn(3).setPreferredWidth(dimensionProvider().scale(100));
+		playerTable.setRowHeight(dimensionProvider().dimension(Component.MAX_ICON).height + 2);
+		playerTable.setPreferredScrollableViewportSize(dimensionProvider().scale(new Dimension(350, height)));
+	}
+
+	private void updateMercenaryTableSize() {
+		fTableMercenaries.getColumnModel().getColumn(0).setPreferredWidth(dimensionProvider().scale(30));
+		fTableMercenaries.getColumnModel().getColumn(1).setPreferredWidth(dimensionProvider().scale(50));
+		fTableMercenaries.getColumnModel().getColumn(2).setPreferredWidth(dimensionProvider().scale(150));
+		fTableMercenaries.getColumnModel().getColumn(3).setPreferredWidth(dimensionProvider().scale(100));
+		fTableMercenaries.getColumnModel().getColumn(4).setPreferredWidth(dimensionProvider().scale(120));
+		fTableMercenaries.setRowHeight(dimensionProvider().dimension(Component.MAX_ICON).height + 2);
+		fTableMercenaries.setPreferredScrollableViewportSize(dimensionProvider().scale(new Dimension(350, 148)));
+	}
+
 	protected JPanel buildInducementPanel(GameOptions gameOptions) {
 
 		JPanel leftPanel = buildLeftPanel(gameOptions);
@@ -206,13 +254,7 @@ public abstract class AbstractBuyInducementsDialog extends Dialog implements Act
 			DefaultTableCellRenderer mercAlignedRenderer = new DefaultTableCellRenderer();
 			mercAlignedRenderer.setHorizontalAlignment(JLabel.RIGHT);
 			fTableMercenaries.getColumnModel().getColumn(3).setCellRenderer(mercAlignedRenderer);
-			fTableMercenaries.getColumnModel().getColumn(0).setPreferredWidth(dimensionProvider().scale(30));
-			fTableMercenaries.getColumnModel().getColumn(1).setPreferredWidth(dimensionProvider().scale(50));
-			fTableMercenaries.getColumnModel().getColumn(2).setPreferredWidth(dimensionProvider().scale(150));
-			fTableMercenaries.getColumnModel().getColumn(3).setPreferredWidth(dimensionProvider().scale(100));
-			fTableMercenaries.getColumnModel().getColumn(4).setPreferredWidth(dimensionProvider().scale(120));
-			fTableMercenaries.setRowHeight(dimensionProvider().dimension(Component.MAX_ICON).height + 2);
-			fTableMercenaries.setPreferredScrollableViewportSize(dimensionProvider().scale(new Dimension(350, 148)));
+			updateMercenaryTableSize();
 			JScrollPane scrollPaneMec = new JScrollPane(fTableMercenaries);
 			JPanel mecLabel = new JPanel();
 			mecLabel.setLayout(new BoxLayout(mecLabel, BoxLayout.X_AXIS));
@@ -245,12 +287,7 @@ public abstract class AbstractBuyInducementsDialog extends Dialog implements Act
 		DefaultTableCellRenderer rightAlignedRenderer = new DefaultTableCellRenderer();
 		rightAlignedRenderer.setHorizontalAlignment(JLabel.RIGHT);
 		playerTable.getColumnModel().getColumn(3).setCellRenderer(rightAlignedRenderer);
-		playerTable.getColumnModel().getColumn(0).setPreferredWidth(dimensionProvider().scale(30));
-		playerTable.getColumnModel().getColumn(1).setPreferredWidth(dimensionProvider().scale(50));
-		playerTable.getColumnModel().getColumn(2).setPreferredWidth(dimensionProvider().scale(270));
-		playerTable.getColumnModel().getColumn(3).setPreferredWidth(dimensionProvider().scale(100));
-		playerTable.setRowHeight(dimensionProvider().dimension(Component.MAX_ICON).height + 2);
-		playerTable.setPreferredScrollableViewportSize(dimensionProvider().scale(new Dimension(350, height)));
+		updatePlayerTableSize(playerTable, height);
 		JScrollPane scrollPane = new JScrollPane(playerTable);
 
 		JPanel labelPanel = new JPanel();

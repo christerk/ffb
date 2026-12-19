@@ -83,7 +83,7 @@ public abstract class AbstractClientStateBlock<T extends AbstractBlockLogicModul
 					menuItemSelected(player, IPlayerPopupMenuKeys.KEY_LOOK_INTO_MY_EYES);
 					break;
 				default:
-					actionHandled = handleResize(pActionKey);
+					actionHandled = handleMoreActionsKey(pActionKey);
 					break;
 			}
 			return actionHandled;

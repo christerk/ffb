@@ -69,7 +69,7 @@ public class ClientStateBlock extends AbstractClientStateBlock<BlockLogicModule>
           menuItemSelected(player, IPlayerPopupMenuKeys.KEY_LOOK_INTO_MY_EYES);
           break;
         default:
-          actionHandled = handleResize(pActionKey);
+          actionHandled = handleMoreActionsKey(pActionKey);
           break;
       }
       return actionHandled;
@@ -100,7 +100,7 @@ public class ClientStateBlock extends AbstractClientStateBlock<BlockLogicModule>
           menuItemSelected(player, IPlayerPopupMenuKeys.KEY_AUTO_GAZE_ZOAT);
           return true;
         default:
-          if (handleResize(pActionKey)) {
+          if (handleMoreActionsKey(pActionKey)) {
             return true;
           }
           FieldCoordinate playerPosition = game.getFieldModel().getPlayerCoordinate(player);

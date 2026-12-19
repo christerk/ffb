@@ -7,7 +7,6 @@ import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.ui.swing.JMenu;
@@ -74,9 +73,8 @@ class GamePlayMenuRulesTest {
 	}
 
 	private GamePlayMenu menu(FantasyFootballClient client) {
-		LayoutSettings settings = new LayoutSettings(ClientLayout.LANDSCAPE, 1.0);
-		DimensionProvider dimensionProvider = new UiDimensionProvider(settings);
-		return new GamePlayMenu(client, dimensionProvider, new StyleProvider(), settings);
+		DimensionProvider dimensionProvider = new UiDimensionProvider(ClientLayout.LANDSCAPE, 1.0);
+		return new GamePlayMenu(client, dimensionProvider, new StyleProvider());
 	}
 
 	private FantasyFootballClient client(RulesCollection.Rules rules) {

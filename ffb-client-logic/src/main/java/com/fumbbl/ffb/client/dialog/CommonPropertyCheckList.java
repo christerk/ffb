@@ -4,6 +4,7 @@ import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.ui.swing.JCheckBox;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.Scalable;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -21,11 +22,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public class CommonPropertyCheckList extends JList<CommonPropertyCheckListItem> {
+public class CommonPropertyCheckList extends com.fumbbl.ffb.client.ui.swing.JList<CommonPropertyCheckListItem> {
 
 	// Handles rendering cells in the list using a checkbox
 
 	public CommonPropertyCheckList(DimensionProvider dimensionProvider, List<CommonProperty> properties, List<CommonProperty> selectedProperties) {
+		super(dimensionProvider);
 
 		if (properties == null || properties.isEmpty()) {
 			throw new IllegalArgumentException("Argument properties must not be empty or null.");
@@ -65,7 +67,7 @@ public class CommonPropertyCheckList extends JList<CommonPropertyCheckListItem> 
 		return selectedProperties;
 	}
 
-	private static class CommonPropertyCheckListRenderer extends JPanel implements ListCellRenderer<CommonPropertyCheckListItem> {
+	private static class CommonPropertyCheckListRenderer extends JPanel implements ListCellRenderer<CommonPropertyCheckListItem>, Scalable {
 
 		private final DimensionProvider dimensionProvider;
 		private final JLabel fLabel;
@@ -78,8 +80,14 @@ public class CommonPropertyCheckList extends JList<CommonPropertyCheckListItem> 
 			this.dimensionProvider = dimensionProvider;
 			fLabel = new JLabel(dimensionProvider);
 			categoryLabel = new JLabel(dimensionProvider);
-			Font oldFont = categoryLabel.getFont();
-			categoryLabel.setFont(new Font(oldFont.getFontName(), Font.BOLD, oldFont.getSize()));
+			categoryLabel.setReferenceFont(categoryLabel.getReferenceFont().deriveFont(Font.BOLD));
+		}
+
+		@Override
+		public void updateScale() {
+			fLabel.updateScale();
+			categoryLabel.updateScale();
+			invalidate();
 		}
 
 		public Component getListCellRendererComponent(JList<? extends CommonPropertyCheckListItem> pList,

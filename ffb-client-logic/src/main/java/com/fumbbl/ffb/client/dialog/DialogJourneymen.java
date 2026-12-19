@@ -83,8 +83,7 @@ public class DialogJourneymen extends Dialog implements ActionListener, KeyListe
 		String oldTeamValueText = "Current Team Value is " + StringTool.formatThousands(fOldTeamValue / 1000) +
 			"k.";
 		JLabel labelOldTeamValue = new JLabel(dimensionProvider(), oldTeamValueText);
-		labelOldTeamValue
-			.setFont(new Font(labelOldTeamValue.getFont().getName(), Font.BOLD, labelOldTeamValue.getFont().getSize()));
+		labelOldTeamValue.setReferenceFont(labelOldTeamValue.getReferenceFont().deriveFont(Font.BOLD));
 
 		JPanel oldTeamValuePanel = new JPanel();
 		oldTeamValuePanel.setLayout(new BoxLayout(oldTeamValuePanel, BoxLayout.X_AXIS));
@@ -92,8 +91,7 @@ public class DialogJourneymen extends Dialog implements ActionListener, KeyListe
 		oldTeamValuePanel.add(Box.createHorizontalGlue());
 
 		fLabelNewTeamValue = new JLabel(dimensionProvider());
-		fLabelNewTeamValue
-			.setFont(new Font(fLabelNewTeamValue.getFont().getName(), Font.BOLD, fLabelNewTeamValue.getFont().getSize()));
+		fLabelNewTeamValue.setReferenceFont(fLabelNewTeamValue.getReferenceFont().deriveFont(Font.BOLD));
 		updateLabelNewTeamValue();
 
 		JPanel newTeamValuePanel = new JPanel();
@@ -136,7 +134,7 @@ public class DialogJourneymen extends Dialog implements ActionListener, KeyListe
 		getContentPane().add(centerPanel, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

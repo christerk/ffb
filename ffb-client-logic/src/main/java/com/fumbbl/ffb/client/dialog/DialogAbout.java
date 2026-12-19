@@ -7,9 +7,9 @@ import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.ui.GraphicsEnhancer;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.dialog.DialogId;
 
-import javax.swing.*;
 import javax.swing.event.InternalFrameEvent;
 import java.awt.*;
 import java.awt.geom.Rectangle2D;
@@ -30,14 +30,15 @@ public class DialogAbout extends Dialog {
 		super(pClient, "About Fantasy Football", true);
 
 		DimensionProvider dimensionProvider = pClient.getUserInterface().getUiDimensionProvider();
-		JLabel aboutLabel = new JLabel(dimensionProvider, createAboutImageIcon(pClient, dimensionProvider));
+		ScalableIcon icon = new ScalableIcon(() -> createAboutImage(pClient, dimensionProvider));
+		JLabel aboutLabel = new JLabel(dimensionProvider, icon);
 
 		getContentPane().setLayout(new BorderLayout());
 		getContentPane().add(aboutLabel, BorderLayout.CENTER);
 
 		pack();
 
-		setLocationToCenter();
+		positionDialog();
 
 	}
 
@@ -51,7 +52,7 @@ public class DialogAbout extends Dialog {
 		}
 	}
 
-	private ImageIcon createAboutImageIcon(FantasyFootballClient pClient, DimensionProvider dimensionProvider) {
+	private BufferedImage createAboutImage(FantasyFootballClient pClient, DimensionProvider dimensionProvider) {
 		Dimension dimension = dimensionProvider.dimension(Component.ABOUT_DIALOG);
 
 		BufferedImage aboutImage = new BufferedImage(dimension.width, dimension.height, BufferedImage.TYPE_INT_ARGB);
@@ -108,7 +109,7 @@ public class DialogAbout extends Dialog {
 
 		g2d.dispose();
 
-		return new ImageIcon(aboutImage);
+		return aboutImage;
 
 	}
 
@@ -131,12 +132,9 @@ public class DialogAbout extends Dialog {
 		pG2d.drawString(pText, pX, pY);
 	}
 
-	protected void setLocationToCenter() {
-		Dimension dialogSize = getSize();
-		Dimension frameSize = getClient().getUserInterface().getSize();
-		Dimension menuBarSize = getClient().getUserInterface().getGameMenuBar().getSize();
-		setLocation((frameSize.width - dialogSize.width) / 2,
-				((frameSize.height - dialogSize.height) / 2) - menuBarSize.height);
+	@Override
+	protected boolean centerOnLayout() {
+		return true;
 	}
 
 }

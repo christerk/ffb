@@ -1,47 +1,75 @@
 package com.fumbbl.ffb.client;
 
+import com.fumbbl.ffb.CommonProperty;
+import com.fumbbl.ffb.IClientPropertyValue;
+
 public class LayoutSettings {
 
-	public static final double MIN_SCALE_FACTOR = 0.5;
-	public static final double MAX_SCALE_FACTOR = 3;
-	public static final double BASE_SCALE_FACTOR = 1.0;
+	public static final double MIN_GUI_SCALE = 0.25;
+	public static final double MAX_GUI_SCALE = 1.0;
 	public static final int SIDEBAR_WIDTH_L = 145;
 	public static final int SIDEBAR_WIDTH_P = 165;
 	public static final int BASE_SQUARE_SIZE = 30;
-	public static final int TITLE_BAR_HEIGHT = 29;
 
-	private final double scaleStep = 0.05;
-	private double scale;
-	private ClientLayout layout;
+	private final ClientLayout layout;
+	private final double guiScale;
+	private final boolean flexiblePortraitResize;
+	private final boolean flexibleSquareResize;
 
-	public LayoutSettings(ClientLayout layout, double scale) {
+	public LayoutSettings(ClientLayout layout, double guiScale, boolean flexiblePortraitResize,
+			boolean flexibleSquareResize) {
+
 		this.layout = layout;
-		this.scale = scale;
+		this.guiScale = guiScale;
+		this.flexiblePortraitResize = flexiblePortraitResize;
+		this.flexibleSquareResize = flexibleSquareResize;
+	}
+
+	public static LayoutSettings load(FantasyFootballClient client) {
+		String layoutSetting = client.getProperty(CommonProperty.SETTING_UI_LAYOUT);
+		String scaleSetting = client.getProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR);
+		String portraitSetting = client.getProperty(CommonProperty.SETTING_FLEXIBLE_PORTRAIT_RESIZE);
+		String squareSetting = client.getProperty(CommonProperty.SETTING_FLEXIBLE_SQUARE_RESIZE);
+
+		return new LayoutSettings(
+				parseLayout(layoutSetting),
+				Double.parseDouble(scaleSetting),
+				IClientPropertyValue.SETTING_FLEXIBLE_PORTRAIT_RESIZE_ON.equals(portraitSetting),
+				IClientPropertyValue.SETTING_FLEXIBLE_SQUARE_RESIZE_ON.equals(squareSetting));
 	}
 
 	public ClientLayout getLayout() {
 		return layout;
 	}
 
-	public void setLayout(ClientLayout layout) {
-		this.layout = layout;
+	public double getGuiScale() {
+		return guiScale;
 	}
 
-	public double getScale() {
-		return scale;
+	public static double parseGuiScale(String value) {
+		try {
+			return value == null ? MAX_GUI_SCALE : Double.parseDouble(value);
+		} catch (NumberFormatException ignored) {
+			return MAX_GUI_SCALE;
+		}
 	}
 
-	public void setScale(double scale) {
-		this.scale = scale;
+	public boolean isFlexiblePortraitResize() {
+		return flexiblePortraitResize;
 	}
 
-
-	public double largerScale() {
-		return Math.min(MAX_SCALE_FACTOR, scale + scaleStep);
+	public boolean isFlexibleSquareResize() {
+		return flexibleSquareResize;
 	}
 
-	public double smallerScale() {
-		return Math.max(MIN_SCALE_FACTOR, scale - scaleStep);
+	public static ClientLayout parseLayout(String orientation) {
+		for (ClientLayout layout : ClientLayout.values()) {
+			if (layout.getPropertyValue().equals(orientation)) {
+				return layout;
+			}
+		}
+
+		return ClientLayout.LANDSCAPE;
 	}
 
 }

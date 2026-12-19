@@ -53,7 +53,7 @@ public class DialogSelectLocalStoredProperties extends Dialog implements ActionL
 		JPanel headerPanel = new JPanel();
 		headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.X_AXIS));
 		JLabel headerLabel = new JLabel(dimensionProvider(), "Select properties to be stored locally only");
-		headerLabel.setFont(new Font(headerLabel.getFont().getName(), Font.BOLD, headerLabel.getFont().getSize()));
+		headerLabel.setReferenceFont(headerLabel.getReferenceFont().deriveFont(Font.BOLD));
 		headerPanel.add(headerLabel);
 		headerPanel.add(Box.createHorizontalGlue());
 		headerPanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
@@ -80,7 +80,7 @@ public class DialogSelectLocalStoredProperties extends Dialog implements ActionL
 		getContentPane().add(centerPane, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 		addMouseListener(this);
 

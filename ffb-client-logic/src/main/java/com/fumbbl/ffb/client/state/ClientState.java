@@ -42,12 +42,6 @@ public abstract class ClientState<T extends LogicModule, C extends FantasyFootba
 
 	public void tearDown() {}
 
-	public void reinitializeLocalState() {
-		if (dialogProgress != null) {
-			dialogProgress.showDialog(dialogProgress.getCloseListener());
-		}
-	}
-
 	public final ClientStateId getId() {
 		return logicModule.getId();
 	}

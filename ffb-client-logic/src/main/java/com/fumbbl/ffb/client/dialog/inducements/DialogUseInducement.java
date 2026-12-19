@@ -192,7 +192,7 @@ public class DialogUseInducement extends Dialog implements ActionListener {
 		getContentPane().add(panelMain, BorderLayout.CENTER);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

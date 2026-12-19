@@ -6,7 +6,6 @@ import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.dialog.DialogSkillSettings;
 import com.fumbbl.ffb.client.dialog.IDialog;
@@ -98,8 +97,8 @@ public class GamePlayMenu extends FfbMenu {
 	private Map<CommonProperty, String> menuTitles;
 	private Map<CommonProperty, Map<String, String>> menuEntries;
 
-	protected GamePlayMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider, LayoutSettings layoutSettings) {
-		super("Game Play", client, dimensionProvider, styleProvider, layoutSettings);
+	protected GamePlayMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider) {
+		super("Game Play", client, dimensionProvider, styleProvider);
 		setMnemonic(KeyEvent.VK_G);
 	}
 

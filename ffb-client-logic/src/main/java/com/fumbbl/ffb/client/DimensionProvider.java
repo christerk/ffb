@@ -2,6 +2,9 @@ package com.fumbbl.ffb.client;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
+
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
+
 import java.awt.*;
 import java.awt.geom.AffineTransform;
 import java.awt.image.AffineTransformOp;
@@ -9,16 +12,10 @@ import java.awt.image.BufferedImage;
 
 public abstract class DimensionProvider {
 
-	private final LayoutSettings layoutSettings;
 	private final RenderContext renderContext;
 
-	public DimensionProvider(LayoutSettings layoutSettings, RenderContext renderContext) {
-		this.layoutSettings = layoutSettings;
+	protected DimensionProvider(RenderContext renderContext) {
 		this.renderContext = renderContext;
-	}
-
-	public LayoutSettings getLayoutSettings() {
-		return layoutSettings;
 	}
 
 	public RenderContext getRenderContext() {
@@ -26,35 +23,33 @@ public abstract class DimensionProvider {
 	}
 
 	public String cacheKey() {
-		return renderContext.name();
+		return renderContext.name() + "_" + Math.round(effectiveScale() * 10000);
 	}
 
 	public Dimension dimension(Component component) {
 		return scale(unscaledDimension(component));
 	}
 
-	public Dimension dimension(Component component, double scale) {
-		Dimension dimension = unscaledDimension(component);
-		return new Dimension(scale(dimension.width, scale), scale(dimension.height, scale));
+	public int heightRoundingRemainder(Component parent, Component... sections) {
+		int height = dimension(parent).height;
+
+		for (Component section : sections) {
+			height -= dimension(section).height;
+		}
+
+		return height;
 	}
 
+	public abstract ClientLayout getLayout();
+
+	public abstract double effectiveScale();
+
 	public Dimension unscaledDimension(Component component) {
-		return component.dimension(layoutSettings.getLayout());
+		return component.dimension(getLayout());
 	}
 
 	public boolean isPitchPortrait() {
-		return layoutSettings.getLayout().isPortrait();
-	}
-
-	protected double effectiveScale() {
-		switch (renderContext) {
-			case ON_PITCH:
-				return layoutSettings.getScale() * layoutSettings.getLayout().getPitchScale();
-			case DUGOUT:
-				return layoutSettings.getScale() * layoutSettings.getLayout().getDugoutScale();
-			default:
-				return layoutSettings.getScale();
-		}
+		return getLayout().isPortrait();
 	}
 
 	public Dimension scale(Dimension dimension) {
@@ -124,10 +119,13 @@ public abstract class DimensionProvider {
 	public void scaleFont(java.awt.Component component) {
 		Font font = component.getFont();
 		if (font != null) {
-			component.setFont(new Font(font.getFamily(), font.getStyle(), scale(font.getSize())));
+			component.setFont(scaleFont(font));
 		}
 	}
 
+	public Font scaleFont(Font font) {
+		return new Font(font.getFamily(), font.getStyle(), scale(font.getSize()));
+	}
 
 	public TitledBorder scaleFont(TitledBorder border) {
 		Font font = border.getTitleFont();
@@ -135,6 +133,13 @@ public abstract class DimensionProvider {
 			border.setTitleFont(new Font(font.getFamily(), font.getStyle(), scale(font.getSize())));
 		}
 		return border;
+	}
+
+	public Icon rescaleIcon(Icon icon) {
+		if (icon instanceof ScalableIcon) {
+			return ((ScalableIcon) icon).rescale();
+		}
+		return icon;
 	}
 
 }

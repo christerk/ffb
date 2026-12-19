@@ -1,20 +1,30 @@
 package com.fumbbl.ffb.client.ui;
 
 import com.fumbbl.ffb.BoxType;
-import com.fumbbl.ffb.client.*;
+import com.fumbbl.ffb.client.ClientLayout;
+import com.fumbbl.ffb.client.Component;
+import com.fumbbl.ffb.client.DugoutDimensionProvider;
+import com.fumbbl.ffb.client.FantasyFootballClient;
+import com.fumbbl.ffb.client.FontCache;
+import com.fumbbl.ffb.client.StyleProvider;
+import com.fumbbl.ffb.client.UiDimensionProvider;
+import com.fumbbl.ffb.client.UserInterface;
+import com.fumbbl.ffb.client.layout.LayoutPanel;
 import com.fumbbl.ffb.client.util.MarkerService;
 import com.fumbbl.ffb.model.Player;
 
+import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JPanel;
+
 import java.awt.Dimension;
+import java.awt.Graphics;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionListener;
 
 /**
  * @author Kalimar
  */
-public class SideBarComponent extends JPanel implements MouseMotionListener {
+public class SideBarComponent extends LayoutPanel implements MouseMotionListener {
 
 	private final FantasyFootballClient fClient;
 	private final boolean fHomeSide;
@@ -23,12 +33,18 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 	private final BoxButtonComponent fBoxButtons;
 	private final ResourceComponent fResourceComponent;
 	private final TurnDiceStatusComponent fTurnDiceStatusComponent;
+	private final StyleProvider styleProvider;
 	private final UiDimensionProvider uiDimensionProvider;
+	private ClientLayout renderedLayout;
+	private double renderedGuiScale;
+	private Dimension renderedSize;
 
 	public SideBarComponent(FantasyFootballClient pClient, boolean pHomeSide, UiDimensionProvider uiDimensionProvider,
 													DugoutDimensionProvider dugoutDimensionProvider, StyleProvider styleProvider, FontCache fontCache,
 													MarkerService markerService) {
+		super(Component.SIDEBAR);
 		fClient = pClient;
+		this.styleProvider = styleProvider;
 		this.uiDimensionProvider = uiDimensionProvider;
 		fHomeSide = pHomeSide;
 		fPlayerDetail = new PlayerDetailComponent(this, uiDimensionProvider, styleProvider, fontCache);
@@ -45,6 +61,22 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 		fTurnDiceStatusComponent.addMouseMotionListener(this);
 	}
 
+	public void layoutChanged() {
+		if (renderedLayout != uiDimensionProvider.getLayout()
+				|| renderedGuiScale != uiDimensionProvider.effectiveScale()
+				|| !getSize().equals(renderedSize)) {
+			refreshGraphics();
+		}
+	}
+
+	public void refreshGraphics() {
+		initLayout();
+		refresh();
+		renderedLayout = uiDimensionProvider.getLayout();
+		renderedGuiScale = uiDimensionProvider.effectiveScale();
+		renderedSize = getSize();
+	}
+
 	public void initLayout() {
 		fPlayerDetail.initLayout();
 		fBoxComponent.initLayout();
@@ -52,10 +84,20 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 		fResourceComponent.initLayout();
 		fTurnDiceStatusComponent.initLayout();
 
-		Dimension size = uiDimensionProvider.dimension(Component.SIDEBAR);
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
+		invalidate();
+		doLayout();
+
+		if (isBoxOpen()) {
+			fPlayerDetail.setBounds(fBoxComponent.getBounds());
+		} else {
+			fBoxComponent.setBounds(fPlayerDetail.getBounds());
+		}
+
+		fPlayerDetail.initGraphics();
+		fBoxComponent.initGraphics();
+		fBoxButtons.initGraphics();
+		fResourceComponent.initGraphics();
+		fTurnDiceStatusComponent.initGraphics();
 	}
 
 	public FantasyFootballClient getClient() {
@@ -116,6 +158,7 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 		}
 		add(fBoxButtons);
 		add(fTurnDiceStatusComponent);
+		add(Box.createVerticalGlue());
 		add(fResourceComponent);
 	}
 
@@ -144,6 +187,16 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 		}
 		fResourceComponent.refresh();
 		fTurnDiceStatusComponent.refresh();
+	}
+
+	@Override
+	protected void paintComponent(Graphics graphics) {
+			super.paintComponent(graphics);
+
+			if (styleProvider.getFrameBackground() != null) {
+					graphics.setColor(styleProvider.getFrameBackground());
+					graphics.fillRect(0, 0, getWidth(), getHeight());
+			}
 	}
 
 	public Player<?> getPlayer() {

@@ -2,7 +2,6 @@ package com.fumbbl.ffb.client.dialog;
 
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.IClientPropertyValue;
-import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
@@ -10,6 +9,7 @@ import com.fumbbl.ffb.client.UserInterface;
 import com.fumbbl.ffb.client.ui.menu.GameMenuBar;
 import com.fumbbl.ffb.client.ui.swing.JComboBox;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.Scalable;
 import com.fumbbl.ffb.client.util.UiDispatcher;
 import com.fumbbl.ffb.util.StringTool;
 
@@ -26,6 +26,7 @@ import javax.swing.event.InternalFrameListener;
 import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.KeyboardFocusManager;
+import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.util.IdentityHashMap;
@@ -79,8 +80,7 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 					userInterface.beginBackgroundInteractionBlock();
 					backgroundInteractionBlockRegistered = true;
 				}
-				restoreBackgroundInteraction();
-				disableBackgroundInteraction(userInterface.getRootPane(), Dialog.this);
+				refreshBackgroundInteraction();
 			}
 			installKeyGuard();
 			setVisible(true);
@@ -112,6 +112,13 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 
 	protected void setBlockBackgroundInteraction(boolean blockBackgroundInteraction) {
 		this.blockBackgroundInteraction = blockBackgroundInteraction;
+	}
+
+	public void refreshBackgroundInteraction() {
+		if (backgroundInteractionBlockRegistered) {
+			restoreBackgroundInteraction();
+			disableBackgroundInteraction(getClient().getUserInterface().getRootPane(), this);
+		}
 	}
 
 	private void disableBackgroundInteraction(Container parent, java.awt.Component dialog) {
@@ -165,11 +172,41 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 		return fCloseListener;
 	}
 
-	protected void setLocationToCenter() {
+	public void updateScale() {
+		updateScalableComponents(getContentPane());
+		pack();
+		positionDialog();
+	}
+
+	private void updateScalableComponents(Container container) {
+		for (java.awt.Component component : container.getComponents()) {
+			if (component instanceof Scalable) {
+				((Scalable) component).updateScale();
+			}
+
+			if (component instanceof Container) {
+				updateScalableComponents((Container) component);
+			}
+		}
+	}
+
+	protected void positionDialog() {
+		UserInterface userInterface = getClient().getUserInterface();
 		Dimension dialogSize = getSize();
-		Dimension frameSize = getClient().getUserInterface().getSize();
-		int y = (fClient.getUserInterface().getUiDimensionProvider().dimension(Component.FIELD).height - dialogSize.height) / 2;
-		setLocation((frameSize.width - dialogSize.width) / 2, Math.max(0, y));
+		Rectangle layoutBounds = userInterface.getLayoutBounds();
+
+		Rectangle verticalBounds = centerOnLayout()
+				? layoutBounds
+				: userInterface.getPitchViewport().viewportBounds();
+
+		int x = layoutBounds.x + (layoutBounds.width - dialogSize.width) / 2;
+		int y = Math.max(layoutBounds.y, verticalBounds.y + (verticalBounds.height - dialogSize.height) / 2);
+
+		if (alignToTop()) {
+			y = layoutBounds.y + 10;
+		}
+
+		setLocation(x, y);
 	}
 
 	public void mouseEntered(MouseEvent pMouseEvent) {
@@ -263,6 +300,14 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 		return getClient().getUserInterface().getFontCache();
 	}
 
+	protected boolean centerOnLayout() {
+		return false;
+	}
+
+	protected boolean alignToTop() {
+		return false;
+	}
+
 	@Override
 	public void addNotify() {
 		super.addNotify();
@@ -283,14 +328,13 @@ public abstract class Dialog extends JInternalFrame implements IDialog, MouseLis
 
 	@Override
 	public void pack() {
-		Dimension clientSize = getClient().getUserInterface().getSize();
-		int maxWidth = (int)(clientSize.width * 0.9);
-		int maxHeight = (int)(clientSize.height * 0.9);
+		Rectangle layoutBounds = getClient().getUserInterface().getLayoutBounds();
 
-		// First pack to get the preferred size
+		int maxWidth = (int) (layoutBounds.width * 0.9);
+		int maxHeight = (int) (layoutBounds.height * 0.9);
+
 		super.pack();
 
-		// Then constrain the size if needed
 		Dimension currentSize = getSize();
 		int width = Math.min(currentSize.width, maxWidth);
 		int height = Math.min(currentSize.height, maxHeight);

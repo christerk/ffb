@@ -59,11 +59,14 @@ public class ChatButtonComponent extends JPanel {
     button.addActionListener(e -> togglePicker());
   }
 
-  public void initLayout(ChatLogTextPane chatTextPane) {
-    this.chatTextPane = chatTextPane;
-    refreshIcons();
-    picker = null;
-  }
+	public void initLayout(ChatLogTextPane chatTextPane) {
+		this.chatTextPane = chatTextPane;
+		refreshIcons();
+		if (picker != null) {
+			picker.dispose();
+			picker = null;
+		}
+	}
 
   private void refreshIcons() {
     ImageIcon iconGrey = iconCache.getEmojiIcon(EmojiLookup.PICKER_GREY, Component.EMOJI_PICKER_BUTTON, dimensionProvider);

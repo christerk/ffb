@@ -83,6 +83,7 @@ public class DialogPlayerChoiceHandler extends DialogHandler {
 			} else if (playerChoiceDialog != null) {
 				setDialog(playerChoiceDialog);
 				playerChoiceDialog.showDialog(this);
+				playerChoiceDialog.updateScale();
 			}
 		}
 	}

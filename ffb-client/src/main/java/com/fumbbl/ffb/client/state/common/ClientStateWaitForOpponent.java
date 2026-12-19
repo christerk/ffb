@@ -32,7 +32,7 @@ public class ClientStateWaitForOpponent extends ClientStateAwt<WaitForOpponentLo
 				logicModule.illegalProcedure();
 				break;
 			default:
-				actionHandled = handleResize(pActionKey);
+				actionHandled = handleMoreActionsKey(pActionKey);
 				break;
 		}
 		return actionHandled;

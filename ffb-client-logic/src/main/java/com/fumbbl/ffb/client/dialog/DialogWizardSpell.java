@@ -78,7 +78,7 @@ public class DialogWizardSpell extends Dialog implements ActionListener, KeyList
 		getContentPane().add(panelButtons);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

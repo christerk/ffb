@@ -5,7 +5,6 @@ import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.PlayerType;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.UserInterface;
 import com.fumbbl.ffb.client.ui.swing.JMenu;
@@ -40,9 +39,9 @@ public class InducementsMenu extends FfbMenu {
 	private int fCurrentUsedCardsAway;
 	private final CardsMenu cardsMenu;
 
-	protected InducementsMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider, LayoutSettings layoutSettings) {
-		super("Inducements", client, dimensionProvider, styleProvider, layoutSettings);
-		cardsMenu = new CardsMenu(client, dimensionProvider, styleProvider, layoutSettings);
+	protected InducementsMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider) {
+		super("Inducements", client, dimensionProvider, styleProvider);
+		cardsMenu = new CardsMenu(client, dimensionProvider, styleProvider);
 		setMnemonic(KeyEvent.VK_I);
 		setEnabled(false);
 	}

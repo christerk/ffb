@@ -4,6 +4,7 @@ import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.ui.swing.JButton;
 import com.fumbbl.ffb.client.ui.swing.JCheckBox;
 import com.fumbbl.ffb.client.ui.swing.JLabel;
+import com.fumbbl.ffb.client.ui.swing.Scalable;
 import com.fumbbl.ffb.model.skill.Skill;
 
 import javax.swing.BoxLayout;
@@ -17,12 +18,13 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SkillCheckList extends JList<SkillCheckListItem> {
+public class SkillCheckList extends com.fumbbl.ffb.client.ui.swing.JList<SkillCheckListItem> {
 
 	// Handles rendering cells in the list using a checkbox
 
 	public SkillCheckList(DimensionProvider dimensionProvider, List<Skill> skills, int minSelects,
 												int maxSelects, boolean preSelected, JButton selectButton) {
+		super(dimensionProvider);
 
 		if (skills == null || skills.isEmpty()) {
 			throw new IllegalArgumentException("Argument skills must not be empty or null.");
@@ -66,7 +68,7 @@ public class SkillCheckList extends JList<SkillCheckListItem> {
 		return nrOfSelectedItems;
 	}
 
-	private static class SkillCheckListRenderer extends JPanel implements ListCellRenderer<SkillCheckListItem> {
+	private static class SkillCheckListRenderer extends JPanel implements ListCellRenderer<SkillCheckListItem>, Scalable {
 
 		private final JCheckBox fCheckBox;
 		private final JLabel fLabel;
@@ -78,6 +80,13 @@ public class SkillCheckList extends JList<SkillCheckListItem> {
 			add(fCheckBox);
 			fLabel = new JLabel(dimensionProvider);
 			add(fLabel);
+		}
+
+		@Override
+		public void updateScale() {
+			fCheckBox.updateScale();
+			fLabel.updateScale();
+			invalidate();
 		}
 
 		public Component getListCellRendererComponent(JList<? extends SkillCheckListItem> pList,

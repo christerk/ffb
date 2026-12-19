@@ -2,7 +2,6 @@ package com.fumbbl.ffb.client.ui.menu;
 
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.dialog.DialogAbout;
 import com.fumbbl.ffb.client.dialog.DialogAutoMarking;
@@ -23,8 +22,8 @@ public class HelpMenu extends FfbMenu {
     private JMenuItem autoMarkingItem;
     private JMenuItem creditsItem;
 
-    public HelpMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider, LayoutSettings layoutSettings) {
-        super("Help", client, dimensionProvider, styleProvider, layoutSettings);
+    public HelpMenu(FantasyFootballClient client, DimensionProvider dimensionProvider, StyleProvider styleProvider) {
+        super("Help", client, dimensionProvider, styleProvider);
         setMnemonic(KeyEvent.VK_H);
     }
 

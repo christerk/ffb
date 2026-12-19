@@ -109,7 +109,7 @@ public class ClientStateSelectGazeTarget extends AbstractClientStateMove<SelectG
 				menuItemSelected(player, IPlayerPopupMenuKeys.KEY_INCORPOREAL);
 				return true;
 			default:
-				actionHandled = handleResize(pActionKey);
+				actionHandled = handleMoreActionsKey(pActionKey);
 				break;
 		}
 		return actionHandled;

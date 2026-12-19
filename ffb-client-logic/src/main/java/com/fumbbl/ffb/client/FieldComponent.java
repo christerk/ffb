@@ -1,6 +1,7 @@
 package com.fumbbl.ffb.client;
 
 import com.fumbbl.ffb.BloodSpot;
+import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.DiceDecoration;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.MoveSquare;
@@ -20,10 +21,12 @@ import com.fumbbl.ffb.client.layer.FieldLayerSketches;
 import com.fumbbl.ffb.client.layer.FieldLayerTackleZones;
 import com.fumbbl.ffb.client.layer.FieldLayerTeamLogo;
 import com.fumbbl.ffb.client.layer.FieldLayerUnderPlayers;
+import com.fumbbl.ffb.client.layout.LayoutPanel;
 import com.fumbbl.ffb.client.overlay.Overlay;
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
 import com.fumbbl.ffb.client.state.ClientState;
 import com.fumbbl.ffb.client.state.logic.LogicModule;
+import com.fumbbl.ffb.client.util.UtilClientThrowTeamMate;
 import com.fumbbl.ffb.marking.FieldMarker;
 import com.fumbbl.ffb.marking.PlayerMarker;
 import com.fumbbl.ffb.model.FieldModel;
@@ -34,7 +37,6 @@ import com.fumbbl.ffb.model.change.ModelChange;
 import com.fumbbl.ffb.model.sketch.SketchState;
 import com.fumbbl.ffb.model.stadium.OnPitchEnhancement;
 
-import javax.swing.JPanel;
 import javax.swing.ToolTipManager;
 import javax.swing.event.MouseInputListener;
 import java.awt.Dimension;
@@ -50,7 +52,7 @@ import java.util.Optional;
 /**
  * @author j129340
  */
-public class FieldComponent extends JPanel implements IModelChangeObserver, MouseInputListener {
+public class FieldComponent extends LayoutPanel implements IModelChangeObserver, MouseInputListener {
 
 	private final FantasyFootballClient fClient;
 
@@ -67,32 +69,35 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 	private final FieldLayerSketches layerSketches;
 	private final FieldLayerTackleZones layerTackleZones;
 	private BufferedImage fImage;
+	private ClientLayout renderedLayout;
+	private double renderedPitchScale;
 
 	// we need to keep some old model values for a redraw (if those get set to null)
 	private FieldCoordinate fBallCoordinate;
 	private FieldCoordinate fBombCoordinate;
 	private final Map<String, FieldCoordinate> fCoordinateByPlayerId;
 
-	private final UiDimensionProvider uiDimensionProvider;
+	private final PitchViewport pitchViewport;
 
-	public FieldComponent(FantasyFootballClient pClient, UiDimensionProvider uiDimensionProvider,
-												PitchDimensionProvider pitchDimensionProvider, FontCache fontCache,
-												ClientSketchManager sketchManager, StyleProvider styleProvider) {
+	public FieldComponent(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
+												PitchViewport pitchViewport, FontCache fontCache, ClientSketchManager sketchManager,
+												StyleProvider styleProvider) {
 
+		super(Component.FIELD);
 		fClient = pClient;
-		this.uiDimensionProvider = uiDimensionProvider;
-		fLayerField = new FieldLayerPitch(pClient, uiDimensionProvider, pitchDimensionProvider, fontCache);
-		fLayerTeamLogo = new FieldLayerTeamLogo(pClient, uiDimensionProvider, pitchDimensionProvider, fontCache);
-		fLayerBloodspots = new FieldLayerBloodspots(pClient, uiDimensionProvider, pitchDimensionProvider, fontCache);
-		fLayerRangeGrid = new FieldLayerRangeGrid(pClient, uiDimensionProvider, pitchDimensionProvider, fontCache);
-		fLayerMarker = new FieldLayerMarker(pClient, uiDimensionProvider, pitchDimensionProvider, fontCache);
-		fLayerUnderPlayers = new FieldLayerUnderPlayers(pClient, uiDimensionProvider, pitchDimensionProvider, fontCache);
-		fLayerPlayers = new FieldLayerPlayers(pClient, uiDimensionProvider, pitchDimensionProvider, fontCache);
-		fLayerOverPlayers = new FieldLayerOverPlayers(pClient, uiDimensionProvider, pitchDimensionProvider, fontCache);
-		fLayerRangeRuler = new FieldLayerRangeRuler(pClient, uiDimensionProvider, pitchDimensionProvider, fontCache);
-		layerEnhancements = new FieldLayerEnhancements(pClient, uiDimensionProvider, pitchDimensionProvider, fontCache);
-		layerSketches = new FieldLayerSketches(pClient, uiDimensionProvider, pitchDimensionProvider, fontCache, sketchManager);
-		layerTackleZones = new FieldLayerTackleZones(pClient, uiDimensionProvider, pitchDimensionProvider, fontCache, styleProvider);
+		this.pitchViewport = pitchViewport;
+		fLayerField = new FieldLayerPitch(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerTeamLogo = new FieldLayerTeamLogo(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerBloodspots = new FieldLayerBloodspots(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerRangeGrid = new FieldLayerRangeGrid(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerMarker = new FieldLayerMarker(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerUnderPlayers = new FieldLayerUnderPlayers(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerPlayers = new FieldLayerPlayers(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerOverPlayers = new FieldLayerOverPlayers(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		fLayerRangeRuler = new FieldLayerRangeRuler(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		layerEnhancements = new FieldLayerEnhancements(pClient, pitchDimensionProvider, pitchViewport, fontCache);
+		layerSketches = new FieldLayerSketches(pClient, pitchDimensionProvider, pitchViewport, fontCache, sketchManager);
+		layerTackleZones = new FieldLayerTackleZones(pClient, pitchDimensionProvider, pitchViewport, fontCache, styleProvider);
 
 		fCoordinateByPlayerId = new HashMap<>();
 
@@ -105,8 +110,16 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 
 	}
 
-	public void initLayout() {
+	public void layoutChanged() {
+		Dimension size = pitchViewport.fieldSize();
+		if (fImage == null || fImage.getWidth() != size.width || fImage.getHeight() != size.height
+				|| renderedLayout != pitchViewport.getLayout()
+				|| renderedPitchScale != pitchViewport.effectiveScale()) {
+			refreshGraphics();
+		}
+	}
 
+	public void refreshGraphics() {
 		fLayerField.initLayout();
 		fLayerTeamLogo.initLayout();
 		fLayerBloodspots.initLayout();
@@ -120,13 +133,22 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 		layerSketches.initLayout();
 		layerTackleZones.initLayout();
 
-		Dimension size = uiDimensionProvider.dimension(Component.FIELD);
+		Dimension size = pitchViewport.fieldSize();
 		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
+		refreshField();
+		restoreThrownPlayer();
+		renderedLayout = pitchViewport.getLayout();
+		renderedPitchScale = pitchViewport.effectiveScale();
+	}
 
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
-
+	private void restoreThrownPlayer() {
+		FantasyFootballClient client = getClient();
+		ClientReplayer replayer = client.getReplayer();
+		// Restoring the overlay relies on live model updates to clear it.
+		if (client.getMode() != ClientMode.REPLAY && (replayer == null || !replayer.isReplaying())) {
+			UtilClientThrowTeamMate.updateThrownPlayer(client);
+			refresh();
+		}
 	}
 
 	public FieldLayerPitch getLayerField() {
@@ -353,6 +375,11 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 	public synchronized void init() {
 		Game game = getClient().getGame();
 		game.addObserver(this);
+		refreshField();
+		restoreThrownPlayer();
+	}
+
+	public synchronized void refreshField() {
 		initCoordinates();
 		getLayerField().init();
 		getLayerTeamLogo().init();
@@ -367,7 +394,6 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 		getLayerSketches().init();
 		getLayerTackleZones().init();
 		refresh();
-
 	}
 
 	private void initCoordinates() {

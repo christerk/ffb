@@ -102,7 +102,7 @@ public class DialogSelectWeather extends Dialog {
 		getContentPane().setLayout(new BoxLayout(getContentPane(), BoxLayout.Y_AXIS));
 		getContentPane().add(panel);
 		pack();
-		setLocationToCenter();
+		positionDialog();
 
 	}
 

@@ -2,18 +2,21 @@ package com.fumbbl.ffb.client.animation;
 
 import com.fumbbl.ffb.*;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
-import com.fumbbl.ffb.client.layer.FieldLayer;
+import com.fumbbl.ffb.client.PitchViewport;
+import com.fumbbl.ffb.client.layer.FieldLayerRangeRuler;
 import com.fumbbl.ffb.client.sound.SoundEngine;
 
 import javax.swing.*;
+import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.Arrays;
 
 public class AnimationSequenceMovingEffect implements IAnimationSequence, ActionListener {
 
-  public static AnimationSequenceMovingEffect createAnimationSequenceBreatheFire(FieldCoordinate start, FieldCoordinate end, PitchDimensionProvider dimensionProvider) {
-    return new AnimationSequenceMovingEffect(start, end, dimensionProvider, 1000, new AnimationFrame[]{
+  public static AnimationSequenceMovingEffect createAnimationSequenceBreatheFire(FieldCoordinate start,
+      FieldCoordinate end, PitchDimensionProvider dimensionProvider, PitchViewport pitchViewport) {
+    return new AnimationSequenceMovingEffect(start, end, dimensionProvider, pitchViewport, 1000, new AnimationFrame[]{
       new AnimationFrame(IIconProperty.ANIMATION_FIREBALL_EXPLOSION_1, 1.0f, 500, SoundId.FIREBALL),
       new AnimationFrame(IIconProperty.ANIMATION_FIREBALL_EXPLOSION_2, 1.0f, 500),
       new AnimationFrame(IIconProperty.ANIMATION_FIREBALL_EXPLOSION_3, 1.0f, 500),
@@ -43,22 +46,23 @@ public class AnimationSequenceMovingEffect implements IAnimationSequence, Action
 
   private final AnimationProjector animationProjector;
 
-  private FieldLayer fFieldLayer;
+  private FieldLayerRangeRuler fFieldLayer;
   private IAnimationListener fListener;
 
   protected AnimationSequenceMovingEffect(FieldCoordinate pStartCoordinate, FieldCoordinate pEndCoordinate,
-                                          PitchDimensionProvider dimensionProvider, long duration, AnimationFrame[] frames) {
-    timerDelay = (int) (20 / (dimensionProvider.getLayoutSettings().getScale() * dimensionProvider.getLayoutSettings().getLayout().getPitchScale()));
+                                          PitchDimensionProvider dimensionProvider, PitchViewport pitchViewport,
+                                          long duration, AnimationFrame[] frames) {
+    timerDelay = (int) (20 / dimensionProvider.effectiveScale());
     fTimer = new Timer(timerDelay, this);
     this.frames = frames;
     this.duration = duration;
     this.totalDurationWeight = Arrays.stream(frames).mapToLong(AnimationFrame::getTime).sum();
-    this.animationProjector = new AnimationProjector(pStartCoordinate, pEndCoordinate, null, dimensionProvider,
-      new TimerBasedSteppingStrategy(dimensionProvider.mapToLocal(pStartCoordinate),
-        dimensionProvider.mapToLocal(pEndCoordinate), duration, timerDelay));
+    this.animationProjector = new AnimationProjector(pStartCoordinate, pEndCoordinate, null, pitchViewport,
+      new TimerBasedSteppingStrategy(pitchViewport.toLocal(pStartCoordinate),
+        pitchViewport.toLocal(pEndCoordinate), duration, timerDelay));
   }
 
-  public void play(FieldLayer pFieldLayer, IAnimationListener pListener) {
+  public void play(FieldLayerRangeRuler pFieldLayer, IAnimationListener pListener) {
 
     fFieldLayer = pFieldLayer;
     fListener = pListener;
@@ -90,11 +94,9 @@ public class AnimationSequenceMovingEffect implements IAnimationSequence, Action
       }
     }
     if (framesLeft) {
-
-      double scale = 0.25;
       animationProjector.updateCurrentDimension();
-
-      frames[framePos].draw(fFieldLayer, animationProjector.getCurrentDimension(), scale);
+      drawCurrentFrame();
+      fFieldLayer.setActiveAnimation(this);
       fFieldLayer.getClient().getUserInterface().getFieldComponent().refresh();
     }
 
@@ -102,9 +104,18 @@ public class AnimationSequenceMovingEffect implements IAnimationSequence, Action
       frames[framePos].clear();
       fTimer.stop();
       framePos = -1;
+      fFieldLayer.clearActiveAnimation(this);
       if (fListener != null) {
         fListener.animationFinished();
       }
+    }
+  }
+
+  @Override
+  public void drawCurrentFrame() {
+    if (framePos >= 0) {
+      Dimension position = animationProjector.getCurrentDimension();
+      frames[framePos].drawCenteredAndScaled(fFieldLayer, position.width, position.height, 0.25);
     }
   }
 

@@ -39,8 +39,9 @@ public class DropDownPanel extends JPanel implements ActionListener {
 			anzahl.add(Integer.toString(i));
 		}
 		fBox = new JComboBox<>(dimensionProvider, anzahl.toArray(new String[0]));
+		// Use BasicComboBoxUI to scale the arrow with the font and prevent clipping of the selected value.
+		fBox.setUI(new javax.swing.plaf.basic.BasicComboBoxUI());
 		fBox.setSelectedIndex(0);
-		fBox.setMaximumSize(fBox.getMinimumSize());
 		fBox.addActionListener(pListener);
 		fBox.setEnabled(fAvailable);
 		fBox.addActionListener(this);
@@ -53,8 +54,13 @@ public class DropDownPanel extends JPanel implements ActionListener {
 		add(label);
 		add(Box.createHorizontalGlue());
 
-		setMaximumSize(new Dimension(getMaximumSize().width, getMinimumSize().height));
+		updateSize();
 
+	}
+
+	public void updateSize() {
+		fBox.setMaximumSize(fBox.getMinimumSize());
+		setMaximumSize(new Dimension(getMaximumSize().width, getMinimumSize().height));
 	}
 
 	public InducementType getInducementType() {

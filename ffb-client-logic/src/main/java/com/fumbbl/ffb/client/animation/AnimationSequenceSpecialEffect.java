@@ -5,7 +5,7 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.SoundId;
-import com.fumbbl.ffb.client.layer.FieldLayer;
+import com.fumbbl.ffb.client.layer.FieldLayerRangeRuler;
 import com.fumbbl.ffb.client.sound.SoundEngine;
 
 import javax.swing.Timer;
@@ -96,7 +96,7 @@ public class AnimationSequenceSpecialEffect implements IAnimationSequence, Actio
 	private final Timer fTimer;
 	private int fPosition;
 	private final FieldCoordinate fCoordinate;
-	private FieldLayer fFieldLayer;
+	private FieldLayerRangeRuler fFieldLayer;
 
 	public static AnimationSequenceSpecialEffect createAnimationFumbledKeg(FieldCoordinate pCoordinate) {
 		return new AnimationSequenceSpecialEffect(pCoordinate,
@@ -118,7 +118,7 @@ public class AnimationSequenceSpecialEffect implements IAnimationSequence, Actio
 		fTimer = new Timer(_TIMER_DELAY, this);
 	}
 
-	public void play(FieldLayer pFieldLayer, IAnimationListener pListener) {
+	public void play(FieldLayerRangeRuler pFieldLayer, IAnimationListener pListener) {
 		fFieldLayer = pFieldLayer;
 		fListener = pListener;
 		fPosition = -1;
@@ -137,7 +137,8 @@ public class AnimationSequenceSpecialEffect implements IAnimationSequence, Actio
 		if (fPosition < fFrames.length - 1) {
 			fPosition++;
 			fDelay = fFrames[fPosition].getTime();
-			fFrames[fPosition].draw(fFieldLayer, fCoordinate);
+			drawCurrentFrame();
+			fFieldLayer.setActiveAnimation(this);
 			if (fFrames[fPosition].getSound() != null) {
 				SoundEngine soundEngine = fFieldLayer.getClient().getUserInterface().getSoundEngine();
 				String soundSetting = fFieldLayer.getClient().getProperty(CommonProperty.SETTING_SOUND_MODE);
@@ -149,10 +150,18 @@ public class AnimationSequenceSpecialEffect implements IAnimationSequence, Actio
 		} else {
 			fTimer.stop();
 			fPosition = -1;
+			fFieldLayer.clearActiveAnimation(this);
 		}
 		fFieldLayer.getClient().getUserInterface().getFieldComponent().refresh();
 		if ((fPosition < 0) && (fListener != null)) {
 			fListener.animationFinished();
+		}
+	}
+
+	@Override
+	public void drawCurrentFrame() {
+		if (fPosition >= 0) {
+			fFrames[fPosition].draw(fFieldLayer, fCoordinate);
 		}
 	}
 

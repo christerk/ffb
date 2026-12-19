@@ -75,7 +75,7 @@ public class DialogReplayModeChoice extends Dialog implements ActionListener, Ke
 		this.getContentPane().add(mainPanel);
 
 		pack();
-		setLocationToCenter();
+		positionDialog();
 	}
 
 	@Override

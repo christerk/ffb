@@ -2,6 +2,7 @@ package com.fumbbl.ffb.client;
 
 import com.fumbbl.ffb.*;
 import com.fumbbl.ffb.client.ui.GraphicsEnhancer;
+import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
 import com.fumbbl.ffb.marking.PlayerMarker;
 import com.fumbbl.ffb.mechanics.GameMechanic;
 import com.fumbbl.ffb.mechanics.Mechanic;
@@ -255,6 +256,13 @@ public class PlayerIconFactory {
 
 	}
 
+	public ScalableIcon getScalableBasicIcon(FantasyFootballClient client, Player<?> player,
+			boolean homePlayer, boolean moving, boolean withBall, boolean withBomb,
+			DimensionProvider dimensionProvider) {
+		return new ScalableIcon(() -> getBasicIcon(
+				client, player, homePlayer, moving, withBall, withBomb, dimensionProvider));
+	}
+
 	// a player activated without declaring an action yet keeps the base state but is still the acting player
 	private boolean isActivatedWithoutDeclaredAction(Game game, Player<?> player) {
 		ActingPlayer actingPlayer = game.getActingPlayer();
@@ -271,12 +279,22 @@ public class PlayerIconFactory {
 
 	public BufferedImage getIcon(FantasyFootballClient pClient, Player<?> pPlayer, boolean ignorePlayerState,
 		DimensionProvider dimensionProvider) {
+		PlayerState playerState = pClient.getGame().getFieldModel().getPlayerState(pPlayer);
+		return getIcon(pClient, pPlayer, playerState, ignorePlayerState, dimensionProvider);
+	}
+
+	public BufferedImage getIcon(FantasyFootballClient client, Player<?> player, PlayerState playerState,
+		DimensionProvider dimensionProvider) {
+		return getIcon(client, player, playerState, false, dimensionProvider);
+	}
+
+	private BufferedImage getIcon(FantasyFootballClient pClient, Player<?> pPlayer, PlayerState playerState,
+		boolean ignorePlayerState, DimensionProvider dimensionProvider) {
 
 		BufferedImage icon = null;
 		IconCache iconCache = pClient.getUserInterface().getIconCache();
 		Game game = pClient.getGame();
 
-		PlayerState playerState = game.getFieldModel().getPlayerState(pPlayer);
 		FieldCoordinate playerCoordinate = game.getFieldModel().getPlayerCoordinate(pPlayer);
 		boolean playerOnPitch = FieldCoordinateBounds.FIELD.isInBounds(playerCoordinate);
 		boolean withBomb = (playerOnPitch
@@ -459,6 +477,11 @@ public class PlayerIconFactory {
 				}
 			}
 		}
+	}
+
+	public ScalableIcon getScalableIcon(FantasyFootballClient client, Player<?> player,
+			boolean ignorePlayerState, DimensionProvider dimensionProvider) {
+		return new ScalableIcon(() -> getIcon(client, player, ignorePlayerState, dimensionProvider));
 	}
 
 	public static String getPortraitUrl(Player<?> pPlayer) {

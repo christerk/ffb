@@ -1,12 +1,20 @@
 package com.fumbbl.ffb.client.ui;
 
-import com.fumbbl.ffb.client.*;
+import com.fumbbl.ffb.client.ActionKeyGroup;
+import com.fumbbl.ffb.client.ClientLayout;
+import com.fumbbl.ffb.client.ClientReplayer;
+import com.fumbbl.ffb.client.Component;
+import com.fumbbl.ffb.client.DimensionProvider;
+import com.fumbbl.ffb.client.FantasyFootballClient;
+import com.fumbbl.ffb.client.ParagraphStyle;
+import com.fumbbl.ffb.client.StyleProvider;
+import com.fumbbl.ffb.client.TextStyle;
+import com.fumbbl.ffb.client.layout.LayoutPanel;
 import com.fumbbl.ffb.client.util.UiDispatcher;
 
-import javax.swing.JPanel;
+import javax.swing.BorderFactory;
 import javax.swing.text.BadLocationException;
 import java.awt.BorderLayout;
-import java.awt.Dimension;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionListener;
 import java.util.HashMap;
@@ -15,7 +23,7 @@ import java.util.Map;
 /**
  * @author Kalimar
  */
-public class LogComponent extends JPanel implements MouseMotionListener, IReplayMouseListener {
+public class LogComponent extends LayoutPanel implements MouseMotionListener, IReplayMouseListener {
 
 	private final ChatLogScrollPane fLogScrollPane;
 	private final ChatLogTextPane fLogTextPane;
@@ -23,16 +31,19 @@ public class LogComponent extends JPanel implements MouseMotionListener, IReplay
 	private final Map<Integer, CommandHighlightArea> fCommandHighlightAreaByCommandNr;
 	private CommandHighlightArea fCurrentCommandHighlight;
 	private int fMinimumCommandNr;
-	private final DimensionProvider dimensionProvider;
 	private final StyleProvider styleProvider;
+	private final DimensionProvider dimensionProvider;
+	private ClientLayout renderedLayout;
+	private double renderedGuiScale;
 
 	private final FantasyFootballClient fClient;
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
 
 	public LogComponent(FantasyFootballClient pClient, StyleProvider styleProvider, DimensionProvider dimensionProvider) {
+		super(Component.LOG);
 		fClient = pClient;
-		this.dimensionProvider = dimensionProvider;
 		this.styleProvider = styleProvider;
+		this.dimensionProvider = dimensionProvider;
 		fLogTextPane = new ChatLogTextPane(styleProvider, dimensionProvider);
 		fLogScrollPane = new ChatLogScrollPane(fLogTextPane);
 		getClient().getActionKeyBindings().addKeyBindings(fLogScrollPane, ActionKeyGroup.ALL);
@@ -45,15 +56,21 @@ public class LogComponent extends JPanel implements MouseMotionListener, IReplay
 		fCommandHighlightAreaByCommandNr = new HashMap<>();
 	}
 
-	public void initLayout() {
-		Dimension size = dimensionProvider.dimension(Component.LOG);
-		setMinimumSize(size);
-		setPreferredSize(size);
-		setMaximumSize(size);
+	public void layoutChanged() {
+		if (renderedLayout != dimensionProvider.getLayout()
+				|| renderedGuiScale != dimensionProvider.effectiveScale()) {
+			refreshGraphics();
+		}
+	}
+
+	public void refreshGraphics() {
 		setBackground(styleProvider.getLogBackground());
+		setBorder(BorderFactory.createLineBorder(styleProvider.getFrame()));
 		fLogScrollPane.setBackground(styleProvider.getLogBackground());
 		fLogTextPane.setBackground(styleProvider.getLogBackground());
 		fLogTextPane.update();
+		renderedLayout = dimensionProvider.getLayout();
+		renderedGuiScale = dimensionProvider.effectiveScale();
 	}
 
 	public void append(ParagraphStyle pTextIndent, TextStyle pStyle, String pText) {

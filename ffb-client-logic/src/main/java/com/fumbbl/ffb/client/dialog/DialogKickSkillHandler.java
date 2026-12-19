@@ -50,7 +50,7 @@ public class DialogKickSkillHandler extends DialogHandler {
 					dialogKickSkillParameter.getBallCoordinateWithKick(), dialogKickSkillParameter.getBallCoordinate() },
 					SQUARE_COLOR, BORDER_COLOR);
 				kickMarker = new FieldMarker(dialogKickSkillParameter.getBallCoordinateWithKick(), "K", "");
-				userInterface.getFieldComponent().getLayerMarker().drawFieldMarker(kickMarker, true);
+				userInterface.getFieldComponent().getLayerMarker().setTemporaryMarker(kickMarker);
 				userInterface.getFieldComponent().refresh();
 
 				setDialog(
@@ -70,15 +70,21 @@ public class DialogKickSkillHandler extends DialogHandler {
 	public void dialogClosed(IDialog pDialog) {
 		hideDialog();
 		if (testDialogHasId(pDialog, DialogId.SKILL_USE)) {
-			UserInterface userInterface = getClient().getUserInterface();
-			userInterface.getFieldComponent().getLayerRangeRuler().clearMarkedCoordinates();
-			if (kickMarker != null) {
-				userInterface.getFieldComponent().getLayerMarker().removeFieldMarker(kickMarker);
-			}
-			userInterface.getFieldComponent().refresh();
 			DialogSkillUse skillUseDialog = (DialogSkillUse) pDialog;
 			String playerId = ((DialogKickSkillParameter) getClient().getGame().getDialogParameter()).getPlayerId();
 			getClient().getCommunication().sendUseSkill(skillUseDialog.getSkill(), skillUseDialog.isChoiceYes(), playerId);
+		}
+	}
+
+	@Override
+	public void hideDialog() {
+		super.hideDialog();
+		if (kickMarker != null) {
+			UserInterface userInterface = getClient().getUserInterface();
+			userInterface.getFieldComponent().getLayerRangeRuler().clearMarkedCoordinates();
+			userInterface.getFieldComponent().getLayerMarker().setTemporaryMarker(null);
+			kickMarker = null;
+			userInterface.getFieldComponent().refresh();
 		}
 	}
 

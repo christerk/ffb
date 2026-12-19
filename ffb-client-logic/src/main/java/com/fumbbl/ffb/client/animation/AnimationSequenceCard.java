@@ -2,8 +2,11 @@ package com.fumbbl.ffb.client.animation;
 
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.IClientPropertyValue;
-import com.fumbbl.ffb.client.*;
-import com.fumbbl.ffb.client.layer.FieldLayer;
+import com.fumbbl.ffb.client.DimensionProvider;
+import com.fumbbl.ffb.client.FantasyFootballClient;
+import com.fumbbl.ffb.client.FontCache;
+import com.fumbbl.ffb.client.IconCache;
+import com.fumbbl.ffb.client.layer.FieldLayerRangeRuler;
 import com.fumbbl.ffb.client.sound.SoundEngine;
 import com.fumbbl.ffb.client.ui.GraphicsEnhancer;
 import com.fumbbl.ffb.inducement.Card;
@@ -19,6 +22,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
+import java.util.function.Function;
 
 /**
  * @author Kalimar
@@ -29,22 +33,19 @@ public class AnimationSequenceCard implements IAnimationSequence, ActionListener
 	private final Timer fTimer;
 
 	private static final int _TIMER_DELAY = 100;
-	private final int fX;
 	private int fPosition;
-	private final int fY;
-	private FieldLayer fFieldLayer;
+	private FieldLayerRangeRuler fFieldLayer;
 
-	protected AnimationSequenceCard(Dimension containerDimension, AnimationFrame[] pFrames) {
+	protected AnimationSequenceCard(AnimationFrame[] pFrames) {
 		fFrames = pFrames;
-		fX = containerDimension.width / 2;
-		fY = containerDimension.height / 2;
 		fTimer = new Timer(_TIMER_DELAY, this);
 	}
 
 	public static AnimationSequenceCard createAnimationSequence(FantasyFootballClient pClient, Animation pAnimation) {
-		String cardBackProperty = pAnimation.getCard().getType().getCardBack();
-		BufferedImage cardFront = createCardFront(pClient, pAnimation.getCard());
-		return new AnimationSequenceCard(pClient.getUserInterface().getUiDimensionProvider().dimension(Component.FIELD),
+		Card card = pAnimation.getCard();
+		String cardBackProperty = card.getType().getCardBack();
+		Function<DimensionProvider, BufferedImage> cardFront = dimensionProvider -> createCardFront(pClient, card, dimensionProvider);
+		return new AnimationSequenceCard(
 			new AnimationFrame[]{new AnimationFrame(cardBackProperty, 0.5f, 0.3, 100),
 				new AnimationFrame(cardBackProperty, 0.6f, 0.4, 100), new AnimationFrame(cardBackProperty, 0.7f, 0.5, 100),
 				new AnimationFrame(cardBackProperty, 0.8f, 0.6, 100), new AnimationFrame(cardBackProperty, 0.9f, 0.7, 100),
@@ -75,9 +76,8 @@ public class AnimationSequenceCard implements IAnimationSequence, ActionListener
 	private int fDelay;
 	private IAnimationListener fListener;
 
-	private static BufferedImage createCardFront(FantasyFootballClient pClient, Card pCard) {
+	private static BufferedImage createCardFront(FantasyFootballClient pClient, Card pCard, DimensionProvider dimensionProvider) {
 		IconCache iconCache = pClient.getUserInterface().getIconCache();
-		DimensionProvider dimensionProvider = pClient.getUserInterface().getPitchDimensionProvider();
 		BufferedImage frontIcon = iconCache.getIconByProperty(pCard.getType().getCardFront(), dimensionProvider);
 		if (frontIcon == null) {
 			return null;
@@ -92,17 +92,19 @@ public class AnimationSequenceCard implements IAnimationSequence, ActionListener
 		FontCache fontCache = pClient.getUserInterface().getFontCache();
 		g2d.setFont(fontCache.font(Font.BOLD, 2, dimensionProvider));
 		FontMetrics metrics = g2d.getFontMetrics();
+		int lineHeight = dimensionProvider.scale(28);
 		for (int i = 0; i < lines.length; i++) {
 			Rectangle2D textBounds = metrics.getStringBounds(lines[i], g2d);
-			int x = (frontIcon.getWidth() / 2) - (int) (textBounds.getWidth() / 2) + 1;
-			int y = (frontIcon.getHeight() / 2) - (lines.length * 28) / 2 + (i * 28) + (int) (textBounds.getHeight() / 2) - 2;
+			int x = (frontIcon.getWidth() / 2) - (int) (textBounds.getWidth() / 2) + dimensionProvider.scale(1);
+			int y = (frontIcon.getHeight() / 2) - (lines.length * lineHeight) / 2 + (i * lineHeight)
+				+ (int) (textBounds.getHeight() / 2) - dimensionProvider.scale(2);
 			g2d.drawString(lines[i], x, y);
 		}
 		g2d.dispose();
 		return cardIcon;
 	}
 
-	public void play(FieldLayer pFieldLayer, IAnimationListener pListener) {
+	public void play(FieldLayerRangeRuler pFieldLayer, IAnimationListener pListener) {
 		fFieldLayer = pFieldLayer;
 		fListener = pListener;
 		fPosition = -1;
@@ -121,7 +123,8 @@ public class AnimationSequenceCard implements IAnimationSequence, ActionListener
 		if (fPosition < fFrames.length - 1) {
 			fPosition++;
 			fDelay = fFrames[fPosition].getTime();
-			fFrames[fPosition].drawCenteredAndScaled(fFieldLayer, fX, fY);
+			drawCurrentFrame();
+			fFieldLayer.setActiveAnimation(this);
 			if (fFrames[fPosition].getSound() != null) {
 				SoundEngine soundEngine = fFieldLayer.getClient().getUserInterface().getSoundEngine();
 				String soundSetting = fFieldLayer.getClient().getProperty(CommonProperty.SETTING_SOUND_MODE);
@@ -133,10 +136,19 @@ public class AnimationSequenceCard implements IAnimationSequence, ActionListener
 		} else {
 			fTimer.stop();
 			fPosition = -1;
+			fFieldLayer.clearActiveAnimation(this);
 		}
 		fFieldLayer.getClient().getUserInterface().getFieldComponent().refresh();
 		if ((fPosition < 0) && (fListener != null)) {
 			fListener.animationFinished();
+		}
+	}
+
+	@Override
+	public void drawCurrentFrame() {
+		if (fPosition >= 0) {
+			Dimension fieldSize = fFieldLayer.getClient().getUserInterface().getPitchViewport().fieldSize();
+			fFrames[fPosition].drawCenteredAndScaled(fFieldLayer, fieldSize.width / 2, fieldSize.height / 2);
 		}
 	}
 

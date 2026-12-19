@@ -114,7 +114,7 @@ public class ClientStateSelectBlitzTarget extends AbstractClientStateMove<Select
 				menuItemSelected(player, IPlayerPopupMenuKeys.KEY_ILL_CARRY_YOU);
 				return true;
 			default:
-				actionHandled = handleResize(pActionKey);
+				actionHandled = handleMoreActionsKey(pActionKey);
 				break;
 		}
 		return actionHandled;

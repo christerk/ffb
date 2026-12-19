@@ -18,6 +18,8 @@ import javax.swing.SwingConstants;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import javax.swing.event.InternalFrameEvent;
+
+import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
@@ -49,8 +51,6 @@ public class DialogSoundVolume extends Dialog implements ChangeListener, ActionL
 		fSlider.setMaximumSize(fSlider.getPreferredSize());
 
 		fSettingLabel = new JLabel(dimensionProvider(), "100%");
-		fSettingLabel.setMinimumSize(fSettingLabel.getPreferredSize());
-		fSettingLabel.setMaximumSize(fSettingLabel.getPreferredSize());
 		fSettingLabel.setHorizontalAlignment(SwingConstants.RIGHT);
 
 		JButton fTestButton = new JButton(dimensionProvider(), "Test");
@@ -70,10 +70,19 @@ public class DialogSoundVolume extends Dialog implements ChangeListener, ActionL
 
 		pack();
 
-		setLocationToCenter();
+		positionDialog();
 
+	}
+
+	@Override
+	public void pack() {
+		fSettingLabel.setText("100%");
+		Dimension size = fSettingLabel.getPreferredSize();
+		fSettingLabel.setMinimumSize(size);
+		fSettingLabel.setMaximumSize(size);
 		updateSettingLabel();
 
+		super.pack();
 	}
 
 	public DialogId getId() {

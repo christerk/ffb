@@ -14,7 +14,6 @@ import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.util.UtilCards;
 
 import javax.swing.BorderFactory;
-import javax.swing.ImageIcon;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import java.awt.Color;
@@ -54,7 +53,7 @@ public abstract class AbstractDialogMultiBlock extends AbstractDialogBlock {
 		button.setBounds(0, 0, 45, 45);
 		button.setFocusPainted(false);
 		button.setMargin(new Insets(5, 5, 5, 5));
-		button.setIcon(new ImageIcon(iconCache.getDiceIcon(blockRoll, dimensionProvider())));
+		button.setIcon(iconCache.getScalableDiceIcon(blockRoll, dimensionProvider()));
 		if (markAsReRolled) {
 			button.setBorder(BorderFactory.createLineBorder(Color.red, 3, true));
 		}

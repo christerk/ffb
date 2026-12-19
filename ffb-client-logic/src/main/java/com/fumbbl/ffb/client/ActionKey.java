@@ -92,5 +92,8 @@ public enum ActionKey {
 		fPropertyName = pPropertyName;
 	}
 
+	String getProperty() {
+		return fPropertyName;
+	}
 
 }
