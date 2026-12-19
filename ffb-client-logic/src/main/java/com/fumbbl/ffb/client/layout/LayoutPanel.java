@@ -13,33 +13,16 @@ public class LayoutPanel extends JPanel {
 
 	private final Function<ClientLayout, Dimension> referenceSize;
 
-	@FunctionalInterface
-	interface WidthCalculation {
-		double calculate(ClientLayout layout, double guiScale, double pitchFactor);
+	protected LayoutPanel(Component component) {
+		this(component::dimension);
 	}
 
-	private final WidthCalculation widthCalculation;
-
-	protected LayoutPanel(Component component, DimensionProvider provider) {
-		referenceSize = component::dimension;
-
-		RenderContext context = provider.getRenderContext();
-
-		widthCalculation = (layout, guiScale, pitchFactor) -> component.dimension(layout).width
-				* (context == RenderContext.ON_PITCH ? pitchFactor : guiScale);
-	}
-
-	LayoutPanel(Function<ClientLayout, Dimension> referenceSize,
-			WidthCalculation widthCalculation) {
+	LayoutPanel(Function<ClientLayout, Dimension> referenceSize) {
 		this.referenceSize = referenceSize;
-		this.widthCalculation = widthCalculation;
 	}
 
 	public Dimension referenceSize(ClientLayout layout) {
 		return new Dimension(referenceSize.apply(layout));
 	}
 
-	double scaledWidth(ClientLayout layout, double guiScale, double pitchFactor) {
-		return widthCalculation.calculate(layout, guiScale, pitchFactor);
-	}
 }

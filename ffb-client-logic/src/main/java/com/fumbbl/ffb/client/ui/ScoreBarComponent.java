@@ -76,7 +76,7 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 
 	public ScoreBarComponent(FantasyFootballClient pClient, DimensionProvider dimensionProvider,
 													 StyleProvider styleProvider, FontCache fontCache) {
-		super(Component.SCORE_BOARD, dimensionProvider);
+		super(Component.SCORE_BOARD);
 		fClient = pClient;
 		this.dimensionProvider = dimensionProvider;
 		this.styleProvider = styleProvider;

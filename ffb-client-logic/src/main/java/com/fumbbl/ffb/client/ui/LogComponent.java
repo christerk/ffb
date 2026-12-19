@@ -40,7 +40,7 @@ public class LogComponent extends LayoutPanel implements MouseMotionListener, IR
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
 
 	public LogComponent(FantasyFootballClient pClient, StyleProvider styleProvider, DimensionProvider dimensionProvider) {
-		super(Component.LOG, dimensionProvider);
+		super(Component.LOG);
 		fClient = pClient;
 		this.styleProvider = styleProvider;
 		this.dimensionProvider = dimensionProvider;

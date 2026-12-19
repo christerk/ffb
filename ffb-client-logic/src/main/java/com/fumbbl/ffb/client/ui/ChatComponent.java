@@ -68,7 +68,7 @@ public class ChatComponent extends LayoutPanel implements MouseMotionListener {
 
 	public ChatComponent(FantasyFootballClient pClient, UiDimensionProvider dimensionProvider, StyleProvider styleProvider, IconCache iconCache) {
 
-		super(Component.CHAT, dimensionProvider);
+		super(Component.CHAT);
 		fClient = pClient;
 		this.dimensionProvider = dimensionProvider;
 		this.styleProvider = styleProvider;

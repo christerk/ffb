@@ -38,8 +38,6 @@ public abstract class ClientLayoutManager {
 	private Dimension appliedSize;
 	private Dimension referenceSize;
 
-	private LayoutPanel root;
-
 	protected ClientLayoutManager(UserInterface userInterface, LayoutSettings settings) {
 		this.userInterface = userInterface;
 		this.desktop = userInterface.getDesktop();
@@ -57,7 +55,7 @@ public abstract class ClientLayoutManager {
 		pitch = FIELD.dimension(layout);
 		scoreBoard = SCORE_BOARD.dimension(layout);
 		sidebarWidth = SIDEBAR.dimension(layout).width;
-		composition = new LayoutComposition();
+		composition = new LayoutComposition(field);
 	}
 
 	public static ClientLayoutManager create(UserInterface userInterface,
@@ -93,7 +91,6 @@ public abstract class ClientLayoutManager {
 	}
 
 	protected void setContent(LayoutPanel root, int fill) {
-		this.root = root;
 		referenceSize = root.referenceSize(layout);
 
 		GridBagConstraints constraints = new GridBagConstraints();
@@ -123,9 +120,13 @@ public abstract class ClientLayoutManager {
 	}
 
 	protected double referenceWidth() {
-		return preserveWidth()
-				? referenceSize.width
-				: root.scaledWidth(layout, guiScale, pitchFactor());
+		if (preserveWidth()) {
+			return referenceSize.width;
+		}
+
+		int guiWidth = referenceSize.width - pitch.width;
+
+		return guiWidth * guiScale + pitch.width * pitchFactor();
 	}
 
 	protected int referenceHeight() {

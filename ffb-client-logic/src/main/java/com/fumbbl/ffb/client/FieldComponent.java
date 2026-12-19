@@ -83,7 +83,7 @@ public class FieldComponent extends LayoutPanel implements IModelChangeObserver,
 												PitchViewport pitchViewport, FontCache fontCache, ClientSketchManager sketchManager,
 												StyleProvider styleProvider) {
 
-		super(Component.FIELD, pitchDimensionProvider);
+		super(Component.FIELD);
 		fClient = pClient;
 		this.pitchViewport = pitchViewport;
 		fLayerField = new FieldLayerPitch(pClient, pitchDimensionProvider, pitchViewport, fontCache);

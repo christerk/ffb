@@ -42,7 +42,7 @@ public class SideBarComponent extends LayoutPanel implements MouseMotionListener
 	public SideBarComponent(FantasyFootballClient pClient, boolean pHomeSide, UiDimensionProvider uiDimensionProvider,
 													DugoutDimensionProvider dugoutDimensionProvider, StyleProvider styleProvider, FontCache fontCache,
 													MarkerService markerService) {
-		super(Component.SIDEBAR, uiDimensionProvider);
+		super(Component.SIDEBAR);
 		fClient = pClient;
 		this.styleProvider = styleProvider;
 		this.uiDimensionProvider = uiDimensionProvider;

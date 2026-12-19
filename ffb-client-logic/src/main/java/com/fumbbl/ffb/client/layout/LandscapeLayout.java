@@ -39,11 +39,6 @@ final class LandscapeLayout extends ClientLayoutManager {
 	}
 
 	@Override
-	protected double referenceWidth() {
-		return 2 * sidebarWidth * guiScale + pitch.width * pitchFactor;
-	}
-
-	@Override
 	protected double pitchFactor() {
 		return pitchFactor;
 	}

@@ -12,28 +12,31 @@ import static javax.swing.GroupLayout.PREFERRED_SIZE;
 import com.fumbbl.ffb.client.ClientLayout;
 
 /**
- * Builds rows and columns using Swing's GroupLayout.
+ * Builds nested rows and columns using Swing's GroupLayout.
+ *
+ * Reference dimensions are calculated recursively. Rows sum their
+ * children's widths and take the maximum height. Columns sum their
+ * children's heights and take the maximum width, unless they contain
+ * the pitch, in which case the child containing it determines the width.
  *
  * Components retain their preferred size along the arrangement axis
- * unless explicitly marked to expand. Expanding components share
- * the remaining space equally.
+ * unless marked to expand. Expanding components share the remaining
+ * space equally, independently of their preferred size.
  *
- * Expanding components deliberately use a preferred size of zero
- * along the arrangement axis so their contents, such as log and chat
- * messages, cannot influence space distribution.
+ * Expansion applies only to the immediate parent and does not affect
+ * reference dimensions. All components fill the perpendicular axis.
  *
- * Expansion applies only to the immediate parent. The instruction
- * is consumed when constructing the row or column, allowing nested
- * groups to define their expansion independently.
- *
- * All components fill the available space along the perpendicular axis.
- *
- * Subsequent resizing is handled by Swing's layout manager.
+ * Swing handles subsequent positioning and space distribution.
  */
 
 final class LayoutComposition {
 
 	private final Set<LayoutPanel> expanding = new HashSet<>();
+	private final LayoutPanel field;
+
+	LayoutComposition(LayoutPanel field) {
+		this.field = field;
+	}
 
 	LayoutPanel expand(LayoutPanel component) {
 		expanding.add(component);
@@ -41,8 +44,7 @@ final class LayoutComposition {
 	}
 
 	LayoutPanel arrange(boolean horizontal, LayoutPanel... components) {
-		LayoutPanel panel = new LayoutPanel(layout -> referenceSize(layout, horizontal, components),
-				(layout, guiScale, pitchFactor) -> scaledWidth(layout, guiScale, pitchFactor, horizontal, components));
+		LayoutPanel panel = new LayoutPanel(layout -> referenceSize(layout, horizontal, components));
 		GroupLayout group = new GroupLayout(panel);
 		panel.setLayout(group);
 
@@ -65,9 +67,10 @@ final class LayoutComposition {
 		return panel;
 	}
 
-	private static Dimension referenceSize(ClientLayout layout, boolean horizontal, LayoutPanel[] components) {
+	private Dimension referenceSize(ClientLayout layout, boolean horizontal, LayoutPanel[] components) {
 
 		Dimension size = new Dimension();
+		Dimension pitchBranch = null;
 
 		for (LayoutPanel component : components) {
 			Dimension child = component.referenceSize(layout);
@@ -78,22 +81,18 @@ final class LayoutComposition {
 			} else {
 				size.width = Math.max(size.width, child.width);
 				size.height += child.height;
+
+				if (component == field || component.isAncestorOf(field)) {
+					pitchBranch = child;
+				}
 			}
+		}
+
+		if (pitchBranch != null) {
+			size.width = pitchBranch.width;
 		}
 
 		return size;
 	}
 
-	private static double scaledWidth(ClientLayout layout, double guiScale, double pitchFactor, boolean horizontal,
-			LayoutPanel[] components) {
-
-		double width = 0;
-
-		for (LayoutPanel component : components) {
-			double child = component.scaledWidth(layout, guiScale, pitchFactor);
-			width = horizontal ? width + child : Math.max(width, child);
-		}
-
-		return width;
-	}
 }
