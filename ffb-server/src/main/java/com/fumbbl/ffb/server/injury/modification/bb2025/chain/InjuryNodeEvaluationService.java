@@ -1,20 +1,15 @@
 package com.fumbbl.ffb.server.injury.modification.bb2025.chain;
 
-import com.fumbbl.ffb.FactoryType;
-import com.fumbbl.ffb.factory.SkillFactory;
 import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
-import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.modifiers.ArmorModifier;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
-import com.fumbbl.ffb.skill.bb2025.SneakyGit;
-import com.fumbbl.ffb.util.UtilCards;
 
 import java.util.Arrays;
 import java.util.List;
@@ -89,8 +84,8 @@ public class InjuryNodeEvaluationService {
 			defender, injuryContext, gameState);
 
 		node.setContext(injuryContext);
-		node.setSpotted(injuryContext.fInjuryType.isFoul()
-			&& spottedFoulService.spottedByDice(game, injuryContext, hasSneakyGit(game, attacker)));
+		node.setSpotted(spottedFoulService.foulSpottedByArmour(game, injuryContext)
+			|| spottedFoulService.foulSpottedByInjury(injuryContext));
 	}
 
 	/**
@@ -123,12 +118,4 @@ public class InjuryNodeEvaluationService {
 		injuryContext.casualtyModifiers.clear();
 	}
 
-	private boolean hasSneakyGit(Game game, Player<?> attacker) {
-		if (attacker == null) {
-			return false;
-		}
-		SkillFactory skillFactory = game.getFactory(FactoryType.Factory.SKILL);
-		Skill sneakyGit = skillFactory.forClass(SneakyGit.class);
-		return sneakyGit != null && UtilCards.hasSkill(attacker, sneakyGit);
-	}
 }

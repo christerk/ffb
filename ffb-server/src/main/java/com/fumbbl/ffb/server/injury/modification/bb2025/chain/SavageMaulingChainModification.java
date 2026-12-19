@@ -23,6 +23,8 @@ import java.util.Set;
  */
 public class SavageMaulingChainModification extends ChainableInjuryModification {
 
+	private final SpottedFoulService spottedFoulService = new SpottedFoulService();
+
 	public SavageMaulingChainModification() {
 		super(validTypes());
 	}
@@ -57,7 +59,7 @@ public class SavageMaulingChainModification extends ChainableInjuryModification 
 		if (!injuryContext.isArmorBroken() || injuryContext.getInjuryRoll() == null) {
 			return false;
 		}
-		return !injuryContext.isCasualty() || isSpottedFoul(injuryContext)
+		return !injuryContext.isCasualty() || spottedFoulService.foulSpottedByInjury(injuryContext)
 			|| (!differentTeams(game, injuryContext) && !isLashOut(injuryContext)
 			&& injuryContext.getInjury() != null && !injuryContext.getInjury().isStunned()
 			&& actingPlayerHasTacklezones(game, mode));
@@ -69,10 +71,6 @@ public class SavageMaulingChainModification extends ChainableInjuryModification 
 			|| injuryContext.getApothecaryMode() == ApothecaryMode.SQUIG_RAGE;
 	}
 
-	private boolean isSpottedFoul(InjuryContext injuryContext) {
-		int[] injuryRoll = injuryContext.getInjuryRoll();
-		return injuryContext.fInjuryType.isFoul() && injuryRoll[0] == injuryRoll[1];
-	}
 
 	@Override
 	public void apply(InjuryChainContext context, InjuryNode child, InjuryPhase phase, String ownerId) {

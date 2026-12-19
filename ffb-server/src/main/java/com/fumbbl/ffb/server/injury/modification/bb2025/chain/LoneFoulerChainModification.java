@@ -24,6 +24,7 @@ import java.util.Set;
 public class LoneFoulerChainModification extends ArmourReRollChainModification {
 
 	private final StallingExtension stallingExtension;
+	private final SpottedFoulService spottedFoulService = new SpottedFoulService();
 
 	public LoneFoulerChainModification() {
 		this(new StallingExtension());
@@ -64,9 +65,7 @@ public class LoneFoulerChainModification extends ArmourReRollChainModification {
 			|| UtilPlayer.findDefensiveFoulAssists(game, attacker, defender) > 0) {
 			return false;
 		}
-		int[] armourRoll = injuryContext.getArmorRoll();
-		boolean spottedDouble = armourRoll[0] == armourRoll[1];
-		return !injuryContext.isArmorBroken() || spottedDouble
+		return !injuryContext.isArmorBroken() || spottedFoulService.foulSpottedByArmour(game, injuryContext)
 			|| stallingExtension.wouldEndOfTurnTriggerStallingRoll(game, attacker);
 	}
 }

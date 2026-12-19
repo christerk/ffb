@@ -33,6 +33,8 @@ import java.util.Set;
  */
 public class OldProChainModification extends ChainableInjuryModification {
 
+	private final SpottedFoulService spottedFoulService = new SpottedFoulService();
+
 	public OldProChainModification() {
 		super(validTypes());
 	}
@@ -82,7 +84,7 @@ public class OldProChainModification extends ChainableInjuryModification {
 			return false;
 		}
 		boolean selfInflicted = isSelfInflicted(game, injuryContext);
-		boolean spotted = isSpottedFoul(injuryContext);
+		boolean spotted = spottedFoulService.foulSpottedByArmour(game, injuryContext);
 		if (injuryContext.isArmorBroken() != selfInflicted && !spotted) {
 			return false;
 		}
@@ -137,10 +139,6 @@ public class OldProChainModification extends ChainableInjuryModification {
 		return (armourRoll[0] < armourRoll[1]) != selfInflicted ? 0 : 1;
 	}
 
-	private boolean isSpottedFoul(InjuryContext injuryContext) {
-		int[] armourRoll = injuryContext.getArmorRoll();
-		return armourRoll != null && armourRoll[0] == armourRoll[1] && injuryContext.fInjuryType.isFoul();
-	}
 
 	private boolean isSelfInflicted(Game game, InjuryContext injuryContext) {
 		Player<?> attacker = game.getPlayerById(injuryContext.fAttackerId);
