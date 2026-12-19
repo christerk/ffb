@@ -8,8 +8,6 @@ import javax.swing.JComponent;
 import javax.swing.JDesktopPane;
 import javax.swing.JPanel;
 import java.awt.Dimension;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
 
 import static com.fumbbl.ffb.client.Component.*;
 
@@ -18,7 +16,7 @@ public abstract class ClientLayoutManager {
 	protected final UserInterface userInterface;
 	private final LayoutComposition composition;
 	protected final JDesktopPane desktop;
-	protected final JPanel content = new JPanel(new GridBagLayout());
+	protected LayoutPanel content;
 
 	protected final LayoutPanel homeSidebar;
 	protected final LayoutPanel awaySidebar;
@@ -93,17 +91,9 @@ public abstract class ClientLayoutManager {
 		return composition.expand(component);
 	}
 
-	protected void setContent(LayoutPanel root, int fill) {
-		referenceSize = root.referenceSize(layout);
-
-		GridBagConstraints constraints = new GridBagConstraints();
-
-		constraints.weightx = 1;
-		constraints.weighty = 1;
-		constraints.anchor = GridBagConstraints.NORTH;
-		constraints.fill = fill;
-
-		content.add(root, constraints);
+	protected void setContent(LayoutPanel content) {
+		this.content = content;
+		referenceSize = content.referenceSize(layout);
 	}
 
 	protected boolean preserveWidth() {
@@ -265,7 +255,10 @@ public abstract class ClientLayoutManager {
 
 	protected void applyLayout() {
 		sizeComponents();
-		layoutContent(contentWidth());
+
+		int width = preserveWidth() ? contentWidth() : content.getPreferredSize().width;
+
+		layoutContent(width);
 	}
 
 	protected void layoutContent(int width) {

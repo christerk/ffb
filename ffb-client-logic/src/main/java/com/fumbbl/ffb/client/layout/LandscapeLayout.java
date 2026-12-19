@@ -5,7 +5,6 @@ import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UserInterface;
 
 import java.awt.Dimension;
-import static java.awt.GridBagConstraints.VERTICAL;
 
 import com.fumbbl.ffb.CommonProperty;
 
@@ -34,8 +33,7 @@ final class LandscapeLayout extends ClientLayoutManager {
 								field,
 								score,
 								expand(row(expand(log), expand(chat)))),
-						awaySidebar),
-				VERTICAL);
+						awaySidebar));
 	}
 
 	@Override

@@ -3,8 +3,6 @@ package com.fumbbl.ffb.client.layout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UserInterface;
 
-import static java.awt.GridBagConstraints.HORIZONTAL;
-
 final class SquareLayout extends ClientLayoutManager {
 
 	SquareLayout(UserInterface userInterface, LayoutSettings settings) {
@@ -16,8 +14,7 @@ final class SquareLayout extends ClientLayoutManager {
 						expand(column(
 								expand(log),
 								score,
-								expand(chat)))),
-				HORIZONTAL);
+								expand(chat)))));
 	}
 
 	@Override
