@@ -233,7 +233,7 @@ public abstract class ClientLayoutManager {
 	}
 
 	public void install() {
-		desktop.add(content, -1);
+		desktop.add(content, Integer.valueOf(-2));
 	}
 
 	public void uninstall() {

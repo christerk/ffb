@@ -43,7 +43,7 @@ final class LandscapeLayout extends ClientLayoutManager {
 
 	@Override
 	public void install() {
-		desktop.add(pitchDivider, -1);
+		desktop.add(pitchDivider, Integer.valueOf(-1));
 		super.install();
 	}
 
