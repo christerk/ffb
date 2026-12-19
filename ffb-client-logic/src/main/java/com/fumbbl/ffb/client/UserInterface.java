@@ -140,7 +140,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 				fontCache, markerService);
 		fDesktop = new JDesktopPane();
 		windowSizing = new WindowSizing(this, fDesktop);
-		activeLayout = ClientLayoutManager.create(this, settings);
 
 		getRootPane().addComponentListener(new ComponentAdapter() {
 			@Override
@@ -155,7 +154,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			}
 		});
 		fClient.getActionKeyBindings().addWindowBindings(fDesktop, this);
-		activeLayout.install();
+		replaceLayout(settings);
 		getContentPane().add(fDesktop, BorderLayout.CENTER);
 		fDesktop.setPreferredSize(activeLayout.defaultContentSize());
 		pack();
@@ -234,17 +233,22 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 	public void setLayout(LayoutSettings settings) {
 		if (activeLayout.getLayout() != settings.getLayout()) {
-			activeLayout.uninstall();
-
-			activeLayout = ClientLayoutManager.create(this, settings);
-
-			activeLayout.install();
+			replaceLayout(settings);
 			activeLayout.windowResized();
 		} else {
 			activeLayout.settingsChanged(settings);
 		}
 
 		menuResizeTimer.restart();
+	}
+
+	private void replaceLayout(LayoutSettings settings) {
+		if (activeLayout != null) {
+			fDesktop.remove(activeLayout.getRoot());
+		}
+
+		activeLayout = ClientLayoutManager.create(this, settings);
+		fDesktop.add(activeLayout.getRoot(), JLayeredPane.FRAME_CONTENT_LAYER);
 	}
 
 	public boolean isLayoutSettingsDialogOpen() {
@@ -378,7 +382,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	public Rectangle getLayoutBounds() {
-		return activeLayout.getContent().getBounds();
+		return activeLayout.getRoot().getBounds();
 	}
 
 	public SetupDragHitTester getSetupDragHitTester() {

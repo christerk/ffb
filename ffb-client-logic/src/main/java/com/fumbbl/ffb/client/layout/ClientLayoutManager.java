@@ -6,7 +6,9 @@ import com.fumbbl.ffb.client.UserInterface;
 
 import javax.swing.JComponent;
 import javax.swing.JDesktopPane;
+import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
+
 import java.awt.Dimension;
 
 import static com.fumbbl.ffb.client.Component.*;
@@ -17,6 +19,7 @@ public abstract class ClientLayoutManager {
 	private final LayoutComposition composition;
 	protected final JDesktopPane desktop;
 	protected LayoutPanel content;
+	private final JLayeredPane root = new JLayeredPane();
 
 	protected final LayoutPanel homeSidebar;
 	protected final LayoutPanel awaySidebar;
@@ -94,6 +97,11 @@ public abstract class ClientLayoutManager {
 	protected void setContent(LayoutPanel content) {
 		this.content = content;
 		referenceSize = content.referenceSize(layout);
+		root.add(content, JLayeredPane.DEFAULT_LAYER);
+	}
+
+	protected void addOverlay(JComponent overlay) {
+		root.add(overlay, JLayeredPane.PALETTE_LAYER);
 	}
 
 	protected boolean preserveWidth() {
@@ -156,8 +164,8 @@ public abstract class ClientLayoutManager {
 		setPreferredSize(score, 0, scoreHeight);
 	}
 
-	public JPanel getContent() {
-		return content;
+	public JComponent getRoot() {
+		return root;
 	}
 
 	public ClientLayout getLayout() {
@@ -232,14 +240,6 @@ public abstract class ClientLayoutManager {
 		}
 	}
 
-	public void install() {
-		desktop.add(content, Integer.valueOf(-2));
-	}
-
-	public void uninstall() {
-		desktop.remove(content);
-	}
-
 	public void settingsChanged(LayoutSettings settings) {
 		boolean previousFillWidth = fillWidth();
 		boolean previousFillHeight = fillHeight();
@@ -257,7 +257,7 @@ public abstract class ClientLayoutManager {
 		component.setPreferredSize(new Dimension(width, height));
 
 		// Changing the preferred size alone does not invalidate the layout hierarchy.
-		// Explicitly invalidate so content.validate() applies the new dimensions
+		// Explicitly invalidate so root.validate() applies the new dimensions
 		// before we rebuild the component's graphics buffers.
 		component.invalidate();
 	}
@@ -277,8 +277,9 @@ public abstract class ClientLayoutManager {
 			width = desktop.getWidth();
 		}
 
-		content.setBounds((desktop.getWidth() - width) / 2, 0, width, height);
-		content.validate();
+		root.setBounds((desktop.getWidth() - width) / 2, 0, width, height);
+		content.setBounds(0, 0, width, height);
+		root.validate();
 
 		appliedSize = desktop.getSize();
 

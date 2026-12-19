@@ -27,6 +27,8 @@ final class LandscapeLayout extends ClientLayoutManager {
 								score,
 								expand(row(expand(log), expand(chat)))),
 						awaySidebar));
+
+		addOverlay(pitchDivider);
 	}
 
 	@Override
@@ -42,22 +44,9 @@ final class LandscapeLayout extends ClientLayoutManager {
 	}
 
 	@Override
-	public void install() {
-		desktop.add(pitchDivider, Integer.valueOf(-1));
-		super.install();
-	}
-
-	@Override
-	public void uninstall() {
-		desktop.remove(pitchDivider);
-		super.uninstall();
-	}
-
-	@Override
 	protected void layoutContent(int width) {
 		super.layoutContent(width);
-
-		pitchDivider.positionAt(userInterface.getPitchViewport().viewportBounds());
+		pitchDivider.position();
 	}
 
 }

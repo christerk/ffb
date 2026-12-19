@@ -1,6 +1,7 @@
 package com.fumbbl.ffb.client.layout;
 
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.client.FantasyFootballClient;
@@ -95,7 +96,12 @@ final class PitchDivider extends JPanel {
 		layout.resizeWidth();
 	}
 
-	void positionAt(Rectangle pitch) {
+	void position() {
+		Rectangle pitch = SwingUtilities.convertRectangle(
+				layout.field.getParent(),
+				layout.field.getBounds(),
+				getParent());
+
 		setBounds(
 				pitch.x + (pitch.width - HANDLE_WIDTH) / 2,
 				pitch.y + pitch.height - HANDLE_HEIGHT / 2,
