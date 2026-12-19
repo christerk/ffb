@@ -82,6 +82,9 @@ final class LayoutComposition {
 				size.width = Math.max(size.width, child.width);
 				size.height += child.height;
 
+				// Let the pitch determine the column's reference width.
+				// Wider siblings would otherwise introduce unwanted space
+				// alongside the pitch, which must preserve its aspect ratio.
 				if (component == field || component.isAncestorOf(field)) {
 					pitchBranch = child;
 				}
