@@ -11,7 +11,7 @@ import com.fumbbl.ffb.CommonProperty;
 final class LandscapeLayout extends ClientLayoutManager {
 
 	private double pitchFactor;
-	private final LogDividerComponent logDivider = new LogDividerComponent(this);
+	private final PitchDivider pitchDivider = new PitchDivider(this);
 	private final CommonProperty pitchFactorProperty;
 	private static final double DEFAULT_PITCH_FACTOR = 1.0;
 
@@ -92,13 +92,13 @@ final class LandscapeLayout extends ClientLayoutManager {
 
 	@Override
 	public void install() {
-		desktop.add(logDivider, -1);
+		desktop.add(pitchDivider, -1);
 		super.install();
 	}
 
 	@Override
 	public void uninstall() {
-		desktop.remove(logDivider);
+		desktop.remove(pitchDivider);
 		super.uninstall();
 	}
 
@@ -106,7 +106,7 @@ final class LandscapeLayout extends ClientLayoutManager {
 	protected void layoutContent(int width) {
 		super.layoutContent(width);
 
-		logDivider.positionAt(userInterface.getPitchViewport().viewportBounds());
+		pitchDivider.positionAt(userInterface.getPitchViewport().viewportBounds());
 	}
 
 }

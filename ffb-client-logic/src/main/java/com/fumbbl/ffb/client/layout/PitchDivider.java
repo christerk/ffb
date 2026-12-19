@@ -7,12 +7,12 @@ import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
-final class LogDividerComponent extends JPanel {
+final class PitchDivider extends JPanel {
 
 	private static final int HANDLE_WIDTH = 40;
 	private static final int HANDLE_HEIGHT = 5;
 
-	LogDividerComponent(LandscapeLayout layout) {
+	PitchDivider(LandscapeLayout layout) {
 		setBackground(Color.GRAY);
 		setCursor(Cursor.getPredefinedCursor(Cursor.S_RESIZE_CURSOR));
 
