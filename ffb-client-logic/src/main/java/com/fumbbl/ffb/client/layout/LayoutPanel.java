@@ -2,8 +2,6 @@ package com.fumbbl.ffb.client.layout;
 
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.Component;
-import com.fumbbl.ffb.client.DimensionProvider;
-import com.fumbbl.ffb.client.RenderContext;
 
 import javax.swing.JPanel;
 import java.awt.Dimension;
