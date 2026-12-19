@@ -96,7 +96,7 @@ public class StepFoul extends AbstractStep {
 		publishParameter(new StepParameter(StepParameterKey.DROP_PLAYER_CONTEXT,
 			DropPlayerContextBuilder.builder().injuryResult(injuryResultDefender).playerId(game.getDefenderId())
 				.apothecaryMode(ApothecaryMode.DEFENDER).alreadyDropped(true)
-				.injuryTurnoverRule(InjuryTurnoverRule.FOUL_ARMOUR_BREAK).build()));
+				.injuryTurnoverRule(InjuryTurnoverRule.ARMOUR_BREAK).build()));
 		getResult().setNextAction(StepAction.NEXT_STEP);
 	}
 

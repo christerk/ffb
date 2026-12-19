@@ -84,7 +84,7 @@ public class OldProChainModification extends ChainableInjuryModification {
 			return false;
 		}
 		boolean selfInflicted = isSelfInflicted(game, injuryContext);
-		boolean spotted = spottedFoulService.foulSpottedByArmour(game, injuryContext);
+		boolean spotted = spottedFoulService.foulSpottedByArmour(context.getGameState(), injuryContext);
 		if (injuryContext.isArmorBroken() != selfInflicted && !spotted) {
 			return false;
 		}

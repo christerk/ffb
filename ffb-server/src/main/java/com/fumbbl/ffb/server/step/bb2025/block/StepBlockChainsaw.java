@@ -158,10 +158,11 @@ public class StepBlockChainsaw extends AbstractStepWithReRoll {
 					InjuryResult injuryResultDefender = UtilServerInjury.handleInjury(this, 
 						grantsSpp ? new InjuryTypeChainsawForSpp() : new InjuryTypeChainsaw(),
 						actingPlayer.getPlayer(), game.getDefender(), defenderCoordinate, null, null, ApothecaryMode.DEFENDER);
-					publishParameter(new StepParameter(StepParameterKey.DROP_PLAYER_CONTEXT,
-						new DropPlayerContext(injuryResultDefender, GameOptionString.CHAINSAW_TURNOVER_ALL_AV_BREAKS.equalsIgnoreCase(chainsawOption),
-							true, fGotoLabelOnSuccess, game.getDefenderId(),
-							ApothecaryMode.DEFENDER, true, defenderState.isProneOrStunned())));
+					// the turnover is decided by the drop step on the final result of the injury chain
+					DropPlayerContext defenderContext = new DropPlayerContext(injuryResultDefender, false, true,
+						fGotoLabelOnSuccess, game.getDefenderId(), ApothecaryMode.DEFENDER, true, defenderState.isProneOrStunned());
+					defenderContext.setInjuryTurnoverRule(InjuryTurnoverRule.ARMOUR_BREAK);
+					publishParameter(new StepParameter(StepParameterKey.DROP_PLAYER_CONTEXT, defenderContext));
 					// we usually do not need that but in case the player can continue after a chainsaw blitz we remove the state
 					// as this can be confusing on the UI side, e.g. with Maximum Carnage
 					game.getFieldModel().setPlayerState(game.getDefender(), defenderState.removeSelectedBlitzTarget());

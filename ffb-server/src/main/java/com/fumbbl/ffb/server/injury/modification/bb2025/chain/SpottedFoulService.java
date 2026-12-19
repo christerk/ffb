@@ -10,6 +10,7 @@ import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.option.GameOptionId;
 import com.fumbbl.ffb.option.UtilGameOption;
+import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.skill.bb2025.SneakyGit;
 import com.fumbbl.ffb.util.UtilCards;
 
@@ -32,12 +33,25 @@ public class SpottedFoulService {
 	}
 
 	/**
-	 * Whether the armour roll of a foul gets the fouler sent off, considering Sneaky Git of the context's attacker.
-	 * Ignores the injury roll.
+	 * Whether the armour roll of a foul gets the fouler sent off, considering Sneaky Git of the context's attacker and
+	 * Under Scrutiny of the fouling team. Ignores the injury roll.
 	 */
-	public boolean foulSpottedByArmour(Game game, InjuryContext injuryContext) {
-		return isFoul(injuryContext) && armourRollSpotted(game, injuryContext,
-			() -> hasSneakyGit(game, game.getPlayerById(injuryContext.fAttackerId)));
+	public boolean foulSpottedByArmour(GameState gameState, InjuryContext injuryContext) {
+		Game game = gameState.getGame();
+		return isFoul(injuryContext) && (armourRollSpotted(game, injuryContext,
+			() -> hasSneakyGit(game, game.getPlayerById(injuryContext.fAttackerId)))
+			|| armourBrokenUnderScrutiny(gameState, injuryContext));
+	}
+
+	/**
+	 * Under Scrutiny: the referee spots every foul of the attacker's team that breaks the armour.
+	 */
+	public boolean armourBrokenUnderScrutiny(GameState gameState, InjuryContext injuryContext) {
+		if (!injuryContext.isArmorBroken()) {
+			return false;
+		}
+		Player<?> attacker = gameState.getGame().getPlayerById(injuryContext.fAttackerId);
+		return attacker != null && gameState.getPrayerState().isUnderScrutiny(attacker.getTeam());
 	}
 
 	/**

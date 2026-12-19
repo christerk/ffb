@@ -12,6 +12,7 @@ public class ChangeList {
 		versions.add(new VersionChangeList("3.6.0")
 			.addImprovement("Injury: Skills modifying armour or injury rolls (e.g. Crushing Blow, Dwarfen Grit, Savage Mauling) are now offered one after another as long as they can change the result, with a selection dialog when several can be combined")
 			.addFeature("Skill settings: New Modifier Settings section to choose whether Mighty Blow, Claws, Dirty Player, A Sneaky Pair, Lethal Flight and Arm Bar are used automatically or offered only when they change the result")
+			.addBehaviorChange("Chainsaw: With chainsaw turnovers on all armour breaks, breaking the armour of a prone or stunned player with a chainsaw now also ends the turn")
 			.addBugfix("Crushing Blow: Declining Crushing Blow after an armour break logged the armour roll a second time after the injury roll")
 			.addBugfix("Mighty Blow: A bombardier with Violent Innovator added Mighty Blow to the injury roll of bombs hitting opponents")
 			.addBugfix("Old Pro (2020): After an armour re-roll broke the armour of a player hit by Projectile Vomit or Piling On, the injury roll was not evaluated for the new result")

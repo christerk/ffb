@@ -18,6 +18,7 @@ import com.fumbbl.ffb.option.GameOptionBoolean;
 import com.fumbbl.ffb.option.GameOptionId;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.PrayerState;
 import com.fumbbl.ffb.skill.bb2025.SneakyGit;
 
 import org.junit.jupiter.api.AfterEach;
@@ -42,6 +43,8 @@ class OldProChainModificationTest {
 	private static final String DEFENDER_ID = "defender";
 
 	private GameState gameState;
+	private PrayerState prayerState;
+	private Team attackerTeam;
 	private Skill sneakyGit;
 	private Set<Skill> attackerSkills;
 	private DiceInterpreter diceInterpreter;
@@ -57,7 +60,11 @@ class OldProChainModificationTest {
 		when(gameState.getGame()).thenReturn(game);
 		when(game.getPlayerById(ATTACKER_ID)).thenAnswer(invocation -> attacker);
 		when(game.getPlayerById(DEFENDER_ID)).thenAnswer(invocation -> defender);
-		when(attacker.getTeam()).thenReturn(mock(Team.class));
+		attackerTeam = mock(Team.class);
+		when(attackerTeam.getId()).thenReturn("attackerTeam");
+		when(attacker.getTeam()).thenReturn(attackerTeam);
+		prayerState = new PrayerState();
+		when(gameState.getPrayerState()).thenReturn(prayerState);
 		when(defender.getTeam()).thenReturn(mock(Team.class));
 
 		when(attacker.hasSkillProperty(NamedProperties.canRerollOncePerTurn)).thenReturn(true);
@@ -126,6 +133,21 @@ class OldProChainModificationTest {
 	@Test
 	void notOfferedForBrokenArmourWithoutDouble() {
 		assertFalse(applicable(true, 5, 6));
+	}
+
+	@Test
+	void offeredForBrokenArmourWithoutDoubleUnderScrutiny() {
+		prayerState.addUnderScrutiny(attackerTeam);
+
+		assertTrue(applicable(true, 5, 6));
+	}
+
+	@Test
+	void notOfferedForHoldingArmourWithoutDoubleUnderScrutinyIfNoDieCanBreakArmour() {
+		prayerState.addUnderScrutiny(attackerTeam);
+		givenBestCaseBreaksArmour(false);
+
+		assertFalse(applicable(false, 2, 3));
 	}
 
 	private void givenBestCaseBreaksArmour(boolean broken) {

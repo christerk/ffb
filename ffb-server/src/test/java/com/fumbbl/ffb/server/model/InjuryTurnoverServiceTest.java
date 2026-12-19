@@ -58,7 +58,7 @@ class InjuryTurnoverServiceTest {
 
 	private DropPlayerContext foulContext() {
 		return DropPlayerContextBuilder.builder().playerId("defender").alreadyDropped(true)
-			.injuryTurnoverRule(InjuryTurnoverRule.FOUL_ARMOUR_BREAK).build();
+			.injuryTurnoverRule(InjuryTurnoverRule.ARMOUR_BREAK).build();
 	}
 
 	private InjuryContext injury(boolean armourBroken) {

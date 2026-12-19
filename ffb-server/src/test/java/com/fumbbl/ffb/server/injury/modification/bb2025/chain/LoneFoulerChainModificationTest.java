@@ -10,6 +10,7 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.PrayerState;
 import com.fumbbl.ffb.server.step.bb2025.shared.StallingExtension;
 import com.fumbbl.ffb.util.UtilPlayer;
 
@@ -34,6 +35,8 @@ class LoneFoulerChainModificationTest {
 	private GameState gameState;
 	private Game game;
 	private Player<?> attacker;
+	private Team attackerTeam;
+	private PrayerState prayerState;
 	private StallingExtension stallingExtension;
 	private MockedStatic<UtilPlayer> utilPlayer;
 	private LoneFoulerChainModification modification;
@@ -48,7 +51,11 @@ class LoneFoulerChainModificationTest {
 
 		when(game.getPlayerById(ATTACKER_ID)).thenAnswer(invocation -> attacker);
 		when(game.getPlayerById(DEFENDER_ID)).thenAnswer(invocation -> defender);
-		when(attacker.getTeam()).thenReturn(mock(Team.class));
+		attackerTeam = mock(Team.class);
+		when(attackerTeam.getId()).thenReturn("attackerTeam");
+		when(attacker.getTeam()).thenReturn(attackerTeam);
+		prayerState = new PrayerState();
+		when(gameState.getPrayerState()).thenReturn(prayerState);
 		when(defender.getTeam()).thenReturn(mock(Team.class));
 		when(gameState.getGame()).thenReturn(game);
 
@@ -98,6 +105,13 @@ class LoneFoulerChainModificationTest {
 	@Test
 	void notOfferedWhenArmourBreaksWithoutDouble() {
 		assertFalse(applicable(true, 5, 6));
+	}
+
+	@Test
+	void offeredWhenArmourBreaksWithoutDoubleUnderScrutiny() {
+		prayerState.addUnderScrutiny(attackerTeam);
+
+		assertTrue(applicable(true, 5, 6));
 	}
 
 	@Test

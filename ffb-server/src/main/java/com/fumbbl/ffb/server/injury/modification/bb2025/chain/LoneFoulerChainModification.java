@@ -65,7 +65,7 @@ public class LoneFoulerChainModification extends ArmourReRollChainModification {
 			|| UtilPlayer.findDefensiveFoulAssists(game, attacker, defender) > 0) {
 			return false;
 		}
-		return !injuryContext.isArmorBroken() || spottedFoulService.foulSpottedByArmour(game, injuryContext)
+		return !injuryContext.isArmorBroken() || spottedFoulService.foulSpottedByArmour(context.getGameState(), injuryContext)
 			|| stallingExtension.wouldEndOfTurnTriggerStallingRoll(game, attacker);
 	}
 }

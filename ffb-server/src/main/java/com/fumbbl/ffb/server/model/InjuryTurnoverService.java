@@ -15,7 +15,7 @@ public class InjuryTurnoverService {
 			return dropPlayerContext.isEndTurn();
 		}
 		String chainsawOption = game.getOptions().getOptionWithDefault(GameOptionId.CHAINSAW_TURNOVER).getValueAsString();
-		if (rule == InjuryTurnoverRule.FOUL_ARMOUR_BREAK) {
+		if (rule == InjuryTurnoverRule.ARMOUR_BREAK) {
 			return injuryContext.isArmorBroken()
 				&& GameOptionString.CHAINSAW_TURNOVER_ALL_AV_BREAKS.equalsIgnoreCase(chainsawOption);
 		}

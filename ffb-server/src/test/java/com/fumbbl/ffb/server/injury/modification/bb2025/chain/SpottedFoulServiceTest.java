@@ -9,9 +9,12 @@ import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.GameOptions;
 import com.fumbbl.ffb.model.Player;
+import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.option.GameOptionBoolean;
 import com.fumbbl.ffb.option.GameOptionId;
+import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.PrayerState;
 import com.fumbbl.ffb.skill.bb2025.SneakyGit;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +36,9 @@ class SpottedFoulServiceTest {
 	private final SpottedFoulService service = new SpottedFoulService();
 
 	private Game game;
+	private GameState gameState;
+	private PrayerState prayerState;
+	private Team attackerTeam;
 	private GameOptions options;
 	private Skill sneakyGit;
 	private Set<Skill> attackerSkills;
@@ -40,6 +46,10 @@ class SpottedFoulServiceTest {
 	@BeforeEach
 	void setUp() {
 		game = mock(Game.class);
+		gameState = mock(GameState.class);
+		when(gameState.getGame()).thenReturn(game);
+		prayerState = new PrayerState();
+		when(gameState.getPrayerState()).thenReturn(prayerState);
 		options = mock(GameOptions.class);
 		when(game.getOptions()).thenReturn(options);
 		givenSneakyGitBanToKo(false);
@@ -52,19 +62,22 @@ class SpottedFoulServiceTest {
 		attackerSkills = new HashSet<>();
 		Player<?> attacker = mock(Player.class);
 		when(attacker.getSkillsIncludingTemporaryOnes()).thenAnswer(invocation -> attackerSkills);
+		attackerTeam = mock(Team.class);
+		when(attackerTeam.getId()).thenReturn("attackerTeam");
+		when(attacker.getTeam()).thenReturn(attackerTeam);
 		when(game.getPlayerById(ATTACKER_ID)).thenAnswer(invocation -> attacker);
 	}
 
 	@Test
 	void armourDoubleOnHoldingArmourIsSpottedWithoutSneakyGit() {
-		assertTrue(service.foulSpottedByArmour(game, foul(false, roll(4, 4), null)));
+		assertTrue(service.foulSpottedByArmour(gameState, foul(false, roll(4, 4), null)));
 	}
 
 	@Test
 	void armourDoubleOnHoldingArmourIsNotSpottedWithSneakyGit() {
 		givenSneakyGit();
 
-		assertFalse(service.foulSpottedByArmour(game, foul(false, roll(4, 4), null)));
+		assertFalse(service.foulSpottedByArmour(gameState, foul(false, roll(4, 4), null)));
 	}
 
 	@Test
@@ -72,24 +85,24 @@ class SpottedFoulServiceTest {
 		givenSneakyGit();
 		givenSneakyGitBanToKo(true);
 
-		assertTrue(service.foulSpottedByArmour(game, foul(false, roll(4, 4), null)));
+		assertTrue(service.foulSpottedByArmour(gameState, foul(false, roll(4, 4), null)));
 	}
 
 	@Test
 	void armourDoubleOnBrokenArmourIsSpottedWithSneakyGit() {
 		givenSneakyGit();
 
-		assertTrue(service.foulSpottedByArmour(game, foul(true, roll(5, 5), roll(2, 3))));
+		assertTrue(service.foulSpottedByArmour(gameState, foul(true, roll(5, 5), roll(2, 3))));
 	}
 
 	@Test
 	void armourWithoutDoubleIsNotSpotted() {
-		assertFalse(service.foulSpottedByArmour(game, foul(true, roll(4, 5), roll(2, 3))));
+		assertFalse(service.foulSpottedByArmour(gameState, foul(true, roll(4, 5), roll(2, 3))));
 	}
 
 	@Test
 	void armourPartIgnoresInjuryDouble() {
-		assertFalse(service.foulSpottedByArmour(game, foul(true, roll(4, 5), roll(3, 3))));
+		assertFalse(service.foulSpottedByArmour(gameState, foul(true, roll(4, 5), roll(3, 3))));
 	}
 
 	@Test
@@ -113,7 +126,7 @@ class SpottedFoulServiceTest {
 	void doublesAreNotSpottedForOtherInjuryTypes() {
 		InjuryContext context = context(new Block(), true, roll(5, 5), roll(3, 3));
 
-		assertFalse(service.foulSpottedByArmour(game, context));
+		assertFalse(service.foulSpottedByArmour(gameState, context));
 		assertFalse(service.foulSpottedByInjury(context));
 	}
 
@@ -123,6 +136,28 @@ class SpottedFoulServiceTest {
 		assertTrue(service.spottedByDice(game, foul(true, roll(4, 5), roll(3, 3)), true));
 		assertFalse(service.spottedByDice(game, foul(false, roll(4, 4), null), true));
 		assertFalse(service.spottedByDice(game, foul(true, roll(4, 5), roll(2, 3)), false));
+	}
+
+	@Test
+	void brokenArmourWithoutDoubleIsSpottedUnderScrutiny() {
+		prayerState.addUnderScrutiny(attackerTeam);
+
+		assertTrue(service.foulSpottedByArmour(gameState, foul(true, roll(4, 5), roll(2, 3))));
+		assertTrue(service.armourBrokenUnderScrutiny(gameState, foul(true, roll(4, 5), roll(2, 3))));
+	}
+
+	@Test
+	void holdingArmourIsNotSpottedUnderScrutiny() {
+		prayerState.addUnderScrutiny(attackerTeam);
+
+		assertFalse(service.foulSpottedByArmour(gameState, foul(false, roll(2, 3), null)));
+	}
+
+	@Test
+	void underScrutinyOnlyCountsForFoulsInTheChain() {
+		prayerState.addUnderScrutiny(attackerTeam);
+
+		assertFalse(service.foulSpottedByArmour(gameState, context(new Block(), true, roll(4, 5), roll(2, 3))));
 	}
 
 	private void givenSneakyGit() {

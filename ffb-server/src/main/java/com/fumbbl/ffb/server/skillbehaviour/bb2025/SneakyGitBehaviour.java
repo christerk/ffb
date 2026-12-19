@@ -89,10 +89,11 @@ public class SneakyGitBehaviour extends SkillBehaviour<SneakyGit> {
 																					 StepReferee.StepState state) {
 				Game game = step.getGameState().getGame();
 				ActingPlayer actingPlayer = game.getActingPlayer();
-				boolean refereeSpotsFoul = new SpottedFoulService().spottedByDice(game,
-					state.injuryResultDefender.injuryContext(), UtilCards.hasSkill(actingPlayer, skill));
+				SpottedFoulService spottedFoulService = new SpottedFoulService();
+				boolean refereeSpotsFoul = spottedFoulService.spottedByDice(game,
+					state.injuryResultDefender.injuryContext(), UtilCards.hasSkill(actingPlayer, skill))
+					|| spottedFoulService.armourBrokenUnderScrutiny(step.getGameState(), state.injuryResultDefender.injuryContext());
 				boolean underScrutiny = step.getGameState().getPrayerState().isUnderScrutiny(actingPlayer.getPlayer().getTeam());
-				refereeSpotsFoul |= (underScrutiny && state.injuryResultDefender.injuryContext().isArmorBroken());
 				step.getResult().addReport(new ReportReferee(refereeSpotsFoul, underScrutiny));
 
 				if (!refereeSpotsFoul) {
