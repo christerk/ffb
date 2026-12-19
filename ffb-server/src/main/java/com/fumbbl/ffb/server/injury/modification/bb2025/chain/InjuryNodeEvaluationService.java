@@ -8,8 +8,6 @@ import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.modifiers.ArmorModifier;
-import com.fumbbl.ffb.option.GameOptionId;
-import com.fumbbl.ffb.option.UtilGameOption;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
@@ -21,6 +19,7 @@ import com.fumbbl.ffb.util.UtilCards;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Recomputes the result of a node from its dice and the modifications applied on its path:
@@ -31,6 +30,7 @@ public class InjuryNodeEvaluationService {
 	private final InjuryContextCopyService copyService;
 	private final SpottedFoulService spottedFoulService;
 	private final OptionalSkillModifierService optionalSkillModifierService;
+	private final ClawArmourService clawArmourService = new ClawArmourService();
 
 	public InjuryNodeEvaluationService() {
 		this(new InjuryContextCopyService(), new SpottedFoulService(), new OptionalSkillModifierService());
@@ -94,35 +94,22 @@ public class InjuryNodeEvaluationService {
 	}
 
 	/**
-	 * With {@link GameOptionId#CLAW_DOES_NOT_STACK} the armour is broken if Claws alone or all other modifiers break it.
-	 * If neither does, only Claws is kept for the log, like in the base evaluation of blocks.
+	 * With Claws among the modifiers the rule of {@link ClawArmourService} applies, like in the base evaluation of blocks.
 	 */
 	private boolean isArmourBroken(GameState gameState, InjuryContext injuryContext) {
 		DiceInterpreter interpreter = DiceInterpreter.getInstance();
 		Optional<ArmorModifier> claws = Arrays.stream(injuryContext.getArmorModifiers())
 			.filter(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.reducesArmourToFixedValue))
 			.findFirst();
-		if (!claws.isPresent() || !UtilGameOption.isOptionEnabled(gameState.getGame(), GameOptionId.CLAW_DOES_NOT_STACK)) {
+		if (!claws.isPresent()) {
 			return interpreter.isArmourBroken(gameState, injuryContext);
 		}
-		List<ArmorModifier> modifiers = Arrays.asList(injuryContext.getArmorModifiers());
-		injuryContext.clearArmorModifiers();
-		injuryContext.addArmorModifier(claws.get());
-		if (interpreter.isArmourBroken(gameState, injuryContext)) {
-			return true;
-		}
-		injuryContext.clearArmorModifiers();
-		modifiers.stream().filter(modifier -> modifier != claws.get()).forEach(injuryContext::addArmorModifier);
-		if (interpreter.isArmourBroken(gameState, injuryContext)) {
-			return true;
-		}
-		boolean chainsaw = modifiers.stream()
+		List<ArmorModifier> others = Arrays.stream(injuryContext.getArmorModifiers())
+			.filter(modifier -> modifier != claws.get())
+			.collect(Collectors.toList());
+		boolean chainsaw = others.stream()
 			.anyMatch(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.blocksLikeChainsaw));
-		if (!chainsaw) {
-			injuryContext.clearArmorModifiers();
-			injuryContext.addArmorModifier(claws.get());
-		}
-		return false;
+		return clawArmourService.isArmourBroken(gameState, interpreter, injuryContext, claws.get(), others, chainsaw);
 	}
 
 	private void clearInjuryResult(InjuryContext injuryContext) {

@@ -23,6 +23,7 @@ import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
+import com.fumbbl.ffb.server.injury.modification.bb2025.chain.ClawArmourService;
 import com.fumbbl.ffb.server.injury.modification.bb2025.chain.OptionalSkillModifierService;
 import com.fumbbl.ffb.util.UtilCards;
 
@@ -141,27 +142,9 @@ public class InjuryTypeBlock extends ModificationAwareInjuryTypeServer<Block> {
 					.filter(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.reducesArmourToFixedValue))
 					.findFirst();
 				if (claw.isPresent()) {
-					injuryContext.addArmorModifier(claw.get());
-					injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
-					if (!injuryContext.isArmorBroken()) {
-						if (UtilGameOption.isOptionEnabled(game, GameOptionId.CLAW_DOES_NOT_STACK)) {
-							armorModifiers.remove(claw.get());
-							injuryContext.clearArmorModifiers();
-							injuryContext.addArmorModifiers(armorModifiers);
-							if (chainsaw != null) {
-								armorModifiers.addAll(chainsaw.getArmorModifiers());
-							}
-							injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
-							if (!injuryContext.isArmorBroken() && chainsaw == null) {
-								// set claw as modifier as it should be displayed as used in the log when there is no stacking to avoid confusion
-								injuryContext.clearArmorModifiers();
-								injuryContext.addArmorModifier(claw.get());
-							}
-						} else {
-							injuryContext.addArmorModifiers(armorModifiers);
-						}
-						injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
-					}
+					armorModifiers.remove(claw.get());
+					injuryContext.setArmorBroken(new ClawArmourService().isArmourBroken(gameState, diceInterpreter,
+						injuryContext, claw.get(), armorModifiers, chainsaw != null));
 				} else {
 					if (chainsaw != null) {
 						armorModifiers.addAll(chainsaw.getArmorModifiers());

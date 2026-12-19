@@ -10,7 +10,7 @@ import java.util.Set;
 
 /**
  * BB2025 Claws when its coach chose to be asked for it: reduces the armour to 8+ on a block. Skills cancelling Claws make it
- * inapplicable, the stacking rule of {@code CLAW_DOES_NOT_STACK} is applied by {@link InjuryNodeEvaluationService}.
+ * inapplicable, the stacking rule of {@code CLAW_DOES_NOT_STACK} is applied by {@link ClawArmourService}.
  */
 public class ClawsChainModification extends OptionalSkillChainModification {
 
