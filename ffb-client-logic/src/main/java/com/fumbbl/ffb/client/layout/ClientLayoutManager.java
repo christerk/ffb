@@ -202,6 +202,16 @@ public abstract class ClientLayoutManager {
 		windowResized();
 	}
 
+	protected void resizeWidth() {
+		sizeComponents();
+
+		int width = content.getPreferredSize().width;
+
+		userInterface.getWindowSizing().setContentSize(new Dimension(width, desktop.getHeight()));
+
+		layoutContent(width);
+	}
+
 	protected double calculateViewportScale(Dimension available) {
 		return Math.min(
 				available.width / referenceWidth(),
@@ -215,12 +225,11 @@ public abstract class ClientLayoutManager {
 	public void guiScaleChanged(double scale) {
 		guiScale = scale;
 
-		if (!preserveWidth()) {
-			Dimension size = new Dimension(contentWidth(), desktop.getHeight());
-			userInterface.getWindowSizing().setContentSize(size);
+		if (preserveWidth()) {
+			applyLayout();
+		} else {
+			resizeWidth();
 		}
-
-		applyLayout();
 	}
 
 	public void install() {

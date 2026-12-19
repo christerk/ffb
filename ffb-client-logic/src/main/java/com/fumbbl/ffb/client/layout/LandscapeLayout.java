@@ -4,27 +4,20 @@ import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.UserInterface;
 
-import java.awt.Dimension;
-
 import com.fumbbl.ffb.CommonProperty;
 
 final class LandscapeLayout extends ClientLayoutManager {
 
-	private double pitchFactor;
-	private final PitchDivider pitchDivider = new PitchDivider(this);
-	private final CommonProperty pitchFactorProperty;
-	private static final double DEFAULT_PITCH_FACTOR = 1.0;
+	private final PitchDivider pitchDivider;
 
 	LandscapeLayout(UserInterface userInterface, LayoutSettings settings) {
 		super(userInterface, settings);
 
-		if (layout == ClientLayout.WIDE) {
-			pitchFactorProperty = CommonProperty.SETTING_WIDE_PITCH_FACTOR;
-		} else {
-			pitchFactorProperty = CommonProperty.SETTING_LANDSCAPE_PITCH_FACTOR;
-		}
-
-		pitchFactor = Double.parseDouble(userInterface.getClient().getProperty(pitchFactorProperty));
+		// this will go once we work on wide layout.
+		pitchDivider = new PitchDivider(this,
+				layout == ClientLayout.WIDE
+						? CommonProperty.SETTING_WIDE_PITCH_FACTOR
+						: CommonProperty.SETTING_LANDSCAPE_PITCH_FACTOR);
 
 		setContent(
 				row(
@@ -38,56 +31,14 @@ final class LandscapeLayout extends ClientLayoutManager {
 
 	@Override
 	protected double pitchFactor() {
-		return pitchFactor;
-	}
-
-	void savePitchFactor() {
-		double saved = Double.parseDouble(userInterface.getClient().getProperty(pitchFactorProperty));
-
-		if (pitchFactor != saved) {
-			userInterface.getClient().setProperty(pitchFactorProperty, Double.toString(pitchFactor));
-			userInterface.getClient().saveUserSettings(false);
-		}
-	}
-
-	public void dividerDragged(int requestedHeight) {
-		if (requestedHeight <= 0 || requestedHeight >= content.getHeight() - score.getHeight()) {
-			return;
-		}
-
-		// Constrain the pitch width to the available screen or window width,
-		// preserving the viewport scale and reserving space for both sidebars.
-		int maximumWidth = userInterface.getWindowSizing().maximumContentWidth();
-
-		double maximumPitchWidth = maximumWidth - 2 * sidebarWidth * runtimeGuiScale();
-
-		if (maximumPitchWidth <= 0) {
-			return;
-		}
-
-		double maximumFactor = maximumPitchWidth / (pitch.width * viewportScale);
-		double requestedFactor = requestedHeight / (pitch.height * viewportScale);
-
-		pitchFactor = Math.min(requestedFactor, maximumFactor);
-
-		resizeWidth();
-	}
-
-	private void resizeWidth() {
-		sizeComponents();
-
-		int width = content.getPreferredSize().width;
-
-		userInterface.getWindowSizing().setContentSize(new Dimension(width, desktop.getHeight()));
-
-		layoutContent(width);
+		return pitchDivider.pitchFactor();
 	}
 
 	@Override
 	public void resetWindowSize() {
-		pitchFactor = DEFAULT_PITCH_FACTOR;
+		pitchDivider.resetPitchFactor();
 		super.resetWindowSize();
-		savePitchFactor();
+		pitchDivider.savePitchFactor();
 	}
 
 	@Override
