@@ -31,26 +31,8 @@ final class PortraitLayout extends ClientLayoutManager {
 	}
 
 	@Override
-	protected double referenceWidth() {
-		return 2 * sidebarWidth * guiScale
-				+ referencePitchHeight() * pitch.width / pitch.height;
-	}
-
-	@Override
-	protected int referenceHeight() {
-		return pitch.height + scoreBoard.height + logHeight;
-	}
-
-	@Override
-	public double pitchScale() {
-		return referencePitchHeight() * viewportScale / pitch.height;
-	}
-
-	@Override
-	public void guiScaleChanged(double scale) {
-		guiScale = scale;
-		viewportScale = calculateViewportScale(desktop.getSize());
-		applyLayout();
+	protected double pitchFactor() {
+		return referencePitchHeight() / pitch.height;
 	}
 
 	@Override

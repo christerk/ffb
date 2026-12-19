@@ -4,6 +4,7 @@ import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FantasyFootballException;
 import com.fumbbl.ffb.client.ActionKeyGroup;
 import com.fumbbl.ffb.client.ClientLayout;
+import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.IconCache;
@@ -12,6 +13,7 @@ import com.fumbbl.ffb.client.ReplayControl;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.TextStyle;
 import com.fumbbl.ffb.client.UiDimensionProvider;
+import com.fumbbl.ffb.client.layout.LayoutPanel;
 import com.fumbbl.ffb.client.ui.chat.Autocomplete;
 import com.fumbbl.ffb.client.ui.chat.ChatSegment;
 import com.fumbbl.ffb.client.ui.chat.MessageParser;
@@ -39,7 +41,7 @@ import java.util.List;
 /**
  * @author Kalimar
  */
-public class ChatComponent extends JPanel implements MouseMotionListener {
+public class ChatComponent extends LayoutPanel implements MouseMotionListener {
 
 	private static final int _MAX_CHAT_LENGTH = 512;
 	private static final int _MAX_INPUT_LOG_SIZE = 100;
@@ -66,6 +68,7 @@ public class ChatComponent extends JPanel implements MouseMotionListener {
 
 	public ChatComponent(FantasyFootballClient pClient, UiDimensionProvider dimensionProvider, StyleProvider styleProvider, IconCache iconCache) {
 
+		super(Component.CHAT, dimensionProvider);
 		fClient = pClient;
 		this.dimensionProvider = dimensionProvider;
 		this.styleProvider = styleProvider;

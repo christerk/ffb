@@ -20,12 +20,12 @@ public abstract class ClientLayoutManager {
 	protected final JDesktopPane desktop;
 	protected final JPanel content = new JPanel(new GridBagLayout());
 
-	protected final JComponent homeSidebar;
-	protected final JComponent awaySidebar;
-	protected final JComponent field;
-	protected final JComponent score;
-	protected final JComponent log;
-	protected final JComponent chat;
+	protected final LayoutPanel homeSidebar;
+	protected final LayoutPanel awaySidebar;
+	protected final LayoutPanel field;
+	protected final LayoutPanel score;
+	protected final LayoutPanel log;
+	protected final LayoutPanel chat;
 
 	protected final ClientLayout layout;
 	protected final Dimension pitch;
@@ -36,6 +36,9 @@ public abstract class ClientLayoutManager {
 	protected double guiScale;
 
 	private Dimension appliedSize;
+	private Dimension referenceSize;
+
+	private LayoutPanel root;
 
 	protected ClientLayoutManager(UserInterface userInterface, LayoutSettings settings) {
 		this.userInterface = userInterface;
@@ -77,19 +80,22 @@ public abstract class ClientLayoutManager {
 		}
 	}
 
-	protected JPanel row(JComponent... components) {
+	protected LayoutPanel row(LayoutPanel... components) {
 		return composition.arrange(true, components);
 	}
 
-	protected JPanel column(JComponent... components) {
+	protected LayoutPanel column(LayoutPanel... components) {
 		return composition.arrange(false, components);
 	}
 
-	protected JComponent expand(JComponent component) {
+	protected LayoutPanel expand(LayoutPanel component) {
 		return composition.expand(component);
 	}
 
-	protected void setContent(JPanel root, int fill) {
+	protected void setContent(LayoutPanel root, int fill) {
+		this.root = root;
+		referenceSize = root.referenceSize(layout);
+
 		GridBagConstraints constraints = new GridBagConstraints();
 
 		constraints.weightx = 1;
@@ -100,11 +106,27 @@ public abstract class ClientLayoutManager {
 		content.add(root, constraints);
 	}
 
-	protected abstract double referenceWidth();
+	protected boolean preserveWidth() {
+		return false;
+	}
 
-	protected abstract int referenceHeight();
+	protected double referenceWidth() {
+		return preserveWidth()
+				? referenceSize.width
+				: root.scaledWidth(layout, guiScale, pitchFactor());
+	}
 
-	public abstract double pitchScale();
+	protected int referenceHeight() {
+		return referenceSize.height;
+	}
+
+	protected double pitchFactor() {
+		return 1.0;
+	}
+
+	public double pitchScale() {
+		return pitchFactor() * viewportScale;
+	}
 
 	protected void sizeComponents() {
 		double gui = runtimeGuiScale();
@@ -179,6 +201,12 @@ public abstract class ClientLayoutManager {
 
 	public void guiScaleChanged(double scale) {
 		guiScale = scale;
+
+		if (!preserveWidth()) {
+			Dimension size = new Dimension(contentWidth(), desktop.getHeight());
+			userInterface.getWindowSizing().setContentSize(size);
+		}
+
 		applyLayout();
 	}
 

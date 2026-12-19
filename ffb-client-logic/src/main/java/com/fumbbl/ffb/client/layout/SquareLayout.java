@@ -25,29 +25,19 @@ final class SquareLayout extends ClientLayoutManager {
 	}
 
 	@Override
-	protected double referenceWidth() {
-		return pitch.width + 2 * sidebarWidth + scoreBoard.width;
-	}
-
-	@Override
-	protected int referenceHeight() {
-		return pitch.height;
-	}
-
-	@Override
-	public double pitchScale() {
-		return viewportScale;
-	}
-
-	@Override
 	public void settingsChanged(LayoutSettings settings) {
 		flexibleResize = settings.isFlexibleSquareResize();
 		guiScaleChanged(settings.getGuiScale());
 	}
 
 	@Override
-	protected int contentWidth() {
-		return flexibleResize ? desktop.getWidth() : super.contentWidth();
+	protected void layoutContent(int width) {
+		super.layoutContent(flexibleResize ? desktop.getWidth() : width);
+	}
+
+	@Override
+	protected boolean preserveWidth() {
+		return true;
 	}
 
 }

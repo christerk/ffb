@@ -46,13 +46,8 @@ final class LandscapeLayout extends ClientLayoutManager {
 	}
 
 	@Override
-	protected int referenceHeight() {
-		return SIDEBAR.dimension(layout).height;
-	}
-
-	@Override
-	public double pitchScale() {
-		return pitchFactor * viewportScale;
+	protected double pitchFactor() {
+		return pitchFactor;
 	}
 
 	void savePitchFactor() {
@@ -87,17 +82,11 @@ final class LandscapeLayout extends ClientLayoutManager {
 		resizeWidth();
 	}
 
-	@Override
-	public void guiScaleChanged(double scale) {
-		guiScale = scale;
-		resizeWidth();
-	}
-
 	private void resizeWidth() {
 		sizeComponents();
 
 		int width = content.getPreferredSize().width;
-		
+
 		userInterface.getWindowSizing().setContentSize(new Dimension(width, desktop.getHeight()));
 
 		layoutContent(width);
