@@ -7,8 +7,6 @@ import com.fumbbl.ffb.client.UserInterface;
 import java.awt.Dimension;
 import static java.awt.GridBagConstraints.VERTICAL;
 
-import static com.fumbbl.ffb.client.Component.SIDEBAR;
-
 import com.fumbbl.ffb.CommonProperty;
 
 final class LandscapeLayout extends ClientLayoutManager {

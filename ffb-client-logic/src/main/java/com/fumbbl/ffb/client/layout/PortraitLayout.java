@@ -5,17 +5,13 @@ import com.fumbbl.ffb.client.UserInterface;
 
 import static java.awt.GridBagConstraints.VERTICAL;
 
-import static com.fumbbl.ffb.client.Component.LOG;
-
 final class PortraitLayout extends ClientLayoutManager {
 
-	private final int logHeight;
 	private boolean flexibleResize;
 
 	PortraitLayout(UserInterface userInterface, LayoutSettings settings) {
 		super(userInterface, settings);
 
-		logHeight = LOG.dimension(layout).height;
 		flexibleResize = settings.isFlexiblePortraitResize();
 
 		setContent(
@@ -26,13 +22,9 @@ final class PortraitLayout extends ClientLayoutManager {
 				VERTICAL);
 	}
 
-	private double referencePitchHeight() {
-		return referenceHeight() - (scoreBoard.height + logHeight) * guiScale;
-	}
-
 	@Override
-	protected double pitchFactor() {
-		return referencePitchHeight() / pitch.height;
+	protected boolean preservePitchSize() {
+		return false;
 	}
 
 	@Override

@@ -110,6 +110,10 @@ public abstract class ClientLayoutManager {
 		return false;
 	}
 
+	protected boolean preservePitchSize() {
+		return true;
+	}
+
 	protected double referenceWidth() {
 		return preserveWidth()
 				? referenceSize.width
@@ -121,7 +125,14 @@ public abstract class ClientLayoutManager {
 	}
 
 	protected double pitchFactor() {
-		return 1.0;
+		if (preservePitchSize()) {
+			return 1.0;
+		}
+
+		int guiHeight = referenceHeight() - pitch.height;
+		double availableHeight = referenceHeight() - guiHeight * guiScale;
+
+		return availableHeight / pitch.height;
 	}
 
 	public double pitchScale() {
