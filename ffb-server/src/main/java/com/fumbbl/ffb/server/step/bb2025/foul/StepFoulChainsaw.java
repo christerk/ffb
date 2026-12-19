@@ -35,7 +35,6 @@ import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
-import com.fumbbl.ffb.util.UtilPlayer;
 
 /**
  * Step in foul sequence to handle skill CHAINSAW.
@@ -138,18 +137,11 @@ public class StepFoulChainsaw extends AbstractStepWithReRoll {
 				InjuryResult injuryResultAttacker = UtilServerInjury.handleInjury(this, new InjuryTypeChainsaw(), null,
 					actingPlayer.getPlayer(), attackerCoordinate, null, null, ApothecaryMode.ATTACKER);
 
-				boolean causesTurnOver = UtilPlayer.hasBall(game, actingPlayer.getPlayer());
 				boolean kickBack = GameOptionString.CHAINSAW_TURNOVER_KICKBACK.equals(chainsawOption);
-				if (injuryResultAttacker.injuryContext().isArmorBroken()) {
-					if (!GameOptionString.CHAINSAW_TURNOVER_NEVER.equalsIgnoreCase(chainsawOption)) {
-						causesTurnOver = true;
-					}
-				} else if (kickBack) {
-					causesTurnOver = true;
-				}
 
+				// the turnover is decided by the drop step on the final result of the injury chain
 				publishParameter(StepParameter.from(StepParameterKey.DROP_PLAYER_CONTEXT,
-					DropPlayerContextBuilder.builder().injuryResult(injuryResultAttacker).endTurn(causesTurnOver)
+					DropPlayerContextBuilder.builder().injuryResult(injuryResultAttacker)
 						.eligibleForSafePairOfHands(true).label(fGotoLabelOnFailure).playerId(actingPlayer.getPlayerId())
 						.apothecaryMode(ApothecaryMode.ATTACKER).endTurnWithoutKnockdown(kickBack)
 						.injuryTurnoverRule(InjuryTurnoverRule.CHAINSAW_FOUL).build()));
