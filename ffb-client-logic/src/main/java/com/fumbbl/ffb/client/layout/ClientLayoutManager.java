@@ -270,7 +270,7 @@ public abstract class ClientLayoutManager {
 				(double) available.height / referenceHeight());
 	}
 
-	public double guiScale(Dimension available) {
+	public double guiScaleFor(Dimension available) {
 		return guiScale * calculateViewportScale(available);
 	}
 

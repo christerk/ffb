@@ -256,12 +256,14 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	private void refreshScaledMenus() {
+		// Use the root pane dimensions because scaling the menu changes
+		// the available desktop height, which could cause a resize loop.
 		Dimension size = getRootPane().getSize();
 		if (size.width <= 0 || size.height <= 0) {
 			return;
 		}
 
-		if (getGameMenuBar().layoutChanged(activeLayout.getLayout(), activeLayout.guiScale(size))) {
+		if (getGameMenuBar().layoutChanged(activeLayout.getLayout(), activeLayout.guiScaleFor(size))) {
 			refreshBackgroundInteraction();
 		}
 	}
