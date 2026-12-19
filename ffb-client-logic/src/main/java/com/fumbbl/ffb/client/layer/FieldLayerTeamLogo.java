@@ -4,13 +4,13 @@ import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.client.*;
-import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.ui.GraphicsEnhancer;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.util.StringTool;
 
 import java.awt.*;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 
@@ -153,33 +153,29 @@ public class FieldLayerTeamLogo extends FieldLayer {
 
   private void drawTeamLogo(Team pTeam, boolean pHomeTeam) {
     if ((pTeam != null) && StringTool.isProvided(pTeam.getLogoUrl())) {
-      Dimension fieldDimension = pitchViewport.fieldSize();
       IconCache iconCache = getClient().getUserInterface().getIconCache();
-      BufferedImage teamLogo = iconCache.getIconByUrl(IconCache.findTeamLogoUrl(pTeam), pitchDimensionProvider);
+      BufferedImage teamLogo = iconCache.getUnscaledIconByUrl(IconCache.findTeamLogoUrl(pTeam));
       if (teamLogo != null) {
-        Graphics2D g2d = getImage().createGraphics();
+        Graphics2D g2d = createWorldGraphics();
         g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.5f));
-        int x, y;
+        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+
+        double endZoneWidth = LayoutSettings.BASE_SQUARE_SIZE;
+        double midfield = PitchViewport.WORLD_WIDTH / 2.0;
+        Rectangle2D teamArea = new Rectangle2D.Double(
+            pHomeTeam ? endZoneWidth : midfield, 0,
+            midfield - endZoneWidth, PitchViewport.WORLD_HEIGHT);
+
+        g2d.clip(teamArea);
+
+        AffineTransform imageToWorld = AffineTransform.getTranslateInstance(
+            teamArea.getCenterX(), teamArea.getCenterY());
         if (pitchDimensionProvider.isPitchPortrait()) {
-          if (pHomeTeam) {
-            y = (3 * (fieldDimension.height / 4)) - (teamLogo.getHeight() / 2) - pitchViewport.imageOffset();
-          } else {
-            y = (fieldDimension.height / 4) - (teamLogo.getHeight() / 2) + pitchViewport.imageOffset();
-          }
-          x = (fieldDimension.width / 2) - (teamLogo.getWidth() / 2);
-          g2d.setClip(0, pHomeTeam ? fieldDimension.height / 2 : pitchViewport.squareSize(),
-            fieldDimension.width, (fieldDimension.height / 2) - pitchViewport.squareSize());
-        } else {
-          if (pHomeTeam) {
-            x = (fieldDimension.width / 4) - (teamLogo.getWidth() / 2) + pitchViewport.imageOffset();
-          } else {
-            x = (3 * (fieldDimension.width / 4)) - (teamLogo.getWidth() / 2) - pitchViewport.imageOffset();
-          }
-          y = (fieldDimension.height / 2) - (teamLogo.getHeight() / 2);
-          g2d.setClip(pHomeTeam ? pitchViewport.squareSize() : fieldDimension.width / 2, 0,
-            (fieldDimension.width / 2) - pitchViewport.squareSize(), fieldDimension.height);
+          imageToWorld.quadrantRotate(1);
         }
-        g2d.drawImage(teamLogo, x, y, null);
+        imageToWorld.translate(-teamLogo.getWidth() / 2.0, -teamLogo.getHeight() / 2.0);
+
+        g2d.drawImage(teamLogo, imageToWorld, null);
         g2d.dispose();
       }
     }
