@@ -7,12 +7,8 @@ import static java.awt.GridBagConstraints.VERTICAL;
 
 final class PortraitLayout extends ClientLayoutManager {
 
-	private boolean flexibleResize;
-
 	PortraitLayout(UserInterface userInterface, LayoutSettings settings) {
 		super(userInterface, settings);
-
-		flexibleResize = settings.isFlexiblePortraitResize();
 
 		setContent(
 				column(
@@ -23,19 +19,13 @@ final class PortraitLayout extends ClientLayoutManager {
 	}
 
 	@Override
+	protected boolean fillHeight() {
+		return settings.isFlexiblePortraitResize();
+	}
+
+	@Override
 	protected boolean preservePitchSize() {
 		return false;
-	}
-
-	@Override
-	public void settingsChanged(LayoutSettings settings) {
-		flexibleResize = settings.isFlexiblePortraitResize();
-		guiScaleChanged(settings.getGuiScale());
-	}
-
-	@Override
-	protected boolean fillHeight() {
-		return flexibleResize;
 	}
 
 }

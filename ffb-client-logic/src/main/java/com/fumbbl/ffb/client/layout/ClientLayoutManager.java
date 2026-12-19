@@ -38,9 +38,12 @@ public abstract class ClientLayoutManager {
 	private Dimension appliedSize;
 	private Dimension referenceSize;
 
+	protected LayoutSettings settings;
+
 	protected ClientLayoutManager(UserInterface userInterface, LayoutSettings settings) {
 		this.userInterface = userInterface;
 		this.desktop = userInterface.getDesktop();
+		this.settings = settings;
 
 		homeSidebar = userInterface.getSideBarHome();
 		awaySidebar = userInterface.getSideBarAway();
@@ -239,8 +242,15 @@ public abstract class ClientLayoutManager {
 	}
 
 	public void settingsChanged(LayoutSettings settings) {
+		boolean previousFillWidth = fillWidth();
+		boolean previousFillHeight = fillHeight();
+
+		this.settings = settings;
+
 		if (guiScale != settings.getGuiScale()) {
 			guiScaleChanged(settings.getGuiScale());
+		} else if (previousFillWidth != fillWidth() || previousFillHeight != fillHeight()) {
+			applyLayout();
 		}
 	}
 

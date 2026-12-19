@@ -7,12 +7,8 @@ import static java.awt.GridBagConstraints.HORIZONTAL;
 
 final class SquareLayout extends ClientLayoutManager {
 
-	private boolean flexibleResize;
-
 	SquareLayout(UserInterface userInterface, LayoutSettings settings) {
 		super(userInterface, settings);
-
-		flexibleResize = settings.isFlexibleSquareResize();
 
 		setContent(
 				row(
@@ -25,14 +21,8 @@ final class SquareLayout extends ClientLayoutManager {
 	}
 
 	@Override
-	public void settingsChanged(LayoutSettings settings) {
-		flexibleResize = settings.isFlexibleSquareResize();
-		guiScaleChanged(settings.getGuiScale());
-	}
-
-	@Override
 	protected boolean fillWidth() {
-		return flexibleResize;
+		return settings.isFlexibleSquareResize();
 	}
 
 	@Override
