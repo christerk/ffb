@@ -17,5 +17,9 @@ public enum InjuryTurnoverRule {
 	/**
 	 * Chainsaw kick back during a foul: the ball always ends the turn, otherwise like {@link #CHAINSAW_BLOCK}.
 	 */
-	CHAINSAW_FOUL
+	CHAINSAW_FOUL,
+	/**
+	 * Foul: broken armour ends the turn if chainsaw turnovers apply to all armour breaks.
+	 */
+	FOUL_ARMOUR_BREAK
 }

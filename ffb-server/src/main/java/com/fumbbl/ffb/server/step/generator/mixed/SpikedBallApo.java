@@ -1,4 +1,4 @@
-package com.fumbbl.ffb.server.step.generator.common;
+package com.fumbbl.ffb.server.step.generator.mixed;
 
 import static com.fumbbl.ffb.server.step.StepParameter.from;
 
@@ -11,13 +11,11 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 
-@RulesCollection(RulesCollection.Rules.COMMON)
-public class SpikedBallApo extends SequenceGenerator<SequenceGenerator.SequenceParams> {
+@RulesCollection(RulesCollection.Rules.BB2016)
+@RulesCollection(RulesCollection.Rules.BB2020)
+public class SpikedBallApo extends com.fumbbl.ffb.server.step.generator.SpikedBallApo {
 
-	public SpikedBallApo() {
-		super(Type.SpikedBallApo);
-	}
-
+	@Override
 	public void pushSequence(SequenceGenerator.SequenceParams params) {
 		GameState gameState = params.getGameState();
 		gameState.getServer().getDebugLog().log(IServerLogLevel.DEBUG, gameState.getId(),

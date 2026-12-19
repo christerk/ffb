@@ -15,6 +15,10 @@ public class InjuryTurnoverService {
 			return dropPlayerContext.isEndTurn();
 		}
 		String chainsawOption = game.getOptions().getOptionWithDefault(GameOptionId.CHAINSAW_TURNOVER).getValueAsString();
+		if (rule == InjuryTurnoverRule.FOUL_ARMOUR_BREAK) {
+			return injuryContext.isArmorBroken()
+				&& GameOptionString.CHAINSAW_TURNOVER_ALL_AV_BREAKS.equalsIgnoreCase(chainsawOption);
+		}
 		Player<?> player = game.getPlayerById(dropPlayerContext.getPlayerId());
 		boolean hasBall = player != null && UtilPlayer.hasBall(game, player);
 		boolean kickBack = GameOptionString.CHAINSAW_TURNOVER_KICKBACK.equals(chainsawOption);

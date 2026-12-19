@@ -59,24 +59,24 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 	}
 
 	@Override
-	protected void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
-		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate vacatedFromCoordinate,
+	protected void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
+		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate vacatedFromCoordinate,
 		DiceInterpreter diceInterpreter, InjuryContext injuryContext, boolean roll) {
 
 		if (!injuryContext.isArmorBroken()) {
 			if (roll) {
 				injuryContext.setArmorRoll(diceRoller.rollArmour());
 			}
-			if (UtilCards.hasUnusedSkillWithProperty(pDefender, NamedProperties.ignoresArmourModifiersFromSkills)) {
-				injuryContext.addArmorModifiers(pDefender.getSkillWithProperty(NamedProperties.ignoresArmourModifiersFromSkills).getArmorModifiers());
+			if (UtilCards.hasUnusedSkillWithProperty(defender, NamedProperties.ignoresArmourModifiersFromSkills)) {
+				injuryContext.addArmorModifiers(defender.getSkillWithProperty(NamedProperties.ignoresArmourModifiersFromSkills).getArmorModifiers());
 			} else {
-				Optional.ofNullable(pDefender.getSkillWithProperty(NamedProperties.blocksLikeChainsaw))
+				Optional.ofNullable(defender.getSkillWithProperty(NamedProperties.blocksLikeChainsaw))
 					.ifPresent(skill -> skill.getArmorModifiers().forEach(injuryContext::addArmorModifier));
 			}
 			injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
 		}
 
-		Skill avOrInjModifierSkill = avOrInjModifierSkill(gameState, pDefender, vacatedFromCoordinate);
+		Skill avOrInjModifierSkill = avOrInjModifierSkill(gameState, defender, vacatedFromCoordinate);
 
 		if (!injuryContext.isArmorBroken() && avOrInjModifierSkill != null) {
 			avOrInjModifierSkill.getArmorModifiers().forEach(injuryContext::addArmorModifier);
@@ -85,11 +85,11 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 	}
 
 	@Override
-	protected void injuryRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
-		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate vacatedFromCoordinate,
+	protected void injuryRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
+		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate vacatedFromCoordinate,
 		InjuryContext injuryContext) {
 
-		Skill avOrInjModifierSkill = avOrInjModifierSkill(gameState, pDefender, vacatedFromCoordinate);
+		Skill avOrInjModifierSkill = avOrInjModifierSkill(gameState, defender, vacatedFromCoordinate);
 
 		if (avOrInjModifierSkill != null
 			&& avOrInjModifierSkill.getArmorModifiers().stream().anyMatch(injuryContext::hasArmorModifier)) {
@@ -98,12 +98,12 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 
 		injuryContext.setInjuryRoll(diceRoller.rollInjury());
 		InjuryModifierFactory factory = game.getFactory(FactoryType.Factory.INJURY_MODIFIER);
-		factory.findInjuryModifiers(game, injuryContext, pAttacker,
-			pDefender, isStab(), isFoul(), isVomitLike()).forEach(injuryContext::addInjuryModifier);
+		factory.findInjuryModifiers(game, injuryContext, attacker,
+			defender, isStab(), isFoul(), isVomitLike()).forEach(injuryContext::addInjuryModifier);
 		if (avOrInjModifierSkill != null) {
 			avOrInjModifierSkill.getInjuryModifiers().forEach(injuryContext::addInjuryModifier);
 		}
-		setInjury(pDefender, gameState, diceRoller, injuryContext);
+		setInjury(defender, gameState, diceRoller, injuryContext);
 	}
 
 	@Override
@@ -115,8 +115,8 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 	/**
 	 * The Arm Bar applied automatically, i.e. unless its coach chose to be asked for it.
 	 */
-	private Skill avOrInjModifierSkill(GameState gameState, Player<?> pDefender, FieldCoordinate vacatedFromCoordinate) {
-		return armBarPlayer(gameState.getGame(), pDefender, vacatedFromCoordinate)
+	private Skill avOrInjModifierSkill(GameState gameState, Player<?> defender, FieldCoordinate vacatedFromCoordinate) {
+		return armBarPlayer(gameState.getGame(), defender, vacatedFromCoordinate)
 			.filter(player -> !new OptionalSkillModifierService().isOptional(gameState, player, armBar(player)))
 			.map(this::armBar).orElse(null);
 	}
@@ -126,14 +126,14 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 		return armBar != null ? armBar : player.getSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnDodge);
 	}
 
-	private Optional<Player<?>> armBarPlayer(Game game, Player<?> pDefender, FieldCoordinate vacatedFromCoordinate) {
-		if (UtilCards.hasUnusedSkillWithProperty(pDefender, NamedProperties.ignoresArmourModifiersFromSkills)) {
+	private Optional<Player<?>> armBarPlayer(Game game, Player<?> defender, FieldCoordinate vacatedFromCoordinate) {
+		if (UtilCards.hasUnusedSkillWithProperty(defender, NamedProperties.ignoresArmourModifiersFromSkills)) {
 			return Optional.empty();
 		}
 
-		FieldCoordinate fromCoordiante = vacatedFromCoordinate == null ? game.getFieldModel().getPlayerCoordinate(pDefender) : vacatedFromCoordinate;
+		FieldCoordinate fromCoordiante = vacatedFromCoordinate == null ? game.getFieldModel().getPlayerCoordinate(defender) : vacatedFromCoordinate;
 
-		Set<Player<?>> players = Arrays.stream(UtilPlayer.findAdjacentPlayersWithTacklezones(game, game.getOtherTeam(pDefender.getTeam()), fromCoordiante, false))
+		Set<Player<?>> players = Arrays.stream(UtilPlayer.findAdjacentPlayersWithTacklezones(game, game.getOtherTeam(defender.getTeam()), fromCoordiante, false))
 			.collect(Collectors.toSet());
 
 		if (vacatedFromCoordinate != null) {

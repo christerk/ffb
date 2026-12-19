@@ -59,6 +59,7 @@ import com.fumbbl.ffb.server.IServerLogLevel;
 import com.fumbbl.ffb.server.InjuryResult;
 import com.fumbbl.ffb.server.factory.SequenceGeneratorFactory;
 import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeStab;
+import com.fumbbl.ffb.server.model.DropPlayerContextBuilder;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStepWithReRoll;
 import com.fumbbl.ffb.server.step.StepAction;
@@ -68,7 +69,7 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.generator.QuickBite;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
-import com.fumbbl.ffb.server.step.generator.common.SpikedBallApo;
+import com.fumbbl.ffb.server.step.generator.SpikedBallApo;
 import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
 import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.ReRollRequest;
@@ -443,10 +444,10 @@ public class StepCatchScatterThrowIn extends AbstractStepWithReRoll {
 						.pushSequence(new SequenceGenerator.SequenceParams(getGameState()));
 					fCatchScatterThrowInMode = CatchScatterThrowInMode.SCATTER_BALL;
 					getResult().setNextAction(StepAction.NEXT_STEP);
-					if (injuryResultCatcher.injuryContext().isArmorBroken()) {
-						publishParameters(UtilServerInjury.dropPlayer(this, playerUnderBall, ApothecaryMode.CATCHER));
-					}
-					publishParameter(new StepParameter(StepParameterKey.INJURY_RESULT, injuryResultCatcher));
+					// dropped once the injury chain is resolved and the armour is broken
+					publishParameter(new StepParameter(StepParameterKey.DROP_PLAYER_CONTEXT,
+						DropPlayerContextBuilder.builder().injuryResult(injuryResultCatcher).playerId(playerUnderBall.getId())
+							.apothecaryMode(ApothecaryMode.CATCHER).requiresArmourBreak(true).build()));
 					return;
 				}
 				// drop through to regular scatter

@@ -76,31 +76,31 @@ public class InjuryTypeBlock extends ModificationAwareInjuryTypeServer<Block> {
 	}
 
 	@Override
-	protected void injuryRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
-		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate fromCoordinate, InjuryContext injuryContext) {
+	protected void injuryRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
+		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate, InjuryContext injuryContext) {
 		InjuryModifierFactory factory = game.getFactory(FactoryType.Factory.INJURY_MODIFIER);
 		injuryContext.setInjuryRoll(diceRoller.rollInjury());
-		factory.getNigglingInjuryModifier(pDefender).ifPresent(injuryContext::addInjuryModifier);
+		factory.getNigglingInjuryModifier(defender).ifPresent(injuryContext::addInjuryModifier);
 
-		Skill stunty = pDefender.getSkillWithProperty(NamedProperties.isHurtMoreEasily);
+		Skill stunty = defender.getSkillWithProperty(NamedProperties.isHurtMoreEasily);
 		if (stunty != null) {
 			injuryContext.addInjuryModifiers(new HashSet<>(stunty.getInjuryModifiers()));
 		}
 		// do not use injuryModifiers on blocking own team-mate with b&c or for BB2025 USE_ARMOUR_MODIFIERS_ONLY_AGAINST_TEAM_MATES mode
 		if (mode != Mode.USE_ARMOUR_MODIFIERS_ONLY_AGAINST_TEAM_MATES && (mode == Mode.USE_MODIFIERS_AGAINST_TEAM_MATES ||
-			(mode != Mode.DO_NOT_USE_MODIFIERS && pAttacker.getTeam() != pDefender.getTeam()))) {
-			Set<InjuryModifier> injuryModifiers = factory.findInjuryModifiersWithoutNiggling(game, injuryContext, pAttacker,
-				pDefender, isStab(), isFoul(), isVomitLike(), isChainsaw());
-			new OptionalSkillModifierService().removeOptional(gameState, pAttacker, injuryModifiers);
+			(mode != Mode.DO_NOT_USE_MODIFIERS && attacker.getTeam() != defender.getTeam()))) {
+			Set<InjuryModifier> injuryModifiers = factory.findInjuryModifiersWithoutNiggling(game, injuryContext, attacker,
+				defender, isStab(), isFoul(), isVomitLike(), isChainsaw());
+			new OptionalSkillModifierService().removeOptional(gameState, attacker, injuryModifiers);
 			injuryContext.addInjuryModifiers(injuryModifiers);
 		}
 
-		setInjury(pDefender, gameState, diceRoller, injuryContext);
+		setInjury(defender, gameState, diceRoller, injuryContext);
 	}
 
 	@Override
-	protected void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
-		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate fromCoordinate,
+	protected void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
+		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate,
 		DiceInterpreter diceInterpreter, InjuryContext injuryContext, boolean roll) {
 		if (!injuryContext.isArmorBroken()) {
 
@@ -109,10 +109,10 @@ public class InjuryTypeBlock extends ModificationAwareInjuryTypeServer<Block> {
 			boolean skillsStackAgainstChainsaw =
 				UtilGameOption.isOptionEnabled(game, GameOptionId.MB_STACKS_AGAINST_CHAINSAW);
 			Skill chainsaw = null;
-			if (!UtilCards.hasUnusedSkillWithProperty(pDefender, NamedProperties.ignoresArmourModifiersFromSkills)) {
-				chainsaw = allowAttackerChainsaw ? pAttacker.getSkillWithProperty(NamedProperties.blocksLikeChainsaw) : null;
+			if (!UtilCards.hasUnusedSkillWithProperty(defender, NamedProperties.ignoresArmourModifiersFromSkills)) {
+				chainsaw = allowAttackerChainsaw ? attacker.getSkillWithProperty(NamedProperties.blocksLikeChainsaw) : null;
 				if (chainsaw == null) {
-					chainsaw = pDefender.getSkillWithProperty(NamedProperties.blocksLikeChainsaw);
+					chainsaw = defender.getSkillWithProperty(NamedProperties.blocksLikeChainsaw);
 				}
 			}
 
@@ -125,11 +125,11 @@ public class InjuryTypeBlock extends ModificationAwareInjuryTypeServer<Block> {
 				injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
 			} else if (!injuryContext.isArmorBroken() &&
 				(mode == Mode.USE_ARMOUR_MODIFIERS_ONLY_AGAINST_TEAM_MATES || mode == Mode.USE_MODIFIERS_AGAINST_TEAM_MATES ||
-					(mode != Mode.DO_NOT_USE_MODIFIERS && pAttacker.getTeam() != pDefender.getTeam()))) {
+					(mode != Mode.DO_NOT_USE_MODIFIERS && attacker.getTeam() != defender.getTeam()))) {
 				Set<ArmorModifier> armorModifiers =
-					armorModifierFactory.findArmorModifiers(game, pAttacker, pDefender, isStab(),
+					armorModifierFactory.findArmorModifiers(game, attacker, defender, isStab(),
 						isFoul());
-				new OptionalSkillModifierService().removeOptional(gameState, pAttacker, armorModifiers);
+				new OptionalSkillModifierService().removeOptional(gameState, attacker, armorModifiers);
 				if (mode == Mode.USE_ARMOUR_MODIFIERS_ONLY_AGAINST_TEAM_MATES) {
 					// BB2025: Only apply Claws and Mighty Blow from attacker
 					armorModifiers = armorModifiers.stream()

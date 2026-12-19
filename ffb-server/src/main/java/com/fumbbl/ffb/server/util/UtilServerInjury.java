@@ -10,7 +10,6 @@ import com.fumbbl.ffb.PlayerType;
 import com.fumbbl.ffb.SendToBoxReason;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.TurnMode;
-import com.fumbbl.ffb.injury.InjuryType;
 import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.mechanics.InjuryMechanic;
 import com.fumbbl.ffb.mechanics.Mechanic;
@@ -22,7 +21,6 @@ import com.fumbbl.ffb.model.RosterPlayer;
 import com.fumbbl.ffb.model.RosterPosition;
 import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.model.TeamResult;
-import com.fumbbl.ffb.model.TurnData;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.report.ReportRaiseDead;
 import com.fumbbl.ffb.report.ReportRegenerationRoll;
@@ -30,19 +28,17 @@ import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.InjuryResult;
+import com.fumbbl.ffb.server.injury.InjuryContextEvaluationService;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServer;
 import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
 import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeBallAndChain;
-import com.fumbbl.ffb.server.injury.modification.bb2025.chain.InjuryTree;
-import com.fumbbl.ffb.server.injury.modification.bb2025.chain.InjuryTreeBuilder;
-import com.fumbbl.ffb.server.mechanic.RollMechanic;
+import com.fumbbl.ffb.server.injury.modification.bb2025.chain.InjuryChainService;
 import com.fumbbl.ffb.server.mechanic.StateMechanic;
 import com.fumbbl.ffb.server.step.IStep;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.util.RaiseType;
-import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilBox;
 import com.fumbbl.ffb.util.UtilPlayer;
 
@@ -91,8 +87,8 @@ public class UtilServerInjury {
 		InjuryMechanic injuryMechanic = game.getMechanic(Mechanic.Type.INJURY);
 		if (injuryMechanic.usesInjuryModificationChains() && pInjuryType instanceof ModificationAwareInjuryTypeServer
 			&& !pDefender.hasSkillProperty(NamedProperties.ignoreFirstArmourBreak)) {
-			return handleInjuryWithChains(gameState, (ModificationAwareInjuryTypeServer<?>) pInjuryType, pAttacker,
-				pDefender, pDefenderCoordinate, fromCoordinate);
+			return new InjuryChainService().startInjury(gameState, (ModificationAwareInjuryTypeServer<?>) pInjuryType,
+				pAttacker, pDefender, pDefenderCoordinate, fromCoordinate);
 		}
 
 		pInjuryType.handleInjury(pStep, game, gameState, diceRoller, pAttacker, pDefender, pDefenderCoordinate,
@@ -113,114 +109,12 @@ public class UtilServerInjury {
 
 	}
 
-	/**
-	 * BB2025: all outcomes reachable by modifying skills are precomputed, the injury starts at the unmodified root.
-	 */
-	private static InjuryResult handleInjuryWithChains(GameState gameState, ModificationAwareInjuryTypeServer<?> injuryType,
-		Player<?> attacker, Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate) {
-		String attackerRoleId;
-		if (attacker != null) {
-			attackerRoleId = attacker.getId();
-		} else if (injuryType.injuryType().isChainsaw() || injuryType.injuryType().isVomitLike()) {
-			attackerRoleId = defender.getId();
-		} else {
-			attackerRoleId = injuryType.optionalSkillAttacker(gameState, defender, fromCoordinate)
-				.map(Player::getId).orElse(null);
-		}
-		InjuryTree tree = new InjuryTreeBuilder().build(gameState, injuryType, injuryType.injuryContext(),
-			defenderCoordinate, fromCoordinate, attackerRoleId, injuryType.stunIsTreatedAsKo());
-		InjuryResult injuryResult = new InjuryResult();
-		injuryResult.setTree(tree);
-		injuryResult.setInjuryContext(tree.getRoot().getContext());
-		return injuryResult;
-	}
-
 	private static void evaluateInjuryContext(InjuryTypeServer<?> pInjuryType, Player<?> pDefender,
 	                                          InjuryContext injuryContext, GameState gameState) {
-		evaluateInjuryContext(pInjuryType.injuryType(), pInjuryType.stunIsTreatedAsKo(), pDefender, injuryContext,
-			gameState);
+		new InjuryContextEvaluationService().evaluate(pInjuryType.injuryType(), pInjuryType.stunIsTreatedAsKo(), pDefender,
+			injuryContext, gameState);
 	}
 
-	/**
-	 * Evaluates serious injuries, stun to KO, apothecary status, send to box data and sound of the context. Rolls no
-	 * dice, so it can be repeated on an already evaluated context.
-	 */
-	public static void evaluateInjuryContext(InjuryType injuryType, boolean stunIsTreatedAsKo, Player<?> pDefender,
-	                                         InjuryContext injuryContext, GameState gameState) {
-
-		Game game = gameState.getGame();
-
-		if (injuryContext.isSeriousInjury()) {
-			RollMechanic rollMechanic =
-				((RollMechanic) game.getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.ROLL.name()));
-			injuryContext.setSeriousInjury(rollMechanic.interpretSeriousInjuryRoll(game, injuryContext));
-			if (pDefender.hasSkillProperty(NamedProperties.requiresSecondCasualtyRoll)) {
-				injuryContext.setSeriousInjuryDecay(rollMechanic.interpretSeriousInjuryRoll(game, injuryContext, true));
-			}
-		}
-
-		if ((pDefender.hasSkillProperty(NamedProperties.convertStunToKO) || stunIsTreatedAsKo) &&
-			(injuryContext.getInjury() != null) && (injuryContext.getInjury().getBase() == PlayerState.STUNNED)) {
-			injuryContext.setInjury(new PlayerState(PlayerState.KNOCKED_OUT));
-		}
-
-		if (injuryContext.getPlayerState() != null) {
-			if (injuryContext.isCasualty() || injuryContext.isKnockedOut()) {
-				InjuryMechanic mechanic =
-					(InjuryMechanic) game.getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.INJURY.name());
-				injuryContext.setSufferedInjury(injuryContext.getPlayerState());
-				if (!injuryType.canUseApo() ||
-					(injuryContext.isKnockedOut() && pDefender.hasSkillProperty(NamedProperties.placedProneCausesInjuryRoll))) {
-					injuryContext.setApothecaryStatus(ApothecaryStatus.NO_APOTHECARY);
-				} else if (mechanic.canUseApo(game, pDefender, injuryContext.getPlayerState())) {
-					injuryContext.setApothecaryStatus(ApothecaryStatus.DO_REQUEST);
-				} else {
-					injuryContext.setApothecaryStatus(ApothecaryStatus.NO_APOTHECARY);
-				}
-			}
-		}
-
-		if (injuryContext.isCasualty() || injuryContext.isKnockedOut() || injuryContext.isReserve()) {
-
-			TurnData turnData;
-
-			if (game.getTurnMode().isBombTurn() && gameState.getPassState() != null &&
-				StringTool.isProvided(gameState.getPassState().getOriginalBombardier())) {
-				if (game.getTeamHome().hasPlayer(game.getPlayerById(gameState.getPassState().getOriginalBombardier()))) {
-					turnData = game.getTurnDataHome();
-				} else {
-					turnData = game.getTurnDataAway();
-				}
-			} else {
-				turnData = game.getTurnData();
-			}
-
-			injuryContext.setSendToBoxTurn(turnData.getTurnNr());
-			injuryContext.setSendToBoxHalf(game.getHalf());
-
-			injuryContext.setSendToBoxReason(injuryType.sendToBoxReason());
-		}
-
-		if (injuryContext.getPlayerState() != null) {
-			switch (injuryContext.getPlayerState().getBase()) {
-				case PlayerState.RIP:
-					injuryContext.setSound(SoundId.RIP);
-					break;
-				case PlayerState.SERIOUS_INJURY:
-				case PlayerState.BADLY_HURT:
-					injuryContext.setSound(SoundId.INJURY);
-					break;
-				case PlayerState.KNOCKED_OUT:
-					injuryContext.setSound(SoundId.KO);
-					break;
-				default:
-					if (injuryContext.getInjuryType().shouldPlayFallSound()) {
-						injuryContext.setSound(SoundId.FALL);
-					}
-					break;
-			}
-		}
-	}
 
 	public static boolean handleRegeneration(IStep pStep, Player<?> pPlayer) {
 		return handleRegeneration(pStep, pPlayer, null);

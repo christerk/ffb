@@ -65,6 +65,8 @@ public interface IServerJsonOption extends IJsonOption {
     JsonBooleanOption DEFENDER_PUSHED = new JsonBooleanOption("defenderPushed");
     JsonEnumWithNameOption DEFERRED_COMMAND_ID = new JsonEnumWithNameOption("deferredCommandId", Factory.DEFERRED_COMMAND_ID);
     JsonArrayOption DEFERRED_COMMANDS = new JsonArrayOption("deferredCommands");
+    JsonArrayOption COMMANDS_ON_ARMOUR_BREAK = new JsonArrayOption("commandsOnArmourBreak");
+    JsonStringOption ADDITIONAL_CASUALTY_SPP_PLAYER_ID = new JsonStringOption("additionalCasualtySppPlayerId");
     JsonEnumWithNameOption DISPATCH_PLAYER_ACTION = new JsonEnumWithNameOption("dispatchPlayerAction",
         Factory.PLAYER_ACTION);
     JsonBooleanOption DIVING_CATCH_CHOICE = new JsonBooleanOption("divingCatchChoice");

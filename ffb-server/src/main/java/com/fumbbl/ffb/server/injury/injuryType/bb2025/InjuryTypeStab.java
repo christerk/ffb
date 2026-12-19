@@ -76,29 +76,29 @@ public class InjuryTypeStab extends ModificationAwareInjuryTypeServer<Stab> {
 	}
 
 	@Override
-	protected void injuryRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
-		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate fromCoordinate, InjuryContext injuryContext) {
+	protected void injuryRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
+		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate, InjuryContext injuryContext) {
 		injuryContext.setInjuryRoll(diceRoller.rollInjury());
 
 		if (useInjuryModifiers) {
 			InjuryModifierFactory factory = game.getFactory(FactoryType.Factory.INJURY_MODIFIER);
-			Set<InjuryModifier> injuryModifiers = factory.findInjuryModifiers(game, injuryContext, pAttacker,
-				pDefender, isStab(), isFoul(), isVomitLike());
-			new OptionalSkillModifierService().removeOptional(gameState, pAttacker, injuryModifiers);
+			Set<InjuryModifier> injuryModifiers = factory.findInjuryModifiers(game, injuryContext, attacker,
+				defender, isStab(), isFoul(), isVomitLike());
+			new OptionalSkillModifierService().removeOptional(gameState, attacker, injuryModifiers);
 			injuryContext.addInjuryModifiers(injuryModifiers);
 		}
-		setInjury(pDefender, gameState, diceRoller, injuryContext);
+		setInjury(defender, gameState, diceRoller, injuryContext);
 	}
 
 	@Override
-	protected void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
-		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate fromCoordinate,
+	protected void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
+		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate,
 		DiceInterpreter diceInterpreter, InjuryContext injuryContext, boolean roll) {
 		if (!injuryContext.isArmorBroken()) {
 
 			ArmorModifierFactory armorModifierFactory = game.getFactory(FactoryType.Factory.ARMOUR_MODIFIER);
-			Set<ArmorModifier> modifiers = armorModifierFactory.findArmorModifiers(game, pAttacker, pDefender, isStab(), isFoul());
-			new OptionalSkillModifierService().removeOptional(gameState, pAttacker, modifiers);
+			Set<ArmorModifier> modifiers = armorModifierFactory.findArmorModifiers(game, attacker, defender, isStab(), isFoul());
+			new OptionalSkillModifierService().removeOptional(gameState, attacker, modifiers);
 
 			Optional<ArmorModifier> sneakyPair = modifiers.stream()
 				.filter(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryWithPartner))
@@ -107,10 +107,10 @@ public class InjuryTypeStab extends ModificationAwareInjuryTypeServer<Stab> {
 
 			injuryContext.addArmorModifiers(modifiers);
 
-			if (UtilCards.hasUnusedSkillWithProperty(pDefender, NamedProperties.ignoresArmourModifiersFromSkills)) {
-				injuryContext.addArmorModifiers(pDefender.getSkillWithProperty(NamedProperties.ignoresArmourModifiersFromSkills).getArmorModifiers());
+			if (UtilCards.hasUnusedSkillWithProperty(defender, NamedProperties.ignoresArmourModifiersFromSkills)) {
+				injuryContext.addArmorModifiers(defender.getSkillWithProperty(NamedProperties.ignoresArmourModifiersFromSkills).getArmorModifiers());
 			} else {
-				Skill chainsaw = addDefenderChainsaw ? pDefender.getSkillWithProperty(NamedProperties.blocksLikeChainsaw) : null;
+				Skill chainsaw = addDefenderChainsaw ? defender.getSkillWithProperty(NamedProperties.blocksLikeChainsaw) : null;
 				if (chainsaw != null) {
 					injuryContext.addArmorModifiers(chainsaw.getArmorModifiers());
 				}

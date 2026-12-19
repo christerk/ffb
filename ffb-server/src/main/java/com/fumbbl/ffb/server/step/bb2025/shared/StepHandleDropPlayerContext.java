@@ -26,6 +26,7 @@ import com.fumbbl.ffb.report.logcontrol.SkipInjuryParts;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
+import com.fumbbl.ffb.server.injury.InjuryContextEvaluationService;
 import com.fumbbl.ffb.server.injury.modification.bb2025.chain.AppliedModification;
 import com.fumbbl.ffb.server.injury.modification.bb2025.chain.ChainableInjuryModification;
 import com.fumbbl.ffb.server.injury.modification.bb2025.chain.DecisionEdge;
@@ -139,11 +140,16 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 				}
 				finishTree();
 			}
+			dropPlayerContext.setEndTurn(new InjuryTurnoverService().endsTurn(game, dropPlayerContext,
+				injuryResult.injuryContext()));
 			drop(game, injuryResult);
 		}
 	}
 
 	private void drop(Game game, InjuryResult injuryResult) {
+		if (injuryResult.injuryContext().isArmorBroken()) {
+			dropPlayerContext.getCommandsOnArmourBreak().forEach(command -> command.execute(this));
+		}
 		if (!dropPlayerContext.isAlreadyDropped() && (!dropPlayerContext.isRequiresArmourBreak() || injuryResult.injuryContext().isArmorBroken())) {
 			publishParameters(UtilServerInjury.dropPlayer(this, game.getPlayerById(dropPlayerContext.getPlayerId()),
 				dropPlayerContext.getApothecaryMode(), dropPlayerContext.isEligibleForSafePairOfHands()));
@@ -158,8 +164,8 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 					publishParameter(new StepParameter(additionalVictimStateKey, game.getFieldModel().getPlayerState(game.getDefender())));
 				}
 			}
-		} else if (!dropPlayerContext.isAlreadyDropped()
-			&& dropPlayerContext.isEndTurnWithoutKnockdown() && dropPlayerContext.isEndTurn()) {
+		} else if (dropPlayerContext.isEndTurn()
+			&& (dropPlayerContext.isAlreadyDropped() || dropPlayerContext.isEndTurnWithoutKnockdown())) {
 			publishParameter(new StepParameter(StepParameterKey.END_TURN, true));
 		}
 
@@ -431,10 +437,9 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 		InjuryContext context = dropPlayerContext.getInjuryResult().injuryContext();
 		Player<?> defender = game.getPlayerById(context.getDefenderId());
 		if (defender != null) {
-			UtilServerInjury.evaluateInjuryContext(context.getInjuryType(), tree.isStunIsTreatedAsKo(), defender, context,
+			new InjuryContextEvaluationService().evaluate(context.getInjuryType(), tree.isStunIsTreatedAsKo(), defender, context,
 				getGameState());
 		}
-		dropPlayerContext.setEndTurn(new InjuryTurnoverService().endsTurn(game, dropPlayerContext, context));
 	}
 
 	@Override

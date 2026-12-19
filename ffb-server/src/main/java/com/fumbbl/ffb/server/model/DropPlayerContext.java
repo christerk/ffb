@@ -1,18 +1,26 @@
 package com.fumbbl.ffb.server.model;
 
+import com.eclipsesource.json.JsonArray;
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.ApothecaryMode;
+import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.IJsonOption;
 import com.fumbbl.ffb.json.IJsonSerializable;
 import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
+import com.fumbbl.ffb.server.factory.bb2025.DeferredCommandFactory;
+import com.fumbbl.ffb.server.step.DeferredCommand;
+import com.fumbbl.ffb.server.step.DeferredCommandId;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.util.ArrayTool;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.stream.Collectors;
 
 public class DropPlayerContext implements IJsonSerializable {
@@ -24,6 +32,7 @@ public class DropPlayerContext implements IJsonSerializable {
 	private StepParameterKey victimStateKey;
 	private StepParameterKey[] additionalVictimStateKeys;
 	private InjuryTurnoverRule injuryTurnoverRule = InjuryTurnoverRule.FIXED;
+	private final List<DeferredCommand> commandsOnArmourBreak = new ArrayList<>();
 
 	public DropPlayerContext() {
 	}
@@ -150,6 +159,17 @@ public class DropPlayerContext implements IJsonSerializable {
 		this.injuryTurnoverRule = injuryTurnoverRule != null ? injuryTurnoverRule : InjuryTurnoverRule.FIXED;
 	}
 
+	/**
+	 * BB2025: commands run on the final result of the injury if the armour is broken, before the player is dropped.
+	 */
+	public List<DeferredCommand> getCommandsOnArmourBreak() {
+		return Collections.unmodifiableList(commandsOnArmourBreak);
+	}
+
+	public void addCommandsOnArmourBreak(List<DeferredCommand> commands) {
+		commandsOnArmourBreak.addAll(commands);
+	}
+
 	public StepParameterKey[] getAdditionalVictimStateKeys() {
 		return additionalVictimStateKeys;
 	}
@@ -181,6 +201,18 @@ public class DropPlayerContext implements IJsonSerializable {
 				InjuryTurnoverRule.valueOf(IServerJsonOption.INJURY_TURNOVER_RULE.getFrom(source, jsonObject));
 		}
 
+		if (IServerJsonOption.COMMANDS_ON_ARMOUR_BREAK.isDefinedIn(jsonObject)) {
+			DeferredCommandFactory factory = source.getFactory(FactoryType.Factory.DEFERRED_COMMAND);
+			JsonArray commands = IServerJsonOption.COMMANDS_ON_ARMOUR_BREAK.getFrom(source, jsonObject);
+			for (JsonValue commandValue : commands.values()) {
+				DeferredCommandId id = (DeferredCommandId) IServerJsonOption.DEFERRED_COMMAND_ID.getFrom(source,
+					UtilJson.toJsonObject(commandValue));
+				DeferredCommand command = factory.forId(id);
+				command.initFrom(source, commandValue);
+				commandsOnArmourBreak.add(command);
+			}
+		}
+
 		if (IJsonOption.STEP_PARAMETER_KEYS.isDefinedIn(jsonObject)) {
 			additionalVictimStateKeys =
 				Arrays.stream(IJsonOption.STEP_PARAMETER_KEYS.getFrom(source, UtilJson.toJsonObject(jsonValue)))
@@ -206,6 +238,11 @@ public class DropPlayerContext implements IJsonSerializable {
 		IServerJsonOption.MODIFIED_INJURY_ENDS_TURN.addTo(jsonObject, modifiedInjuryEndsTurn);
 		IServerJsonOption.END_TURN_WITHOUT_KNOCKDOWN.addTo(jsonObject, endTurnWithoutKnockdown);
 		IServerJsonOption.INJURY_TURNOVER_RULE.addTo(jsonObject, injuryTurnoverRule.name());
+		if (!commandsOnArmourBreak.isEmpty()) {
+			JsonArray commands = new JsonArray();
+			commandsOnArmourBreak.forEach(command -> commands.add(command.toJsonValue()));
+			IServerJsonOption.COMMANDS_ON_ARMOUR_BREAK.addTo(jsonObject, commands);
+		}
 		if (ArrayTool.isProvided(additionalVictimStateKeys)) {
 			String[] keys = Arrays.stream(additionalVictimStateKeys).map(StepParameterKey::name).collect(Collectors.toList())
 				.toArray(new String[]{});

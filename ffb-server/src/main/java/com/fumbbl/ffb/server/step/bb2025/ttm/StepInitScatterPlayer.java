@@ -12,8 +12,6 @@ import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.UtilJson;
-import com.fumbbl.ffb.mechanics.Mechanic;
-import com.fumbbl.ffb.mechanics.bb2025.SppMechanic;
 import com.fumbbl.ffb.model.Animation;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
@@ -321,11 +319,9 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 					this, new InjuryTypeTTMHitPlayerForSpp(), attacker,
 					playerLandedUpon, endCoordinate, null, null, ApothecaryMode.HIT_PLAYER);
 
-				if (lethalSpp && violentSpp && injuryResultHitPlayer.injuryContext().isCasualty()) {
-					SppMechanic spp = game.getMechanic(Mechanic.Type.SPP);
-					spp.addCasualty(getGameState().getPrayerState().getAdditionalCasSppTeams(),
-						game.getGameResult().getPlayerResult(
-							thrower));
+				if (lethalSpp && violentSpp) {
+					// credited on the final result of the injury chain
+					injuryResultHitPlayer.setAdditionalCasualtySppPlayerId(thrower.getId());
 				}
 			} else {
 				injuryResultHitPlayer = UtilServerInjury.handleInjury(

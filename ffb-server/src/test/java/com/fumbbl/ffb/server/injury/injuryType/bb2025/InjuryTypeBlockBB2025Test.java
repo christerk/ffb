@@ -1,10 +1,9 @@
-package com.fumbbl.ffb.server.injury.injuryType;
-
-import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypeBlock;
+package com.fumbbl.ffb.server.injury.injuryType.bb2025;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class InjuryTypeBlockBB2025Test {
 

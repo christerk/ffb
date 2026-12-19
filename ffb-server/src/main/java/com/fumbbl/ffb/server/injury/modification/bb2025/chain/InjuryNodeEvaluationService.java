@@ -8,8 +8,8 @@ import com.fumbbl.ffb.modifiers.ArmorModifier;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.injury.InjuryContextEvaluationService;
 import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
-import com.fumbbl.ffb.server.util.UtilServerInjury;
 
 import java.util.Arrays;
 import java.util.List;
@@ -25,6 +25,7 @@ public class InjuryNodeEvaluationService {
 	private final InjuryContextCopyService copyService;
 	private final OptionalSkillModifierService optionalSkillModifierService;
 	private final ClawArmourService clawArmourService = new ClawArmourService();
+	private final InjuryContextEvaluationService contextEvaluationService = new InjuryContextEvaluationService();
 
 	public InjuryNodeEvaluationService() {
 		this(new InjuryContextCopyService(), new OptionalSkillModifierService());
@@ -78,7 +79,7 @@ public class InjuryNodeEvaluationService {
 				.ifPresent(applied -> injuryContext.setAttackerId(applied.getPlayerId()));
 		}
 
-		UtilServerInjury.evaluateInjuryContext(injuryContext.fInjuryType, context.getTree().isStunIsTreatedAsKo(),
+		contextEvaluationService.evaluate(injuryContext.fInjuryType, context.getTree().isStunIsTreatedAsKo(),
 			defender, injuryContext, gameState);
 
 		node.setContext(injuryContext);

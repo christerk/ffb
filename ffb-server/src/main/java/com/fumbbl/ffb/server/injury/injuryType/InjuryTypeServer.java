@@ -120,21 +120,21 @@ public abstract class InjuryTypeServer<T extends InjuryType> implements INamedOb
 	                                  FieldCoordinate fromCoordinate, InjuryContext pOldInjuryContext,
 	                                  ApothecaryMode pApothecaryMode);
 
-	protected void setInjury(Player<?> pDefender, GameState gameState, DiceRoller diceRoller) {
-		setInjury(pDefender, gameState, diceRoller, injuryContext);
+	protected void setInjury(Player<?> defender, GameState gameState, DiceRoller diceRoller) {
+		setInjury(defender, gameState, diceRoller, injuryContext);
 	}
 
-	protected void setInjury(Player<?> pDefender, GameState gameState, DiceRoller diceRoller, InjuryContext injuryContext) {
+	protected void setInjury(Player<?> defender, GameState gameState, DiceRoller diceRoller, InjuryContext injuryContext) {
 		RollMechanic mechanic = ((RollMechanic) gameState.getGame().getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.ROLL.name()));
 		injuryContext
 			.setInjury(interpretInjury(gameState, injuryContext));
 
 		if (injuryContext.getPlayerState() == null) {
 			injuryContext.setCasualtyRoll(mechanic.rollCasualty(diceRoller));
-			injuryContext.setInjury(mechanic.interpretCasualtyRollAndAddModifiers(gameState.getGame(), injuryContext, pDefender, false));
-			if (pDefender.hasSkillProperty(NamedProperties.requiresSecondCasualtyRoll)) {
+			injuryContext.setInjury(mechanic.interpretCasualtyRollAndAddModifiers(gameState.getGame(), injuryContext, defender, false));
+			if (defender.hasSkillProperty(NamedProperties.requiresSecondCasualtyRoll)) {
 				injuryContext.setCasualtyRollDecay(mechanic.rollCasualty(diceRoller));
-				injuryContext.setInjuryDecay(mechanic.interpretCasualtyRollAndAddModifiers(gameState.getGame(), injuryContext, pDefender, true));
+				injuryContext.setInjuryDecay(mechanic.interpretCasualtyRollAndAddModifiers(gameState.getGame(), injuryContext, defender, true));
 			}
 		}
 	}

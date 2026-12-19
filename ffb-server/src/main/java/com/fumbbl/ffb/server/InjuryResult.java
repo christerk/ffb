@@ -43,6 +43,7 @@ public class InjuryResult implements IJsonSerializable {
 	private InjuryTree tree;
 	private boolean armourReported;
 	private boolean injuryReported;
+	private String additionalCasualtySppPlayerId;
 
 	private static final List<Integer> basePrecedenceList = new ArrayList<Integer>() {{
 		add(PlayerState.PRONE);
@@ -98,6 +99,14 @@ public class InjuryResult implements IJsonSerializable {
 
 	public void setInjuryReported(boolean injuryReported) {
 		this.injuryReported = injuryReported;
+	}
+
+	/**
+	 * A player earning casualty SPP in addition to the attacker if the injury inflicts a casualty, e.g. the thrower with
+	 * Violent Innovator when the kicked player has Lethal Flight.
+	 */
+	public void setAdditionalCasualtySppPlayerId(String additionalCasualtySppPlayerId) {
+		this.additionalCasualtySppPlayerId = additionalCasualtySppPlayerId;
 	}
 
 	public void setAlreadyReported(boolean alreadyReported) {
@@ -192,21 +201,25 @@ public class InjuryResult implements IJsonSerializable {
 						gameResult.getTeamResultAway().sufferInjury(injuryContext.getPlayerState());
 					}
 				}
-				Player<?> attacker = game.getPlayerById(injuryContext.getAttackerId());
-				if (attacker != null
-					&& injuryContext.getSufferedInjury().isCasualty()
-					&& injuryContext.getInjuryType().isWorthSpps()
-					&& (attacker.getTeam() != defender.getTeam())) {
-					PlayerResult attackerResult = gameResult.getPlayerResult(attacker);
-					SppMechanic spp = (SppMechanic) game.getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.SPP.name());
-					spp.addCasualty(pStep.getGameState().getPrayerState().getAdditionalCasSppTeams(), attackerResult);
-
-				}
+				addCasualtySpp(pStep, game.getPlayerById(injuryContext.getAttackerId()), defender);
+				addCasualtySpp(pStep, game.getPlayerById(additionalCasualtySppPlayerId), defender);
 			}
 			game.getFieldModel().add(new BloodSpot(injuryContext.getDefenderPosition(), injuryContext.getSufferedInjury()));
 		}
 		if (injuryContext.getSufferedInjury() != null && injuryContext.getSufferedInjury().getBase() == PlayerState.SERIOUS_INJURY) {
 			pStep.getGameState().updatePlayerMarkings();
+		}
+	}
+
+	private void addCasualtySpp(IStep step, Player<?> player, Player<?> defender) {
+		Game game = step.getGameState().getGame();
+		if (player != null
+			&& injuryContext.getSufferedInjury().isCasualty()
+			&& injuryContext.getInjuryType().isWorthSpps()
+			&& (player.getTeam() != defender.getTeam())) {
+			PlayerResult playerResult = game.getGameResult().getPlayerResult(player);
+			SppMechanic spp = (SppMechanic) game.getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.SPP.name());
+			spp.addCasualty(step.getGameState().getPrayerState().getAdditionalCasSppTeams(), playerResult);
 		}
 	}
 
@@ -262,6 +275,7 @@ public class InjuryResult implements IJsonSerializable {
 		if (tree != null) {
 			IServerJsonOption.INJURY_TREE.addTo(jsonObject, tree.toJsonValue());
 		}
+		IServerJsonOption.ADDITIONAL_CASUALTY_SPP_PLAYER_ID.addTo(jsonObject, additionalCasualtySppPlayerId);
 		injuryContext.toJsonValue(jsonObject);
 
 		return jsonObject;
@@ -281,6 +295,7 @@ public class InjuryResult implements IJsonSerializable {
 
 		armourReported = Boolean.TRUE.equals(IServerJsonOption.ARMOUR_REPORTED.getFrom(source, jsonObject));
 		injuryReported = Boolean.TRUE.equals(IServerJsonOption.INJURY_REPORTED.getFrom(source, jsonObject));
+		additionalCasualtySppPlayerId = IServerJsonOption.ADDITIONAL_CASUALTY_SPP_PLAYER_ID.getFrom(source, jsonObject);
 		JsonObject treeObject = IServerJsonOption.INJURY_TREE.getFrom(source, jsonObject);
 		if (treeObject != null) {
 			tree = new InjuryTree().initFrom(source, treeObject);

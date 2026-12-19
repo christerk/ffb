@@ -12,15 +12,14 @@ import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.property.NamedProperties;
-import com.fumbbl.ffb.option.GameOptionId;
-import com.fumbbl.ffb.option.GameOptionString;
 import com.fumbbl.ffb.report.ReportFoul;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.InjuryResult;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServer;
 import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeFoul;
 import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeFoulForSpp;
-import com.fumbbl.ffb.server.model.DropPlayerContext;
+import com.fumbbl.ffb.server.model.DropPlayerContextBuilder;
+import com.fumbbl.ffb.server.model.InjuryTurnoverRule;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStep;
 import com.fumbbl.ffb.server.step.StepAction;
@@ -43,8 +42,8 @@ public class StepFoul extends AbstractStep {
 
 	private boolean usingChainsaw;
 
-	public StepFoul(GameState pGameState) {
-		super(pGameState);
+	public StepFoul(GameState gameState) {
+		super(gameState);
 	}
 
 	public StepId getId() {
@@ -58,8 +57,8 @@ public class StepFoul extends AbstractStep {
 	}
 
 	@Override
-	public StepCommandStatus handleCommand(ReceivedCommand pReceivedCommand) {
-		StepCommandStatus commandStatus = super.handleCommand(pReceivedCommand);
+	public StepCommandStatus handleCommand(ReceivedCommand receivedCommand) {
+		StepCommandStatus commandStatus = super.handleCommand(receivedCommand);
 		if (commandStatus == StepCommandStatus.EXECUTE_STEP) {
 			executeStep();
 		}
@@ -93,13 +92,11 @@ public class StepFoul extends AbstractStep {
 		InjuryResult injuryResultDefender = UtilServerInjury.handleInjury(this, injuryTypeServer,
 			actingPlayer.getPlayer(), game.getDefender(), defenderCoordinate, null, null, ApothecaryMode.DEFENDER);
 
-		String chainsawOption = game.getOptions().getOptionWithDefault(GameOptionId.CHAINSAW_TURNOVER).getValueAsString();
-		if (injuryResultDefender.injuryContext().isArmorBroken() && GameOptionString.CHAINSAW_TURNOVER_ALL_AV_BREAKS.equalsIgnoreCase(chainsawOption)) {
-			publishParameter(StepParameter.from(StepParameterKey.END_TURN, true));
-		}
-
+		// the turnover depends on the final armour result, decided once the injury chain is resolved
 		publishParameter(new StepParameter(StepParameterKey.DROP_PLAYER_CONTEXT,
-			new DropPlayerContext(injuryResultDefender, game.getDefenderId(), ApothecaryMode.DEFENDER, true)));
+			DropPlayerContextBuilder.builder().injuryResult(injuryResultDefender).playerId(game.getDefenderId())
+				.apothecaryMode(ApothecaryMode.DEFENDER).alreadyDropped(true)
+				.injuryTurnoverRule(InjuryTurnoverRule.FOUL_ARMOUR_BREAK).build()));
 		getResult().setNextAction(StepAction.NEXT_STEP);
 	}
 

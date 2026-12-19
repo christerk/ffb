@@ -59,8 +59,8 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 	}
 
 	@Override
-	protected void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
-		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate fromCoordinate,
+	protected void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
+		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate,
 		DiceInterpreter diceInterpreter, InjuryContext injuryContext, boolean roll) {
 
 		Player<?> armBarPlayer = game.getPlayerById(armBarPlayerId);
@@ -73,16 +73,16 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 			if (roll) {
 				injuryContext.setArmorRoll(diceRoller.rollArmour());
 			}
-			if (UtilCards.hasUnusedSkillWithProperty(pDefender, NamedProperties.ignoresArmourModifiersFromSkills)) {
-				injuryContext.addArmorModifiers(pDefender.getSkillWithProperty(NamedProperties.ignoresArmourModifiersFromSkills).getArmorModifiers());
+			if (UtilCards.hasUnusedSkillWithProperty(defender, NamedProperties.ignoresArmourModifiersFromSkills)) {
+				injuryContext.addArmorModifiers(defender.getSkillWithProperty(NamedProperties.ignoresArmourModifiersFromSkills).getArmorModifiers());
 			} else {
-				Optional.ofNullable(pDefender.getSkillWithProperty(NamedProperties.blocksLikeChainsaw))
+				Optional.ofNullable(defender.getSkillWithProperty(NamedProperties.blocksLikeChainsaw))
 					.ifPresent(skill -> skill.getArmorModifiers().forEach(injuryContext::addArmorModifier));
 			}
 			injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
 		}
 
-		Skill avOrInjModifierSkill = optionalService.unlessOptional(gameState, armBarPlayer, avOrInjModifierSkill(armBarPlayer, pDefender)).orElse(null);
+		Skill avOrInjModifierSkill = optionalService.unlessOptional(gameState, armBarPlayer, avOrInjModifierSkill(armBarPlayer, defender)).orElse(null);
 
 		if (!injuryContext.isArmorBroken() && avOrInjModifierSkill != null) {
 			avOrInjModifierSkill.getArmorModifiers().forEach(injuryContext::addArmorModifier);
@@ -91,8 +91,8 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 	}
 
 	@Override
-	protected void injuryRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
-		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate fromCoordinate,
+	protected void injuryRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
+		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate,
 		InjuryContext injuryContext) {
 
 		Player<?> armBarPlayer = game.getPlayerById(armBarPlayerId);
@@ -101,7 +101,7 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 			injuryContext.setAttackerId(armBarPlayer.getId());
 		}
 
-		Skill avOrInjModifierSkill = optionalService.unlessOptional(gameState, armBarPlayer, avOrInjModifierSkill(armBarPlayer, pDefender)).orElse(null);
+		Skill avOrInjModifierSkill = optionalService.unlessOptional(gameState, armBarPlayer, avOrInjModifierSkill(armBarPlayer, defender)).orElse(null);
 
 		if (avOrInjModifierSkill != null
 			&& avOrInjModifierSkill.getArmorModifiers().stream().anyMatch(injuryContext::hasArmorModifier)) {
@@ -110,13 +110,13 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 
 		injuryContext.setInjuryRoll(diceRoller.rollInjury());
 		InjuryModifierFactory factory = game.getFactory(FactoryType.Factory.INJURY_MODIFIER);
-		factory.findInjuryModifiers(game, injuryContext, pAttacker,
-			pDefender, isStab(), isFoul(), isVomitLike()).forEach(injuryModifier -> injuryContext.addInjuryModifier(injuryModifier));
+		factory.findInjuryModifiers(game, injuryContext, attacker,
+			defender, isStab(), isFoul(), isVomitLike()).forEach(injuryModifier -> injuryContext.addInjuryModifier(injuryModifier));
 		if (avOrInjModifierSkill != null) {
 			avOrInjModifierSkill.getInjuryModifiers().forEach(injuryContext::addInjuryModifier);
 		}
 
-		setInjury(pDefender, gameState, diceRoller, injuryContext);
+		setInjury(defender, gameState, diceRoller, injuryContext);
 	}
 
 	@Override
@@ -138,8 +138,8 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 		return armBarPlayer.getSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnDodge);
 	}
 
-	private Skill avOrInjModifierSkill(Player<?> armBarPlayer, Player<?> pDefender) {
-		if (armBarPlayer != null && !UtilCards.hasUnusedSkillWithProperty(pDefender, NamedProperties.ignoresArmourModifiersFromSkills)) {
+	private Skill avOrInjModifierSkill(Player<?> armBarPlayer, Player<?> defender) {
+		if (armBarPlayer != null && !UtilCards.hasUnusedSkillWithProperty(defender, NamedProperties.ignoresArmourModifiersFromSkills)) {
 			return armBarPlayer.getSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnDodge);
 		}
 

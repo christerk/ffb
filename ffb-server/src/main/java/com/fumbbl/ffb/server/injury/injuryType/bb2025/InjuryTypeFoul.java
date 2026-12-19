@@ -65,22 +65,22 @@ public class InjuryTypeFoul extends ModificationAwareInjuryTypeServer<Foul> {
 	}
 
 	@Override
-	protected void injuryRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
-		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate fromCoordinate, InjuryContext injuryContext) {
+	protected void injuryRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
+		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate, InjuryContext injuryContext) {
 		InjuryModifierFactory factory = game.getFactory(FactoryType.Factory.INJURY_MODIFIER);
 		injuryContext.setInjuryRoll(diceRoller.rollInjury());
 
-		Set<InjuryModifier> injuryModifiers = factory.findInjuryModifiers(game, injuryContext, pAttacker,
-			pDefender, isStab(), isFoul(), isVomitLike());
-		new OptionalSkillModifierService().removeOptional(gameState, pAttacker, injuryModifiers);
+		Set<InjuryModifier> injuryModifiers = factory.findInjuryModifiers(game, injuryContext, attacker,
+			defender, isStab(), isFoul(), isVomitLike());
+		new OptionalSkillModifierService().removeOptional(gameState, attacker, injuryModifiers);
 		injuryContext.addInjuryModifiers(injuryModifiers);
 
-		setInjury(pDefender, gameState, diceRoller, injuryContext);
+		setInjury(defender, gameState, diceRoller, injuryContext);
 	}
 
 	@Override
-	protected void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> pAttacker,
-		Player<?> pDefender, FieldCoordinate pDefenderCoordinate, FieldCoordinate fromCoordinate,
+	protected void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
+		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate,
 		DiceInterpreter diceInterpreter, InjuryContext injuryContext, boolean roll) {
 		// Blatant Foul breaks armor without roll
 		if (game.isActive(NamedProperties.foulBreaksArmourWithoutRoll)) {
@@ -94,25 +94,25 @@ public class InjuryTypeFoul extends ModificationAwareInjuryTypeServer<Foul> {
 			}
 
 			if (useChainsaw) {
-				if (UtilCards.hasUnusedSkillWithProperty(pDefender, NamedProperties.ignoresArmourModifiersFromSkills)) {
-					injuryContext.addArmorModifiers(pDefender.getSkillWithProperty(NamedProperties.ignoresArmourModifiersFromSkills).getArmorModifiers());
+				if (UtilCards.hasUnusedSkillWithProperty(defender, NamedProperties.ignoresArmourModifiersFromSkills)) {
+					injuryContext.addArmorModifiers(defender.getSkillWithProperty(NamedProperties.ignoresArmourModifiersFromSkills).getArmorModifiers());
 				} else {
-					Optional<Skill> attackerHasChainsaw = Optional.ofNullable(pAttacker.getSkillWithProperty(NamedProperties.blocksLikeChainsaw));
+					Optional<Skill> attackerHasChainsaw = Optional.ofNullable(attacker.getSkillWithProperty(NamedProperties.blocksLikeChainsaw));
 					attackerHasChainsaw.ifPresent(skill -> skill.getArmorModifiers().forEach(injuryContext::addArmorModifier));
 				}
 			}
 
 			ArmorModifierFactory armorModifierFactory = game.getFactory(FactoryType.Factory.ARMOUR_MODIFIER);
-			ArmorModifierContext context = new ArmorModifierContext(game, pAttacker, pDefender, false, true, UtilPlayer.findFoulAssists(game, pAttacker, pDefender));
+			ArmorModifierContext context = new ArmorModifierContext(game, attacker, defender, false, true, UtilPlayer.findFoulAssists(game, attacker, defender));
 
 			armorModifierFactory.getFoulAssist(context).forEach(injuryContext::addArmorModifier);
 
 			injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
 
 			if (!injuryContext.isArmorBroken()) {
-				Set<ArmorModifier> armorModifiers = armorModifierFactory.findArmorModifiers(game, pAttacker, pDefender, isStab(),
+				Set<ArmorModifier> armorModifiers = armorModifierFactory.findArmorModifiers(game, attacker, defender, isStab(),
 					isFoul());
-				new OptionalSkillModifierService().removeOptional(gameState, pAttacker, armorModifiers);
+				new OptionalSkillModifierService().removeOptional(gameState, attacker, armorModifiers);
 
 				Optional<ArmorModifier> sneakyPair = armorModifiers.stream()
 					.filter(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryWithPartner))
