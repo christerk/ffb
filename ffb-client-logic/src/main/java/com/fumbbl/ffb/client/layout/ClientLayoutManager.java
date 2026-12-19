@@ -14,12 +14,20 @@ import static com.fumbbl.ffb.client.Component.*;
 
 public abstract class ClientLayoutManager {
 
-	protected final UserInterface userInterface;
-	private final LayoutComposition composition;
-	protected final JDesktopPane desktop;
-	protected LayoutPanel content;
-	private final JLayeredPane root = new JLayeredPane();
+	// Dependencies
+	final UserInterface userInterface;
+	private final JDesktopPane desktop;
 
+	// Configuration
+	protected final ClientLayout layout;
+	protected LayoutSettings settings;
+
+	// Composition
+	private final LayoutComposition composition;
+	private final JLayeredPane root = new JLayeredPane();
+	LayoutPanel content;
+
+	// Components
 	protected final LayoutPanel homeSidebar;
 	protected final LayoutPanel awaySidebar;
 	protected final LayoutPanel field;
@@ -27,18 +35,16 @@ public abstract class ClientLayoutManager {
 	protected final LayoutPanel log;
 	protected final LayoutPanel chat;
 
-	protected final ClientLayout layout;
-	protected final Dimension pitch;
-	protected final Dimension scoreBoard;
-	protected final int sidebarWidth;
-
-	protected double viewportScale;
-	protected double guiScale;
-
-	private Dimension appliedSize;
+	// Reference dimensions
+	final Dimension pitch;
+	private final Dimension scoreBoard;
+	final int sidebarWidth;
 	private Dimension referenceSize;
 
-	protected LayoutSettings settings;
+	// Runtime state
+	private Dimension appliedSize;
+	double viewportScale;
+	private double guiScale;
 
 	protected ClientLayoutManager(UserInterface userInterface, LayoutSettings settings) {
 		this.userInterface = userInterface;
@@ -166,7 +172,7 @@ public abstract class ClientLayoutManager {
 		}
 	}
 
-	public void guiScaleChanged(double scale) {
+	private void guiScaleChanged(double scale) {
 		guiScale = scale;
 
 		if (preserveWidth()) {
@@ -177,7 +183,7 @@ public abstract class ClientLayoutManager {
 	}
 
 	// Layout application
-	protected void applyLayout() {
+	private void applyLayout() {
 		sizeComponents();
 
 		int width = preserveWidth() ? contentWidth() : content.getPreferredSize().width;
@@ -185,7 +191,7 @@ public abstract class ClientLayoutManager {
 		layoutContent(width);
 	}
 
-	protected void resizeWidth() {
+	void resizeWidth() {
 		sizeComponents();
 
 		int width = content.getPreferredSize().width;
@@ -211,7 +217,7 @@ public abstract class ClientLayoutManager {
 		userInterface.refreshLayout(runtimeGuiScale(), pitchScale());
 	}
 
-	protected void sizeComponents() {
+	private void sizeComponents() {
 		double gui = runtimeGuiScale();
 		double scale = pitchScale();
 
@@ -226,7 +232,7 @@ public abstract class ClientLayoutManager {
 		setPreferredSize(score, 0, scoreHeight);
 	}
 
-	protected void setPreferredSize(JComponent component, int width, int height) {
+	private void setPreferredSize(JComponent component, int width, int height) {
 		component.setPreferredSize(new Dimension(width, height));
 
 		// Changing the preferred size alone does not invalidate the layout hierarchy.
@@ -241,7 +247,7 @@ public abstract class ClientLayoutManager {
 		return new Dimension((int) Math.ceil(referenceWidth()), referenceHeight());
 	}
 
-	protected double referenceWidth() {
+	private double referenceWidth() {
 		if (preserveWidth()) {
 			return referenceSize.width;
 		}
@@ -251,20 +257,20 @@ public abstract class ClientLayoutManager {
 		return guiWidth * guiScale + pitch.width * pitchFactor();
 	}
 
-	protected int referenceHeight() {
+	private int referenceHeight() {
 		return referenceSize.height;
 	}
 
-	protected int contentWidth() {
+	private int contentWidth() {
 		return (int) Math.round(referenceWidth() * viewportScale);
 	}
 
-	protected int contentHeight() {
+	private int contentHeight() {
 		return (int) Math.round(referenceHeight() * viewportScale);
 	}
 
 	// Scaling
-	protected double calculateViewportScale(Dimension available) {
+	private double calculateViewportScale(Dimension available) {
 		return Math.min(
 				available.width / referenceWidth(),
 				(double) available.height / referenceHeight());
@@ -274,7 +280,7 @@ public abstract class ClientLayoutManager {
 		return guiScale * calculateViewportScale(available);
 	}
 
-	public double runtimeGuiScale() {
+	double runtimeGuiScale() {
 		return guiScale * viewportScale;
 	}
 
@@ -289,7 +295,7 @@ public abstract class ClientLayoutManager {
 		return availableHeight / pitch.height;
 	}
 
-	public double pitchScale() {
+	double pitchScale() {
 		return pitchFactor() * viewportScale;
 	}
 
