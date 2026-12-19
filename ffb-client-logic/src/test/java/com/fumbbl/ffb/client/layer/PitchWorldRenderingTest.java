@@ -2,9 +2,8 @@ package com.fumbbl.ffb.client.layer;
 
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.client.ClientLayout;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchViewport;
-import com.fumbbl.ffb.client.layout.ClientLayoutManager;
+
 
 import org.junit.jupiter.api.Test;
 
@@ -18,10 +17,7 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
-import java.util.EnumMap;
 
-import static com.fumbbl.ffb.client.layout.ClientLayoutPanel.pixelBounds;
-import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.FIELD;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -102,14 +98,14 @@ class PitchWorldRenderingTest {
 	}
 
 	private PitchViewport viewport(ClientLayout layout, double scale) {
-		LayoutSettings settings = new LayoutSettings(layout, 0.5,
-				new EnumMap<>(ClientLayout.class), false, false, false);
-		ClientLayoutManager layoutAreas = ClientLayoutManager.forSettings(settings);
-		Dimension defaults = layoutAreas.defaultContentSize();
-		Dimension size = new Dimension((int) (defaults.width * scale), (int) (defaults.height * scale));
-		layoutAreas.resize(size);
 		PitchViewport viewport = new PitchViewport(layout);
-		viewport.configure(layout, layoutAreas.pitchScale(), pixelBounds(layoutAreas.bounds(FIELD)));
+		Dimension field = viewport.fieldSize();
+
+		Rectangle bounds = new Rectangle(
+				(int) Math.round(field.width * scale),
+				(int) Math.round(field.height * scale));
+
+		viewport.configure(layout, scale, bounds);
 		return viewport;
 	}
 

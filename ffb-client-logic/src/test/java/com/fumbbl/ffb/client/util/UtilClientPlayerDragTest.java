@@ -3,13 +3,11 @@ package com.fumbbl.ffb.client.util;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.FantasyFootballClient;
-import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.client.ReserveBoxViewport;
 import com.fumbbl.ffb.client.SetupDragHitTester;
 import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.UserInterface;
-import com.fumbbl.ffb.client.layout.ClientLayoutManager;
 import com.fumbbl.ffb.client.ui.BoxComponent;
 import com.fumbbl.ffb.client.ui.SideBarComponent;
 import org.junit.jupiter.api.Test;
@@ -17,13 +15,9 @@ import org.junit.jupiter.api.Test;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.Point;
 import java.awt.event.MouseEvent;
-import java.util.EnumMap;
 
-import static com.fumbbl.ffb.client.layout.ClientLayoutPanel.pixelBounds;
-import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.FIELD;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -39,21 +33,19 @@ class UtilClientPlayerDragTest {
 
 	UtilClientPlayerDragTest() {
 		ClientLayout orientation = ClientLayout.LANDSCAPE;
-		LayoutSettings settings = new LayoutSettings(orientation, 0.75,
-				new EnumMap<>(ClientLayout.class), true, false, false);
-		ClientLayoutManager layout = ClientLayoutManager.forSettings(settings);
-		Dimension defaults = layout.defaultContentSize();
-		layout.resize(new Dimension(defaults.width + 100, defaults.height));
 
 		JPanel content = new JPanel(null);
 		content.add(field);
 		content.add(box);
-		field.setBounds(pixelBounds(layout.bounds(FIELD)));
-		box.setBounds(pixelBounds(layout.homeReserveBoxBounds()));
 
-		pitch.configure(orientation, layout.pitchScale(), field.getBounds());
+		box.setBounds(40, 20, 108, 322);
+		field.setLocation(box.getX() + box.getWidth(), box.getY());
+		field.setSize(pitch.fieldSize());
+
+		pitch.configure(orientation, 1.0, field.getBounds());
+
 		ReserveBoxViewport reserves = new ReserveBoxViewport(
-				new UiDimensionProvider(orientation, layout.runtimeGuiScale()));
+				new UiDimensionProvider(orientation, 0.75));
 		reserves.setViewportBounds(box.getBounds());
 
 		UserInterface window = mock(UserInterface.class);

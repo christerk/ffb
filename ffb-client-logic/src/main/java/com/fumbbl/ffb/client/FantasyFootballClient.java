@@ -254,7 +254,11 @@ public abstract class FantasyFootballClient implements IConnectionListener, IDia
 		for (CommonProperty property : CommonProperty._SAVED_USER_SETTINGS) {
 			String key = property.getKey();
 			String value = getProperty(property);
-			if (StringTool.isProvided(key) && StringTool.isProvided(value)) {
+
+			// An empty selection explicitly overrides the bundled local settings defaults.
+			boolean emptySelection = property == CommonProperty.SETTING_LOCAL_SETTINGS && "".equals(value);
+
+			if (StringTool.isProvided(key) && (StringTool.isProvided(value) || emptySelection)) {
 				setPref(key, value);
 			}
 		}

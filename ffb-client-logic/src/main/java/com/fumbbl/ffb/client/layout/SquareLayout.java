@@ -1,28 +1,30 @@
 package com.fumbbl.ffb.client.layout;
 
 import com.fumbbl.ffb.client.LayoutSettings;
-
-import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.*;
-import static com.fumbbl.ffb.client.layout.LayoutCalculator.row;
-import static com.fumbbl.ffb.client.layout.LayoutCalculator.column;
+import com.fumbbl.ffb.client.UserInterface;
 
 final class SquareLayout extends ClientLayoutManager {
 
-	SquareLayout(LayoutSettings settings) {
-		super(settings);
+	SquareLayout(UserInterface userInterface, LayoutSettings settings) {
+		super(userInterface, settings);
 
-		composition = row(
-				rectangle(HOME_SIDEBAR).fillHeight().shrinkHeight(),
-				pitch(),
-				rectangle(AWAY_SIDEBAR).fillHeight().shrinkHeight(),
-				column(
-						rectangle(LOG).fillHeight().shrinkHeight(),
-						rectangle(SCORE),
-						rectangle(CHAT).fillHeight().shrinkHeight()).fillWidth());
+		setContent(
+				row(
+						row(homeSidebar, field, awaySidebar),
+						expand(column(
+								expand(log),
+								score,
+								expand(chat)))));
 	}
 
 	@Override
-	protected boolean isFlexibleResize() {
+	protected boolean fillWidth() {
 		return settings.isFlexibleSquareResize();
 	}
+
+	@Override
+	protected boolean preserveWidth() {
+		return true;
+	}
+
 }

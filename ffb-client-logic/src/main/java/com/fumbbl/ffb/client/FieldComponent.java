@@ -21,6 +21,7 @@ import com.fumbbl.ffb.client.layer.FieldLayerSketches;
 import com.fumbbl.ffb.client.layer.FieldLayerTackleZones;
 import com.fumbbl.ffb.client.layer.FieldLayerTeamLogo;
 import com.fumbbl.ffb.client.layer.FieldLayerUnderPlayers;
+import com.fumbbl.ffb.client.layout.LayoutPanel;
 import com.fumbbl.ffb.client.overlay.Overlay;
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
 import com.fumbbl.ffb.client.state.ClientState;
@@ -36,7 +37,6 @@ import com.fumbbl.ffb.model.change.ModelChange;
 import com.fumbbl.ffb.model.sketch.SketchState;
 import com.fumbbl.ffb.model.stadium.OnPitchEnhancement;
 
-import javax.swing.JPanel;
 import javax.swing.ToolTipManager;
 import javax.swing.event.MouseInputListener;
 import java.awt.Dimension;
@@ -52,7 +52,7 @@ import java.util.Optional;
 /**
  * @author j129340
  */
-public class FieldComponent extends JPanel implements IModelChangeObserver, MouseInputListener {
+public class FieldComponent extends LayoutPanel implements IModelChangeObserver, MouseInputListener {
 
 	private final FantasyFootballClient fClient;
 
@@ -83,6 +83,7 @@ public class FieldComponent extends JPanel implements IModelChangeObserver, Mous
 												PitchViewport pitchViewport, FontCache fontCache, ClientSketchManager sketchManager,
 												StyleProvider styleProvider) {
 
+		super(Component.FIELD);
 		fClient = pClient;
 		this.pitchViewport = pitchViewport;
 		fLayerField = new FieldLayerPitch(pClient, pitchDimensionProvider, pitchViewport, fontCache);

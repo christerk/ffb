@@ -1,216 +1,302 @@
 package com.fumbbl.ffb.client.layout;
 
-import com.fumbbl.ffb.client.Component;
+import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.LayoutSettings;
+import com.fumbbl.ffb.client.UserInterface;
+
+import javax.swing.JComponent;
+import javax.swing.JDesktopPane;
+import javax.swing.JLayeredPane;
 
 import java.awt.Dimension;
-import java.awt.geom.Rectangle2D;
-import java.util.EnumMap;
-import java.util.Map;
+
+import static com.fumbbl.ffb.client.Component.*;
 
 public abstract class ClientLayoutManager {
 
-	private static final double MINIMUM_VIEWPORT_FRACTION = 0.5;
+	// Dependencies
+	final UserInterface userInterface;
+	private final JDesktopPane desktop;
 
-	private Rectangle2D.Double allocatedBounds;
+	// Configuration
+	protected final ClientLayout layout;
+	protected LayoutSettings settings;
 
-	public enum Area {
-		HOME_SIDEBAR(Component.SIDEBAR),
-		AWAY_SIDEBAR(Component.SIDEBAR),
-		FIELD(Component.FIELD),
-		SCORE(Component.SCORE_BOARD),
-		LOG(Component.LOG),
-		CHAT(Component.CHAT);
+	// Composition
+	private final LayoutComposition composition;
+	private final JLayeredPane root = new JLayeredPane();
+	LayoutPanel content;
 
-		private final Component component;
+	// Components
+	protected final LayoutPanel homeSidebar;
+	protected final LayoutPanel awaySidebar;
+	protected final LayoutPanel field;
+	protected final LayoutPanel score;
+	protected final LayoutPanel log;
+	protected final LayoutPanel chat;
 
-		Area(Component component) {
-			this.component = component;
-		}
-	}
+	// Reference dimensions
+	final Dimension pitch;
+	private final Dimension scoreBoard;
+	final int sidebarWidth;
+	private Dimension referenceSize;
 
-	protected final LayoutSettings settings;
-	protected LayoutCalculator composition;
+	// Runtime state
+	private Dimension appliedSize;
+	double viewportScale;
+	private double guiScale;
 
-	private final Map<Area, LayoutCalculator> boxes = new EnumMap<>(Area.class);
-
-	private Dimension viewportSize;
-	private double viewportScale;
-	private LayoutCalculator.Size arrangedReference;
-
-	protected ClientLayoutManager(LayoutSettings settings) {
+	protected ClientLayoutManager(UserInterface userInterface, LayoutSettings settings) {
+		this.userInterface = userInterface;
+		this.desktop = userInterface.getDesktop();
 		this.settings = settings;
+
+		homeSidebar = userInterface.getSideBarHome();
+		awaySidebar = userInterface.getSideBarAway();
+		field = userInterface.getFieldComponent();
+		score = userInterface.getScoreBar();
+		log = userInterface.getLog();
+		chat = userInterface.getChat();
+
+		layout = settings.getLayout();
+		guiScale = settings.getGuiScale();
+
+		pitch = FIELD.dimension(layout);
+		scoreBoard = SCORE_BOARD.dimension(layout);
+		sidebarWidth = SIDEBAR.dimension(layout).width;
+		composition = new LayoutComposition(field);
 	}
 
-	public static ClientLayoutManager forSettings(LayoutSettings settings) {
+	public static ClientLayoutManager create(UserInterface userInterface,
+			LayoutSettings settings) {
+
 		switch (settings.getLayout()) {
 			case LANDSCAPE:
 			case WIDE:
-				return new LandscapeLayout(settings);
+				return new LandscapeLayout(userInterface, settings);
 
 			case PORTRAIT:
-				return new PortraitLayout(settings);
+				return new PortraitLayout(userInterface, settings);
 
 			case SQUARE:
-				return new SquareLayout(settings);
+				return new SquareLayout(userInterface, settings);
 
 			default:
 				throw new IllegalArgumentException(
-						"Unsupported client layout: " + settings.getLayout());
+						"Unsupported layout: " + settings.getLayout());
 		}
 	}
 
-	protected LayoutCalculator rectangle(Area area) {
-		Dimension size = area.component.dimension(settings.getLayout());
-		LayoutCalculator box = LayoutCalculator.rectangle(size.width, size.height);
-		boxes.put(area, box);
-		return box;
+	// Composition
+	protected LayoutPanel row(LayoutPanel... components) {
+		return composition.arrange(true, components);
 	}
 
-	protected LayoutCalculator pitch() {
-		Dimension size = Area.FIELD.component.dimension(settings.getLayout());
-		LayoutCalculator pitch = LayoutCalculator.proportional(size.width, size.height);
-		boxes.put(Area.FIELD, pitch);
-		return pitch;
+	protected LayoutPanel column(LayoutPanel... components) {
+		return composition.arrange(false, components);
 	}
 
-	protected LayoutCalculator.Size referenceSize(Area area) {
-		return boxes.get(area).referenceSize();
+	protected LayoutPanel expand(LayoutPanel component) {
+		return composition.expand(component);
 	}
 
-	protected LayoutCalculator.Size defaultReferenceContentSize() {
-		return composition.referenceSize();
+	protected void setContent(LayoutPanel content) {
+		this.content = content;
+		referenceSize = content.referenceSize(layout);
+		root.add(content, JLayeredPane.DEFAULT_LAYER);
 	}
 
-	protected LayoutCalculator.Size referenceContentSize() {
-		return defaultReferenceContentSize();
+	protected void addOverlay(JComponent overlay) {
+		root.add(overlay, JLayeredPane.PALETTE_LAYER);
 	}
 
-	protected boolean isFlexibleResize() {
+	// Layout behaviour
+	protected boolean preserveWidth() {
 		return false;
 	}
 
-	public void resize(Dimension viewportSize) {
-		LayoutCalculator.Size reference = referenceContentSize();
-		if (!viewportSize.equals(this.viewportSize)) {
-			resize(viewportSize, viewportScale(viewportSize, reference), reference);
-		} else if (reference.width != arrangedReference.width || reference.height != arrangedReference.height) {
-			resize(viewportSize, viewportScale, reference);
+	protected boolean preservePitchSize() {
+		return true;
+	}
+
+	protected boolean fillWidth() {
+		return false;
+	}
+
+	protected boolean fillHeight() {
+		return false;
+	}
+
+	// Accessors
+	public JComponent getRoot() {
+		return root;
+	}
+
+	public ClientLayout getLayout() {
+		return layout;
+	}
+
+	// Events
+	public void windowResized() {
+		Dimension available = desktop.getSize();
+
+		if (available.equals(appliedSize)) {
+			return;
+		}
+
+		if (available.width <= 0 || available.height <= 0) {
+			return;
+		}
+
+		viewportScale = calculateViewportScale(available);
+		applyLayout();
+	}
+
+	public void resetWindowSize() {
+		userInterface.getWindowSizing().setContentSize(defaultContentSize());
+
+		appliedSize = null;
+		windowResized();
+	}
+
+	public void settingsChanged(LayoutSettings settings) {
+		boolean previousFillWidth = fillWidth();
+		boolean previousFillHeight = fillHeight();
+
+		this.settings = settings;
+
+		if (guiScale != settings.getGuiScale()) {
+			guiScaleChanged(settings.getGuiScale());
+		} else if (previousFillWidth != fillWidth() || previousFillHeight != fillHeight()) {
+			applyLayout();
 		}
 	}
 
-	protected void resize(Dimension viewportSize, double scale) {
-		resize(viewportSize, scale, referenceContentSize());
+	private void guiScaleChanged(double scale) {
+		guiScale = scale;
+
+		if (preserveWidth()) {
+			applyLayout();
+		} else {
+			resizeWidth();
+		}
 	}
 
-	private void resize(Dimension viewportSize, double scale, LayoutCalculator.Size reference) {
-		this.viewportSize = new Dimension(viewportSize);
-		viewportScale = scale;
-		arrangedReference = reference;
+	// Layout application
+	private void applyLayout() {
+		sizeComponents();
 
-		double width = Math.min(viewportSize.width, reference.width * scale);
-		double height = Math.min(viewportSize.height, reference.height * scale);
+		int width = preserveWidth() ? contentWidth() : content.getPreferredSize().width;
 
-		if (isFlexibleResize()) {
-			width = viewportSize.width;
-			height = viewportSize.height;
+		layoutContent(width);
+	}
+
+	void resizeWidth() {
+		sizeComponents();
+
+		int width = content.getPreferredSize().width;
+
+		userInterface.getWindowSizing().setContentSize(new Dimension(width, desktop.getHeight()));
+
+		layoutContent(width);
+	}
+
+	protected void layoutContent(int width) {
+		int height = fillHeight() ? desktop.getHeight() : contentHeight();
+
+		if (fillWidth()) {
+			width = desktop.getWidth();
 		}
 
-		allocatedBounds = new Rectangle2D.Double(
-				(viewportSize.width - width) / 2, 0, width, height);
+		root.setBounds((desktop.getWidth() - width) / 2, 0, width, height);
+		content.setBounds(0, 0, width, height);
+		root.validate();
 
-		composition.arrange(
-				allocatedBounds.x, allocatedBounds.y,
-				width, height, runtimeGuiScale());
+		appliedSize = desktop.getSize();
+
+		userInterface.refreshLayout(runtimeGuiScale(), pitchScale());
 	}
 
-	protected double viewportScale(Dimension availableSize,
-			LayoutCalculator.Size reference) {
+	private void sizeComponents() {
+		double gui = runtimeGuiScale();
+		double scale = pitchScale();
 
-		return Math.min(
-				availableSize.width / reference.width,
-				availableSize.height / reference.height);
+		int sidebar = (int) (sidebarWidth * gui);
+		int scoreHeight = (int) (scoreBoard.height * gui);
+		int pitchWidth = (int) Math.round(pitch.width * scale);
+		int pitchHeight = (int) Math.round(pitch.height * scale);
+
+		setPreferredSize(homeSidebar, sidebar, 0);
+		setPreferredSize(awaySidebar, sidebar, 0);
+		setPreferredSize(field, pitchWidth, pitchHeight);
+		setPreferredSize(score, 0, scoreHeight);
 	}
 
-	public double guiScale(Dimension availableSize) {
-		return settings.getGuiScale() * viewportScale(availableSize, referenceContentSize());
+	private void setPreferredSize(JComponent component, int width, int height) {
+		component.setPreferredSize(new Dimension(width, height));
+
+		// Changing the preferred size alone does not invalidate the layout hierarchy.
+		// Explicitly invalidate so root.validate() applies the new dimensions
+		// before we rebuild the component's graphics buffers.
+		component.invalidate();
 	}
 
-	public double viewportScale() {
-		return viewportScale;
-	}
-
-	public double runtimeGuiScale() {
-		return settings.getGuiScale() * viewportScale;
-	}
-
-	public double pitchScale() {
-		return bounds(Area.FIELD).width / referenceSize(Area.FIELD).width;
-	}
-
-	public Dimension viewportSize() {
-		return new Dimension(viewportSize);
-	}
-
-	public Rectangle2D.Double bounds(Area area) {
-		return boxes.get(area).bounds();
-	}
-
-	public Dimension minimumContentSize() {
-		LayoutCalculator.Size reference = referenceContentSize();
-
-		return new Dimension(
-				(int) (reference.width * MINIMUM_VIEWPORT_FRACTION),
-				(int) (reference.height * MINIMUM_VIEWPORT_FRACTION));
-	}
+	// Dimensions
 
 	public Dimension defaultContentSize() {
-		LayoutCalculator.Size reference = referenceContentSize();
-
-		return new Dimension(
-				(int) Math.ceil(reference.width),
-				(int) Math.ceil(reference.height));
+		return new Dimension((int) Math.ceil(referenceWidth()), referenceHeight());
 	}
 
-	public Rectangle2D.Double homeReserveBoxBounds() {
-		Rectangle2D.Double home = bounds(Area.HOME_SIDEBAR);
-		Dimension size = Component.BOX.dimension(settings.getLayout());
-
-		return new Rectangle2D.Double(
-				home.x,
-				home.y,
-				size.width * runtimeGuiScale(),
-				size.height * runtimeGuiScale());
-	}
-
-	public Rectangle2D.Double allocatedBounds() {
-		return allocatedBounds;
-	}
-
-	public double nominalPitchHeight() {
-		return referenceSize(Area.FIELD).height * viewportScale;
-	}
-
-	public double widthForPitchHeight(double requestedHeight, double minimumHeight, int contentWidthLimit) {
-		if (viewportScale <= 0) {
-			return 0;
+	private double referenceWidth() {
+		if (preserveWidth()) {
+			return referenceSize.width;
 		}
 
-		double referenceHeight = referenceSize(Area.FIELD).height;
-		return composition.fitWidth(contentWidthLimit, allocatedBounds.height, runtimeGuiScale(),
-				requestedHeight / referenceHeight, minimumHeight / referenceHeight);
+		int guiWidth = referenceSize.width - pitch.width;
+
+		return guiWidth * guiScale + pitch.width * pitchFactor();
 	}
 
-	public void rememberContentWidth(double fittedWidth) {
-		double offset = fittedWidth / viewportScale - defaultReferenceContentSize().width;
-		settings.setDividerOffset(offset);
+	private int referenceHeight() {
+		return referenceSize.height;
 	}
 
-	public int prepareGuiScaleChange(ClientLayoutManager previous, Dimension viewport) {
-		return viewport.width;
+	private int contentWidth() {
+		return (int) Math.round(referenceWidth() * viewportScale);
 	}
 
-	public LayoutSettings getSettings() {
-		return settings;
+	private int contentHeight() {
+		return (int) Math.round(referenceHeight() * viewportScale);
 	}
+
+	// Scaling
+	private double calculateViewportScale(Dimension available) {
+		return Math.min(
+				available.width / referenceWidth(),
+				(double) available.height / referenceHeight());
+	}
+
+	public double guiScaleFor(Dimension available) {
+		return guiScale * calculateViewportScale(available);
+	}
+
+	double runtimeGuiScale() {
+		return guiScale * viewportScale;
+	}
+
+	protected double pitchFactor() {
+		if (preservePitchSize()) {
+			return 1.0;
+		}
+
+		int guiHeight = referenceHeight() - pitch.height;
+		double availableHeight = referenceHeight() - guiHeight * guiScale;
+
+		return availableHeight / pitch.height;
+	}
+
+	double pitchScale() {
+		return pitchFactor() * viewportScale;
+	}
+
 }

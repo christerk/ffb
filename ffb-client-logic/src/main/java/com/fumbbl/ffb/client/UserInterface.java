@@ -10,9 +10,8 @@ import com.fumbbl.ffb.client.dialog.DialogManager;
 import com.fumbbl.ffb.client.dialog.IDialog;
 import com.fumbbl.ffb.client.dialog.IDialogCloseListener;
 import com.fumbbl.ffb.client.layout.ClientLayoutManager;
-import com.fumbbl.ffb.client.layout.ClientLayoutPanel;
-import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.FIELD;
-import static com.fumbbl.ffb.client.layout.ClientLayoutPanel.pixelBounds;
+import com.fumbbl.ffb.client.layout.WindowSizing;
+
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
 import com.fumbbl.ffb.client.sound.SoundEngine;
 import com.fumbbl.ffb.client.ui.ChatComponent;
@@ -36,7 +35,6 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
-import java.util.EnumMap;
 
 /**
  * @author Kalimar
@@ -74,11 +72,9 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final PitchViewport pitchViewport;
 	private final ReserveBoxViewport reserveBoxViewport;
 	private final SetupDragHitTester setupDragHitTester;
-	private final ClientLayoutPanel layoutPanel;
-	private final LogDividerComponent logDivider;
 	private final Timer resizeRelayoutTimer;
 	private final Timer menuResizeTimer;
-	private final WindowSizing windowSizing = new WindowSizing();
+	private final WindowSizing windowSizing;
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
 
 	/**
@@ -91,17 +87,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 
 		fClient = pClient;
 
-		ClientLayout layout = LayoutSettings.parseLayout(fClient.getProperty(CommonProperty.SETTING_UI_LAYOUT));
-		// TODO: Load divider offsets and resizing preferences from client settings.
-		EnumMap<ClientLayout, Double> dividerOffsets = new EnumMap<>(ClientLayout.class);
-		boolean preservePitchSize = true;
-		boolean flexiblePortraitResize = true;
-		boolean flexibleSquareResize = true;
-
-		LayoutSettings settings = new LayoutSettings(layout,
-				LayoutSettings.parseGuiScale(pClient.getProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR)),
-				dividerOffsets, preservePitchSize, flexiblePortraitResize, flexibleSquareResize);
-		activeLayout = ClientLayoutManager.forSettings(settings);
+		LayoutSettings settings = LayoutSettings.load(pClient);
+		ClientLayout layout = settings.getLayout();
 		double guiScale = settings.getGuiScale();
 
 		uiDimensionProvider = new UiDimensionProvider(layout, guiScale);
@@ -132,7 +119,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		});
 		resizeRelayoutTimer.setRepeats(false);
 		menuResizeTimer = new Timer(100, e -> {
-			if (!isGuiScaleDialogOpen()) {
+			if (!isLayoutSettingsDialogOpen()) {
 				refreshScaledMenus();
 			}
 		});
@@ -152,10 +139,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fSideBarAway = new SideBarComponent(getClient(), false, uiDimensionProvider, dugoutDimensionProvider, styleProvider,
 				fontCache, markerService);
 		fDesktop = new JDesktopPane();
-		logDivider = new LogDividerComponent(this, fDesktop, fFieldComponent, windowSizing, () -> activeLayout,
-				this::applyClientLayout);
-		layoutPanel = new ClientLayoutPanel(fFieldComponent, fSideBarHome, fSideBarAway, fScoreBar, fLog, fChat,
-				logDivider);
+		windowSizing = new WindowSizing(this, fDesktop);
 
 		getRootPane().addComponentListener(new ComponentAdapter() {
 			@Override
@@ -170,29 +154,35 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			}
 		});
 		fClient.getActionKeyBindings().addWindowBindings(fDesktop, this);
-		fDesktop.add(layoutPanel, -1);
+		replaceLayout(settings);
 		getContentPane().add(fDesktop, BorderLayout.CENTER);
 		fDesktop.setPreferredSize(activeLayout.defaultContentSize());
 		pack();
-		Dimension saved = windowSizing.restore(fClient.getProperty(CommonProperty.SETTING_WINDOW_SIZE), getSize());
-		setWindowSize(saved);
+		windowSizing.restore(fClient.getProperty(CommonProperty.SETTING_WINDOW_SIZE));
 
 		menuResizeTimer.restart();
 
 	}
 
 	public void applyClientLayout() {
-		activeLayout.resize(fDesktop.getSize());
+		activeLayout.windowResized();
+	}
 
-		ClientLayout layout = activeLayout.getSettings().getLayout();
+	public void refreshLayout(double guiScale, double pitchScale) {
+		ClientLayout layout = activeLayout.getLayout();
 
 		ClientLayout previousLayout = uiDimensionProvider.getLayout();
 		double previousGuiScale = uiDimensionProvider.effectiveScale();
 		double previousPitchScale = pitchDimensionProvider.effectiveScale();
 
-		uiDimensionProvider.configure(layout, activeLayout.runtimeGuiScale());
-		pitchViewport.configure(layout, activeLayout.pitchScale(), pixelBounds(activeLayout.bounds(FIELD)));
-		reserveBoxViewport.setViewportBounds(pixelBounds(activeLayout.homeReserveBoxBounds()));
+		uiDimensionProvider.configure(layout, guiScale);
+
+		Rectangle fieldBounds = SwingUtilities.convertRectangle(
+				fFieldComponent.getParent(),
+				fFieldComponent.getBounds(),
+				fDesktop);
+
+		pitchViewport.configure(layout, pitchScale, fieldBounds);
 
 		if (previousLayout != layout
 				|| previousGuiScale != uiDimensionProvider.effectiveScale()
@@ -201,11 +191,18 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			fontCache.clear();
 		}
 
-		layoutPanel.apply(activeLayout, logDivider.boundsFor(activeLayout));
 		UIManager.put("ToolTip.font", fontCache.font(Font.PLAIN, 14, uiDimensionProvider));
 
 		fSideBarHome.layoutChanged();
 		fSideBarAway.layoutChanged();
+
+		Rectangle boxBounds = SwingUtilities.convertRectangle(
+				fSideBarHome,
+				fSideBarHome.getBoxComponent().getBounds(),
+				fDesktop);
+
+		reserveBoxViewport.setViewportBounds(boxBounds);
+
 		fScoreBar.layoutChanged();
 		fLog.layoutChanged();
 		fChat.layoutChanged();
@@ -234,44 +231,39 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		fDesktop.repaint();
 	}
 
-	public double getGuiScalePreference() {
-		return activeLayout.getSettings().getGuiScale();
-	}
-
-	public void setLayout(ClientLayout layout, double guiScale) {
-		ClientLayoutManager previousLayout = activeLayout;
-		LayoutSettings settings = activeLayout.getSettings();
-
-		boolean orientationChanged = settings.getLayout() != layout;
-
-		activeLayout = ClientLayoutManager.forSettings(settings.withLayoutAndGuiScale(layout, guiScale));
-
-		if (orientationChanged) {
-			windowSizing.enforceMinimumSize(this, fDesktop, activeLayout.minimumContentSize());
+	public void setLayout(LayoutSettings settings) {
+		if (activeLayout.getLayout() != settings.getLayout()) {
+			replaceLayout(settings);
+			activeLayout.windowResized();
 		} else {
-			windowSizing.applyContentWidth(this, fDesktop,
-					activeLayout.prepareGuiScaleChange(previousLayout, fDesktop.getSize()), activeLayout.minimumContentSize());
+			activeLayout.settingsChanged(settings);
 		}
 
-		applyClientLayout();
 		menuResizeTimer.restart();
 	}
 
-	public void previewGuiScale(double guiScale) {
-		setLayout(activeLayout.getSettings().getLayout(), guiScale);
+	private void replaceLayout(LayoutSettings settings) {
+		if (activeLayout != null) {
+			fDesktop.remove(activeLayout.getRoot());
+		}
+
+		activeLayout = ClientLayoutManager.create(this, settings);
+		fDesktop.add(activeLayout.getRoot(), JLayeredPane.FRAME_CONTENT_LAYER);
 	}
 
-	public boolean isGuiScaleDialogOpen() {
-		return currentDialog != null && currentDialog.getId() == DialogId.SCALING_FACTOR;
+	public boolean isLayoutSettingsDialogOpen() {
+		return currentDialog != null && currentDialog.getId() == DialogId.LAYOUT_SETTINGS;
 	}
 
 	private void refreshScaledMenus() {
+		// Use the root pane dimensions because scaling the menu changes
+		// the available desktop height, which could cause a resize loop.
 		Dimension size = getRootPane().getSize();
 		if (size.width <= 0 || size.height <= 0) {
 			return;
 		}
 
-		if (getGameMenuBar().layoutChanged(activeLayout.getSettings().getLayout(), activeLayout.guiScale(size))) {
+		if (getGameMenuBar().layoutChanged(activeLayout.getLayout(), activeLayout.guiScaleFor(size))) {
 			refreshBackgroundInteraction();
 		}
 	}
@@ -282,31 +274,26 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		}
 	}
 
+	public WindowSizing getWindowSizing() {
+		return windowSizing;
+	}
+
 	void growWindow() {
-		resizeWindow(windowSizing.grow(getSize()));
+		windowSizing.grow();
 	}
 
 	void shrinkWindow() {
-		resizeWindow(windowSizing.shrink(getSize()));
+		windowSizing.shrink();
 	}
 
-	void resetWindowSize() {
-		resizeWindow(
-				windowSizing.windowSizeFor(this, fDesktop, activeLayout.defaultContentSize()));
-	}
-
-	private void resizeWindow(Dimension desired) {
+	public void resetWindowSize() {
 		setExtendedState(JFrame.NORMAL);
-		setWindowSize(desired);
-	}
-
-	private void setWindowSize(Dimension desired) {
-		windowSizing.setWindowSize(this, fDesktop, desired, activeLayout.minimumContentSize());
+		activeLayout.resetWindowSize();
 	}
 
 	public void persistWindowSize() {
 		if (isShowing() && getExtendedState() == JFrame.NORMAL) {
-			String size = windowSizing.encode(getSize());
+			String size = windowSizing.encode();
 			if (!size.equals(fClient.getProperty(CommonProperty.SETTING_WINDOW_SIZE))) {
 				fClient.setProperty(CommonProperty.SETTING_WINDOW_SIZE, size);
 				fClient.saveUserSettings(false);
@@ -397,7 +384,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	public Rectangle getLayoutBounds() {
-		return pixelBounds(activeLayout.allocatedBounds());
+		return activeLayout.getRoot().getBounds();
 	}
 
 	public SetupDragHitTester getSetupDragHitTester() {
@@ -434,6 +421,8 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	private void initOnUiThread(GameOptions gameOptions) {
+
+		setLayout(LayoutSettings.load(getClient()));
 
 		if (gameOptions != null && ArrayTool.isProvided(gameOptions.getOptions())) {
 			getStatusReport().init(gameOptions);
@@ -515,7 +504,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	}
 
 	public Point toClientContentPoint(java.awt.Component source, Point point) {
-		return SwingUtilities.convertPoint(source, point, layoutPanel);
+		return SwingUtilities.convertPoint(source, point, fDesktop);
 	}
 
 	public void windowActivated(WindowEvent pE) {
@@ -550,7 +539,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 			currentDialog = null;
 		}
 		switch (pDialog.getId()) {
-			case SCALING_FACTOR:
+			case LAYOUT_SETTINGS:
 				refreshScaledMenus();
 				break;
 			case LEAVE_GAME:

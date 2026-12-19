@@ -1,8 +1,7 @@
 package com.fumbbl.ffb.client;
 
+import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.IClientPropertyValue;
-
-import java.util.EnumMap;
 
 public class LayoutSettings {
 
@@ -14,26 +13,29 @@ public class LayoutSettings {
 
 	private final ClientLayout layout;
 	private final double guiScale;
-	private final EnumMap<ClientLayout, Double> dividerOffsets;
-	private final boolean preservePitchSize;
 	private final boolean flexiblePortraitResize;
 	private final boolean flexibleSquareResize;
 
-	public LayoutSettings(ClientLayout layout, double guiScale,
-			EnumMap<ClientLayout, Double> dividerOffsets,
-			boolean preservePitchSize,
-			boolean flexiblePortraitResize,
+	public LayoutSettings(ClientLayout layout, double guiScale, boolean flexiblePortraitResize,
 			boolean flexibleSquareResize) {
 
 		this.layout = layout;
-		this.guiScale = Double.isFinite(guiScale)
-				? Math.max(MIN_GUI_SCALE, Math.min(guiScale, MAX_GUI_SCALE))
-				: MAX_GUI_SCALE;
-
-		this.dividerOffsets = new EnumMap<>(dividerOffsets);
-		this.preservePitchSize = preservePitchSize;
+		this.guiScale = guiScale;
 		this.flexiblePortraitResize = flexiblePortraitResize;
 		this.flexibleSquareResize = flexibleSquareResize;
+	}
+
+	public static LayoutSettings load(FantasyFootballClient client) {
+		String layoutSetting = client.getProperty(CommonProperty.SETTING_UI_LAYOUT);
+		String scaleSetting = client.getProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR);
+		String portraitSetting = client.getProperty(CommonProperty.SETTING_FLEXIBLE_PORTRAIT_RESIZE);
+		String squareSetting = client.getProperty(CommonProperty.SETTING_FLEXIBLE_SQUARE_RESIZE);
+
+		return new LayoutSettings(
+				parseLayout(layoutSetting),
+				Double.parseDouble(scaleSetting),
+				IClientPropertyValue.SETTING_FLEXIBLE_PORTRAIT_RESIZE_ON.equals(portraitSetting),
+				IClientPropertyValue.SETTING_FLEXIBLE_SQUARE_RESIZE_ON.equals(squareSetting));
 	}
 
 	public ClientLayout getLayout() {
@@ -42,18 +44,6 @@ public class LayoutSettings {
 
 	public double getGuiScale() {
 		return guiScale;
-	}
-
-	public double getDividerOffset() {
-		return dividerOffsets.getOrDefault(layout, 0.0);
-	}
-
-	public void setDividerOffset(double offset) {
-		dividerOffsets.put(layout, offset);
-	}
-
-	public boolean isPreservePitchSize() {
-		return preservePitchSize;
 	}
 
 	public static double parseGuiScale(String value) {
@@ -72,22 +62,13 @@ public class LayoutSettings {
 		return flexibleSquareResize;
 	}
 
-	public LayoutSettings withLayoutAndGuiScale(ClientLayout layout, double guiScale) {
-		return new LayoutSettings(layout, guiScale, dividerOffsets,
-				preservePitchSize, flexiblePortraitResize, flexibleSquareResize);
-	}
-
 	public static ClientLayout parseLayout(String orientation) {
-		if (orientation != null) {
-			switch (orientation) {
-				case IClientPropertyValue.SETTING_LAYOUT_PORTRAIT:
-					return ClientLayout.PORTRAIT;
-				case IClientPropertyValue.SETTING_LAYOUT_SQUARE:
-					return ClientLayout.SQUARE;
-				case IClientPropertyValue.SETTING_LAYOUT_WIDE:
-					return ClientLayout.WIDE;
+		for (ClientLayout layout : ClientLayout.values()) {
+			if (layout.getPropertyValue().equals(orientation)) {
+				return layout;
 			}
 		}
+
 		return ClientLayout.LANDSCAPE;
 	}
 

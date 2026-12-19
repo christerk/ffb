@@ -5,11 +5,13 @@ import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.Weather;
 import com.fumbbl.ffb.client.ClientData;
 import com.fumbbl.ffb.client.ClientLayout;
+import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.IconCache;
 import com.fumbbl.ffb.client.StyleProvider;
+import com.fumbbl.ffb.client.layout.LayoutPanel;
 import com.fumbbl.ffb.client.util.UtilClientGraphics;
 import com.fumbbl.ffb.mechanics.GameMechanic;
 import com.fumbbl.ffb.mechanics.Mechanic;
@@ -17,7 +19,6 @@ import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.util.StringTool;
 
-import javax.swing.JPanel;
 import javax.swing.ToolTipManager;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -35,7 +36,7 @@ import java.util.stream.Collectors;
 /**
  * @author Kalimar
  */
-public class ScoreBarComponent extends JPanel implements MouseMotionListener {
+public class ScoreBarComponent extends LayoutPanel implements MouseMotionListener {
 
 	private static final String _TURN = "Turn";
 
@@ -75,6 +76,7 @@ public class ScoreBarComponent extends JPanel implements MouseMotionListener {
 
 	public ScoreBarComponent(FantasyFootballClient pClient, DimensionProvider dimensionProvider,
 													 StyleProvider styleProvider, FontCache fontCache) {
+		super(Component.SCORE_BOARD);
 		fClient = pClient;
 		this.dimensionProvider = dimensionProvider;
 		this.styleProvider = styleProvider;

@@ -71,6 +71,10 @@ public enum CommonProperty {
 	SETTING_SCALE_FACTOR("setting.scaleFactor", "Client Size", "Configuration"),
 	SETTING_WINDOW_SIZE("setting.windowSize", "Window Size", "Configuration"),
 	SETTING_GUI_SCALE_FACTOR("setting.guiScaleFactor", "GUI Scale", "Configuration"),
+	SETTING_FLEXIBLE_PORTRAIT_RESIZE("setting.flexiblePortraitResize", "Flexible Portrait Resize", "Configuration"),
+	SETTING_FLEXIBLE_SQUARE_RESIZE("setting.flexibleSquareResize", "Flexible Square Resize", "Configuration"),
+	SETTING_LANDSCAPE_PITCH_FACTOR("setting.landscapePitchFactor", "Landscape Pitch Factor", "Configuration"),
+	SETTING_WIDE_PITCH_FACTOR("setting.widePitchFactor", "Wide Pitch Factor", "Configuration"),
 	// Retained to read settings sent by older clients and servers.
 	SETTING_DYNAMIC_PITCH_SCALING("setting.dynamicPitchScaling", "Dynamic Pitch Scaling", "Configuration"),
 	// usually this should now be called differently, but changing the key would reset the setting
@@ -115,7 +119,9 @@ public enum CommonProperty {
 		SETTING_TACKLEZONES_SPECTATOR_MODE, SETTING_TACKLEZONES_CONTOUR, SETTING_TZ_COLOR_HOME, SETTING_TZ_COLOR_AWAY,
 		SETTING_CLICK_START_SKETCH, SETTING_CLICK_ADD_POINT, SETTING_CLICK_END_SKETCH, SETTING_BACKGROUND_MENTION,
 		SETTING_FONT_COLOR_MENTION, SETTING_AUTOCOMPLETE, SETTING_SOUND_SPECTATOR_CAPTIONS,
-		SETTING_DIALOG_KEY_DELAY, SETTING_DODGE_BLOCK
+		SETTING_DIALOG_KEY_DELAY, SETTING_DODGE_BLOCK, SETTING_FLEXIBLE_PORTRAIT_RESIZE,
+		SETTING_FLEXIBLE_SQUARE_RESIZE, SETTING_LANDSCAPE_PITCH_FACTOR,
+		SETTING_WIDE_PITCH_FACTOR,
 	};
 
 	/**

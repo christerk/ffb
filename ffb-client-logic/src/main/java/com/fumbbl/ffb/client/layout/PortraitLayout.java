@@ -1,37 +1,28 @@
 package com.fumbbl.ffb.client.layout;
 
 import com.fumbbl.ffb.client.LayoutSettings;
-
-import static com.fumbbl.ffb.client.layout.ClientLayoutManager.Area.*;
-import static com.fumbbl.ffb.client.layout.LayoutCalculator.row;
-import static com.fumbbl.ffb.client.layout.LayoutCalculator.column;
+import com.fumbbl.ffb.client.UserInterface;
 
 final class PortraitLayout extends ClientLayoutManager {
 
-	private final LayoutCalculator.Size reference;
+	PortraitLayout(UserInterface userInterface, LayoutSettings settings) {
+		super(userInterface, settings);
 
-	PortraitLayout(LayoutSettings settings) {
-		super(settings);
-
-		composition = column(
-				row(
-						rectangle(HOME_SIDEBAR).fillHeight().shrinkHeight(),
-						pitch(),
-						rectangle(AWAY_SIDEBAR).fillHeight().shrinkHeight()),
-				rectangle(SCORE).fillWidth().shrinkWidth(),
-				row(
-						rectangle(LOG), rectangle(CHAT)).fillWidth().fillHeight().shrinkWidth());
-
-		reference = composition.sizeAtHeight(composition.referenceSize().height, settings.getGuiScale());
+		setContent(
+				column(
+						row(homeSidebar, field, awaySidebar),
+						score,
+						expand(row(expand(log), expand(chat)))));
 	}
 
 	@Override
-	protected LayoutCalculator.Size defaultReferenceContentSize() {
-		return reference;
-	}
-
-	@Override
-	protected boolean isFlexibleResize() {
+	protected boolean fillHeight() {
 		return settings.isFlexiblePortraitResize();
 	}
+
+	@Override
+	protected boolean preservePitchSize() {
+		return false;
+	}
+
 }

@@ -50,6 +50,11 @@ public interface IClientPropertyValue extends CommonPropertyValue {
 	String SETTING_LAYOUT_SQUARE = "layoutSquare";
 	String SETTING_LAYOUT_WIDE = "layoutWide";
 
+	String SETTING_FLEXIBLE_PORTRAIT_RESIZE_ON = "flexiblePortraitResizeOn";
+	String SETTING_FLEXIBLE_PORTRAIT_RESIZE_OFF = "flexiblePortraitResizeOff";
+	String SETTING_FLEXIBLE_SQUARE_RESIZE_ON = "flexibleSquareResizeOn";
+	String SETTING_FLEXIBLE_SQUARE_RESIZE_OFF = "flexibleSquareResizeOff";
+
 	String SETTING_TEAM_LOGOS_BOTH = "teamLogosBoth";
 	String SETTING_TEAM_LOGOS_OWN = "teamLogosOwn";
 	String SETTING_TEAM_LOGOS_NONE = "teamLogosNone";

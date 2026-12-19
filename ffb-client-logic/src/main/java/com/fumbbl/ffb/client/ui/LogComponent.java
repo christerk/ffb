@@ -3,15 +3,16 @@ package com.fumbbl.ffb.client.ui;
 import com.fumbbl.ffb.client.ActionKeyGroup;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.ClientReplayer;
+import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.ParagraphStyle;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.TextStyle;
+import com.fumbbl.ffb.client.layout.LayoutPanel;
 import com.fumbbl.ffb.client.util.UiDispatcher;
 
 import javax.swing.BorderFactory;
-import javax.swing.JPanel;
 import javax.swing.text.BadLocationException;
 import java.awt.BorderLayout;
 import java.awt.event.MouseEvent;
@@ -22,7 +23,7 @@ import java.util.Map;
 /**
  * @author Kalimar
  */
-public class LogComponent extends JPanel implements MouseMotionListener, IReplayMouseListener {
+public class LogComponent extends LayoutPanel implements MouseMotionListener, IReplayMouseListener {
 
 	private final ChatLogScrollPane fLogScrollPane;
 	private final ChatLogTextPane fLogTextPane;
@@ -39,6 +40,7 @@ public class LogComponent extends JPanel implements MouseMotionListener, IReplay
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
 
 	public LogComponent(FantasyFootballClient pClient, StyleProvider styleProvider, DimensionProvider dimensionProvider) {
+		super(Component.LOG);
 		fClient = pClient;
 		this.styleProvider = styleProvider;
 		this.dimensionProvider = dimensionProvider;

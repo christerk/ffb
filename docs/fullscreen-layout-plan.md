@@ -6,55 +6,53 @@ Use a game-style client layout in which the pitch is fitted proportionally into 
 
 ## Current Status
 
-Updated 2026-12-15.
+Updated 2026-12-19.
 
-- Phases 1–14 established the viewport, coordinate mapping, dynamic resizing and consistent pitch geometry.
-- Phase 15 includes the original viewport-based windowed layout and the subsequent composition, divider and architecture refactors. The core architecture is complete; window snapping remains open.
-- Phase 16 implemented live dialog resizing and lifecycle preservation. Full desktop validation remains part of Phase 20.
-- Phase 17 implemented and committed animation rendering and rescaling through the existing pitch rendering pipeline. Release regression validation remains part of Phase 20.
-- Phase 18 is complete. Temporary field marking fixes were manually tested successfully.
-- Phase 19 is next and covers settings and persistence. Phase 20 covers visual polish and final validation.
-- Phase 21 is the fullscreen and Wide redesign. The current windowed layout refactor can ship before that redesign.
+**Next task — Phase 20.** Validate the windowed layouts, starting with sidebar sizing, divider limits and scorebar rendering. Verify server persistence separately before release.
 
-The windowed layout refactor has been committed, obsolete tests were removed and relevant regression tests adapted. The full `mvn clean install` was reported successful after the class renames. Final release validation remains open.
+- Phases 1–14 established viewport scaling, coordinate mapping and pitch geometry.
+- Phase 15 is complete for the current windowed layouts. Window snapping remains open.
+- Phases 16–18 implemented live dialog resizing, animation rescaling and restoration of temporary field markings. Phase 20 covers regression testing.
+- Phase 19 is complete for client settings. The selected layout persisted in a local reconnect test with an empty local-only list. A failure with the default list still needs investigation.
+- Phase 21 covers fullscreen and an independent Wide layout. The current Wide arrangement can ship with the windowed release after Phase 20 validation.
 
-**Next task**
-
-Continue with Settings and Persistence in Phase 19. Window snapping remains open in Phase 15.
+The earlier class-renaming checkpoint passed `mvn clean install`. The latest visibility cleanup compiled. Run the full build again on the release branch.
 
 ### PR review
 
-The change set is substantial. The earlier review checkpoint called for discussing with CJ whether to review the architecture first, review the branch in logical stages, or split the work into smaller PRs. The outcome of that discussion is not recorded here. Establish the intended release scope before expanding it further; obtain fresh Git statistics when needed.
+The change set is substantial. The earlier review checkpoint called for discussing with CJ whether to review the architecture first, review the branch in logical stages, or split the work into smaller PRs. The outcome of that discussion is not recorded here. Confirm the intended release scope and obtain fresh Git statistics when needed.
 
 ## Current Architecture
 
-| Class                                               | Responsibility                                                                                                                           |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `LayoutSettings` / `Component`                      | Layout preferences and reference component dimensions.                                                                                   |
-| `ClientLayoutManager`                               | Selects and manages the layout, reference dimensions, viewport and GUI scales, and calculated component bounds.                          |
-| `LandscapeLayout`, `PortraitLayout`, `SquareLayout` | Declare component compositions and reference sizing policies. Wide shares Landscape with different reference dimensions until Phase 21. |
-| `LayoutCalculator`                                  | Recursively measures, fits and arranges nested rows and columns, including the proportional pitch.                                       |
-| `PitchViewport`, `ReserveBoxViewport`               | Coordinate transforms and geometry for pitch and reserve-box rendering and input. Animations use `PitchViewport` for projection.         |
-| `AnimationProjector`                               | Projects the current point along the animation trajectory through the live pitch viewport.                                              |
-| `AnimationFrame`                                   | Draws icons and generated artwork at the current pitch scale and records the affected pixel bounds.                                     |
-| `FieldLayerRangeRuler`                             | Draws the range ruler and redraws the active animation frame when the pitch layers are rebuilt.                                         |
-| `ClientLayoutPanel`                                 | Applies calculated bounds to Swing components; does not calculate layout geometry.                                                       |
-| `LogDividerComponent`                               | Owns divider interaction and resize policy; uses the manager's sizing operations and `WindowSizing`.                                     |
-| `WindowSizing`                                      | Native window dimensions, screen constraints, minimum size, grow/shrink and restoration.                                                 |
-| `UserInterface`                                     | Coordinates layout application, dimension providers, viewport updates, component refresh and dialog scaling.                             |
+| Class | Responsibility |
+| --- | --- |
+| `UserInterface` | Owns the desktop and active layout. Replaces the layout root, updates dimension providers and viewports, and refreshes components and dialogs. |
+| `ClientLayoutManager` | Creates the selected layout, manages its root and overlays, calculates scales and preferred sizes, and applies settings and resize events. |
+| `LandscapeLayout`, `PortraitLayout`, `SquareLayout` | Declare rows, columns, expansion and sizing policies. Wide currently uses Landscape with its own dimensions and divider preference. |
+| `LayoutSettings` | Loads the layout, GUI scale and flexible resize preferences. |
+| `Component` and `LayoutPanel` | Supply reference dimensions for each layout. A panel can represent a single component or a nested group. |
+| `LayoutComposition` | Measures nested rows and columns and builds Swing `GroupLayout` groups for positioning and space distribution. |
+| `PitchDivider` | Positions the handle, handles dragging, limits the requested pitch factor and saves or resets it. |
+| `WindowSizing` | Applies native window sizes, handles grow and shrink actions, and restores window dimensions. |
+| `PitchViewport`, `ReserveBoxViewport` | Convert coordinates for rendering and input. Animations use the live pitch viewport. |
+| `AnimationProjector`, `AnimationFrame`, `FieldLayerRangeRuler` | Project animation progress, draw frames at the current pitch scale and restore active frames after a layer rebuild. |
 
-The composition is a hierarchy of rectangles. Ordinary components use scaled reference dimensions by default; expansion and permitted shrinking are independent rules. Group flexibility is derived from the children, with proportional fitting governing the pitch branch where appropriate. Group sizing declarations can apply to ordinary descendant components. Each layout declares one pitch using `pitch()`.
+### Composition and lifecycle
 
-The active manager is resized using the desktop dimensions. The calculator measures required space, fits the pitch and distributes surplus space, then publishes component bounds. The panel applies those bounds, the viewports and providers are updated, and components and visible dialogs are refreshed. Layout changes do not recreate gameplay prompts or trigger game-state transitions.
+Each layout supplies one `JLayeredPane` root. `setContent()` adds its composition and `addOverlay()` adds controls above it without changing the reference size. When the layout changes, `UserInterface` removes the old root before constructing the next composition from the shared components. Dialogs and the emoji picker remain on the desktop. Settings changes within the same layout reuse the current root.
+
+Rows sum child widths and take the greatest height. Columns sum child heights and normally take the greatest width. In a column containing the pitch, the child containing the pitch determines the reference width so a wider sibling cannot introduce space alongside the pitch. In Portrait this child is the whole row, including both sidebars.
+
+Along the arrangement axis, fixed children keep their preferred size. Children marked with `expand()` share the remaining space equally. Expansion applies only to the immediate parent and leaves reference dimensions unchanged. Children fill the perpendicular axis.
+
+The manager sets preferred sizes, positions the root, sizes the composition to fill it and validates the hierarchy. `UserInterface.refreshLayout()` converts the resulting field bounds to desktop coordinates and updates the viewports, components and visible dialogs. Landscape then positions the divider relative to the layout root.
 
 ### Scale and geometry rules
 
-- Normal viewport scale: `min(contentWidth / referenceWidth, contentHeight / referenceHeight)`. A reference-only adjustment at unchanged viewport dimensions can retain the current viewport scale.
-- Runtime GUI scale: configured GUI percentage (25–100%) times viewport scale. Effective scale can exceed 100% on large viewports.
-- Pitch scale follows the proportional fit, independently of GUI scale. Dugout icons use GUI scale and the layout's dugout multiplier.
-- Reference dimensions can depend on GUI preference and divider offset. Keep fractional geometry until pixel placement; use consistent rectangle edges for rendering and input.
-- Menu scaling uses the root pane; game layout uses the desktop space remaining below the menu. Avoid resize feedback between them.
-- The layout calculator determines component geometry. Viewports convert coordinates for rendering and input. Active animations redraw from retained frame or trajectory progress during resize. The pass-range grid, Kick markings and Wizard spell markings are restored after layout changes.
+- On desktop resize, the viewport scale is the smaller of `desktopWidth / referenceWidth` and `desktopHeight / referenceHeight`. Reference dimensions come from the composition and the active sizing policy.
+- Runtime GUI scale is the configured preference (25–100%) multiplied by viewport scale. It can exceed 100% on large displays. Dugout icons also use the layout's dugout multiplier.
+- The manager multiplies the pitch factor by viewport scale to obtain the pitch scale. Portrait fits the pitch into the height left by the scaled GUI. Square preserves reference width. Landscape and Wide use their respective divider factors.
+- The menu uses `guiScaleFor()` with the root pane dimensions. The game uses the desktop below the menu. Measuring the menu against that desktop could make its font size and height oscillate as the menu changes the available height.
 
 ## Phases 1–14: Viewport And Rendering Foundations
 
@@ -68,35 +66,25 @@ The intermediate `ClientLayoutResult`, old calculator and rectangle-holder archi
 
 ## Phase 15: Viewport-Based Windowed Layout
 
-Status: Core implementation complete; window snapping remains open.
-
-### Completed
-
-- All four windowed layouts use the same viewport-based sizing pipeline for startup and resizing.
-- Replaced layout-specific rectangle calculations with a shared compositional calculator. Layout definitions describe arrangement, expansion and shrinking rules rather than implementing geometry mathematics.
-- Removed the intermediate layout result and redundant geometry calculations. Renamed `LayoutAreas` and `LayoutBox` to `ClientLayoutManager` and `LayoutCalculator`.
-- Unified fractional-to-pixel conversion and removed decorative geometry spacing. Sidebar graphics now use allocated bounds, with section-height rounding handled consistently. Log/chat borders are internal to their components.
-- Redesigned divider ownership: no replacement layout or composition on each drag, no `DividerAdjustment`, and a shared bounded proportional fit. The divider works in pixel dimensions; reference-unit conversions remain in the layout manager.
-- Fixed and manually checked viewport-scale preservation during divider adjustments and GUI-scale changes in maximized and constrained windows. Reviewed `WindowSizing`, retained its justified minimum-size policies, and completed the architecture and naming cleanup.
-- Removed obsolete tests and adapted relevant tests to the current architecture.
+The four windowed layouts now share the same composition and sizing pipeline. The manager handles startup, resizing and reset. Swing positions the children. This replaces the earlier rectangle calculator and the per-layout installation and removal methods.
 
 ### Windowed arrangements
 
-| Layout           | Arrangement                                                                                                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Landscape / Wide | Sidebars flank the pitch, score, and log/chat column. Log and chat share the remaining height below the score. The divider changes pitch height and corresponding composition width. |
-| Portrait         | Pitch and sidebars share a row; score and log/chat sit beneath it. Sidebars match the fitted pitch height.                                                                           |
-| Square           | Pitch and sidebars sit alongside the information column. Log and chat share height around the score; the column uses the remaining allocated width.                                  |
+| Layout | Arrangement and resize behavior |
+| --- | --- |
+| Landscape / Wide | Sidebars flank a column containing the pitch, score and a log/chat row. The row takes the remaining height. Log and chat split its width. |
+| Portrait | The pitch and sidebars form a row above the score and log/chat row. Flexible resizing uses the full desktop height. |
+| Square | The pitch and sidebars sit beside an expanding column with the score between log and chat. Flexible resizing uses the full desktop width. |
 
-Portrait and Square support proportional and flexible resizing. Flexible mode uses the full desktop rectangle while retaining reference-based viewport scaling. Ordinary controls retain their configured GUI scale; larger log/chat areas show more text rather than independently scaling fonts.
+Flexible resizing changes the space available to the composition. Log and chat can show more text at the same runtime GUI scale. The manager centers the root horizontally when space remains.
 
 ### Window sizing and divider behavior
 
-- Native resizing and grow/shrink/reset bindings use the same layout calculation. GUI percentage and normal window size already have persistence mechanisms. Final settings behavior belongs to Phase 19.
-- Default content dimensions round reference dimensions up. Minimum content dimensions are currently half the reference dimensions, subject to native window and screen constraints. Updating the minimum does not inadvertently grow the window; switching layouts may explicitly enlarge an undersized normal window.
-- Landscape/Wide divider offsets are independent per layout and default to zero. An offset is stored in reference-width units: `fittedWidth / viewportScale - defaultReferenceWidth`. Effective reference width is the baseline plus the offset; no automatic/manual null mode is needed.
-- Divider dragging holds viewport scale and composition height steady, subject to native rounding. The minimum pitch scale is half the viewport scale, and the fit also respects the minimum log/chat height and available content width. A maximized window cannot widen: upward dragging can create lateral space, and downward dragging stops at the available width.
-- With pitch preservation enabled, changing GUI scale adjusts the reference-width baseline and may request a native width change. Preserve pitch size where space permits; when constrained, honor GUI scale and let the pitch adapt. Without pitch preservation, GUI changes do not request width changes to preserve the pitch. Final edge cases and GUI-preview drift are covered by Phase 20.
+- Startup and reset use the reference dimensions, rounding the width up. On a GUI scale change, Square preserves its width. Other layouts request the preferred composition width at the current desktop height.
+- Landscape and Wide each have a pitch factor that defaults to `1.0`. The divider sits across the bottom edge of the field. It shares the layout root with the composition, so switching layouts removes both together.
+- Dragging converts the requested pitch height into a factor at the current viewport scale. The divider rejects nonpositive heights and requests that leave no room below the score. It limits pitch width to the available window width after reserving space for both sidebars.
+- A drag requests a horizontal resize without rebuilding the layout. Releasing the handle saves a changed factor. Reset restores the default factor before resizing the window and then saves it.
+- Earlier work moved borders inside log and chat and addressed sidebar section rounding. Phase 20 revisits these details under the current Swing layout.
 
 ### Remaining: Window snapping
 
@@ -141,33 +129,60 @@ The fixes were limited to rendering and temporary marking lifecycle management, 
 
 ## Phase 19: Settings And Persistence
 
-Status: Next task.
+**Client implementation complete.** Verify the remaining server persistence issue separately before release.
 
-- Expose pitch preservation and flexible Portrait/Square policies where appropriate. Decide final defaults and menu organization for the layouts in the release. Revisit choices specific to the redesigned layouts in Phase 21.
-- Persist and reset independent per-layout divider offsets, GUI preference, layout and fullscreen choices, and normal window geometry. Handle the choices available in the current release and extend persistence to any choices introduced in Phase 21 when they are implemented. Decide whether presets are useful.
-- Preserve compatibility with existing settings, handle invalid values and changing monitor constraints, and test restoration across sessions.
-- Investigate saved normal window size arriving from server settings after startup has already restored local properties; ensure the intended remote preference is applied appropriately.
+### Implemented
+
+- Layout Settings previews layout selection, GUI percentage and independent flexible resize options for Portrait and Square. Confirm saves the selection. Cancel restores the saved settings. The controls stay steady during preview and the menu refreshes when the dialog closes.
+- `ClientLayoutManager.settingsChanged()` handles GUI scale and fill changes. Only a change of layout replaces the active root.
+- Existing clients retain the `setting.pitch.orientation` key. The default configuration enables both flexible resize options. Window size and the Landscape and Wide pitch factors are local by default. Users can change which settings stay local.
+- The client caches saved properties per coach and sends the settings outside the local-only list to the server. Incoming server settings can replace cached values before UI initialization.
+
+### Open persistence check
+
+The local server received the selected layout, but reconnecting restored an older value with the 71-character default `setting.localSettings` list. In a subsequent test with an empty list, Portrait persisted. Changing `client.ini` alone did not change the outgoing list in the first retest.
+
+The checked-in `DbInitializer` defines `ffb_user_settings.value` as `VARCHAR(40)`. A rejected insert could roll back the entire settings save. The test changed which properties were uploaded as well as the list length. The actual schema, a rollback and production impact remain unconfirmed.
+
+- Compare outgoing and incoming settings for the same coach and layout. Check the effective local-only list, the database column definition and the server transaction log.
+- If confirmed, handle the schema correction separately, covering both fresh and existing databases. Verify persistence again with the intended defaults.
+- During Phase 20, check late server settings against restored window dimensions and divider factors. Cover compatibility with older values, reset and reconnect. Defer fullscreen preferences until Phase 21.
 
 ## Phase 20: Visual Polish And Final Validation
 
-Status: Future.
+**Next phase.** Start with the sidebar and divider checks below.
 
 Complete presentation and release validation without unnecessarily reopening the geometry architecture.
 
 - Refine scorebar artwork and relative positions of turn information, scores, weather, spectators and other indicators. Preserve the natural-size appearance where appropriate.
-- Finalize sidebar artwork and flexible background areas in custom-color and image modes; check reserve-box/player-detail states, resources and the Wide dugout multiplier if retained.
+- Finalize sidebar artwork and flexible background areas in custom-color and image modes. Check reserve-box/player-detail states, resources and the Wide dugout multiplier if retained.
 - Review minimum usable window/component dimensions, divider limits, clipping, overlap, margins, borders and rounding seams. Adjust component expansion/shrinking rules where needed.
 - Evaluate continuous resize performance, including graphics rebuilding, backing image allocation, cache invalidation, redraws and menu/resize events. Make targeted changes when measurements justify them.
-- Validate all included layouts and resize policies at GUI 100% and reduced preferences across narrow, wide, tall, minimum-sized, maximized and supported fullscreen configurations. Cover maximize/restore, switching layouts, dialogs, input, setup dragging, overlays, resources, log/chat scrolling and replay controls. Include the animation and temporary field marking checks from Phases 17 and 18 for the features in scope.
-- Verify settings compatibility, persistence and reset behavior. Add focused regression tests for defects and run the full `mvn clean install` before release.
+- Validate all included layouts and resize policies at GUI 100% and reduced preferences in narrow, wide, tall, minimum-sized and maximized windows. Cover maximize/restore, switching layouts, dialogs, input, setup dragging, overlays, resources, log/chat scrolling and replay controls. Include the animation and temporary field marking checks from Phases 17 and 18 for the features in scope.
+- Test settings preview, confirm, cancel, reset and reconnect. Cover invalid preferences, late server settings and monitor changes. Update regression tests for the current layout and settings APIs, prepare the PR and run `mvn clean install` before release.
 - Finalize change list entries and user documentation, including the intended resize, divider and GUI-scale behaviors. Retest every documented behavior.
 
 ### Known issues to revisit
 
-- Landscape/Wide minimum divider size: scorebar indicators may clip or overlap, particularly Cheering Fans and weather.
-- Portrait minimum frame width may retain the previous GUI preference; recheck minimum-size updates when native width changes are rejected.
+- At the smallest Landscape and Wide pitch sizes, check for clipping or overlap of scorebar indicators, particularly Cheering Fans and weather.
+- Portrait minimum frame width may retain the previous GUI preference. Recheck minimum-size updates when native width changes are rejected.
 - GUI-scale preview can accumulate pixel-rounding drift, including when cancelled. Reproduce and investigate without breaking manual resizing during the preview.
-- Previously observed maximized divider scale/height instability was fixed and manually checked in Phase 15; include it in regression validation.
+- Previously observed maximized divider scale/height instability was fixed and manually checked in Phase 15. Include it in regression validation.
+
+### Sidebar and divider regression checks
+
+The earlier headless measurements used the retired geometry calculator. Use them to guide testing of the current composition. Initial manual testing suggests sidebar compression has improved. Live validation remains open.
+
+- **Reserves/Out rounding.** At 1,000 × 712 px and 75% GUI scale, drag through pitch heights of 440–443 px. The previous sidebar widths were 108, 109, 109 and 108 px for a calculated width of 108.75 px. Check the last column of the right button on both sidebars, even when the width stays constant.
+- **Constrained GUI changes.** With a small pitch and fixed window width, raise the GUI preference from 25% to 100%. The previous 800 × 2,320 px case allocated 400 px per sidebar against 471.5 px required. Check preferred and actual widths, End Turn bounds and clipping with the window maximized and when a width request exceeds the screen.
+- **Ordinary resizing and dragging.** Earlier sweeps found no sidebar width deficits before rounding during ordinary resize or drag, but found deficits during constrained GUI changes. Recheck both paths in Landscape and Wide. Distinguish child artwork clipping from a sidebar receiving too little width.
+- **Divider and pitch alignment.** Check that the scorebar follows the pitch width and the divider stays centered when the root has a horizontal offset. Trigger setup and score updates without clicking the handle. Verify painting and hit testing, then switch layouts and cancel a preview with a dialog open.
+
+### Historical measurements
+
+The old calculator truncated sidebar edges separately. At 108 px wide, the right button started at x=55 and occupied 54 px, clipping its last column. A separate constrained-width test at 246 × 712 px gave sidebar sections 123 px against a preferred 145 px. End Turn extended 21 px beyond its buffer. In the 800 × 2,320 px case, the old divider offset was −608.5 and the requested width was 1,508 px. Accepting the width request removed the deficit.
+
+The old Landscape and Wide sweeps covered sizes from 160 × 320 to 2,560 × 2,400 px in 40 px steps, excluding sizes below the former minimum. They used GUI preferences of 25–100% in five-point steps, both historical width baselines and three divider positions. No sidebar deficit appeared before rounding in 502,896 ordinary resize cases or 4,668,340 accepted drag steps. Of 1,256,580 GUI scale changes at fixed viewport size, 1,975 produced deficits, all in Landscape at the minimum divider offset.
 
 Phase 20 is the validation gate for the features in the intended release. The current windowed layout refactor can ship after that validation with the existing Wide layout and supported display modes. Schedule the remaining work according to the agreed PR and release scope.
 
@@ -178,5 +193,5 @@ Status: Deferred. Schedule independently of the current windowed release.
 - Define fullscreen entry, exit and restoration of previous window geometry and state.
 - Define fullscreen compositions for available aspect ratios, including 16:9 and ultrawide. Evaluate horizontal and vertical pitch choices, GUI preferences, divider behavior and possible additional components.
 - Redesign Wide as an independent layout. Retain the current implementation until its replacement is agreed and verified.
-- Use the same `ClientLayoutManager`, `LayoutCalculator`, viewport transforms and rendering and input pipeline in windowed and fullscreen modes.
+- Reuse `ClientLayoutManager`, `LayoutComposition`, viewport transforms and the rendering and input pipeline in fullscreen mode.
 - Verify dialogs, rendering, input and setup dragging across display-mode and orientation changes. Apply the relevant Phase 20 release checks to the redesigned layouts, including animation redraw and temporary markings.

@@ -1,13 +1,14 @@
 package com.fumbbl.ffb.client;
 
 import com.fumbbl.ffb.CommonProperty;
+import com.fumbbl.ffb.client.layout.WindowSizing;
 import com.fumbbl.ffb.client.net.ClientCommunication;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JComponent;
 import javax.swing.JDesktopPane;
+import javax.swing.JFrame;
 import javax.swing.KeyStroke;
-import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.util.Arrays;
 import java.util.Collections;
@@ -16,6 +17,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -30,8 +32,6 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class WindowSizingTest {
-	private final WindowSizing sizing = new WindowSizing();
-
 	@Test
 	void configuredShortcutsDispatchToTheWindowBeforeAnyGameStateExists() {
 		FantasyFootballClient client = mock(FantasyFootballClient.class);
@@ -54,7 +54,8 @@ class WindowSizingTest {
 		shortcuts.forEach((key, binding) -> {
 			Object action = desktop.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).get(KeyStroke.getKeyStroke(binding));
 			assertEquals(key, action);
-			desktop.getActionMap().get(action).actionPerformed(new ActionEvent(desktop, ActionEvent.ACTION_PERFORMED, binding));
+			desktop.getActionMap().get(action)
+					.actionPerformed(new ActionEvent(desktop, ActionEvent.ACTION_PERFORMED, binding));
 			if (key.name().startsWith("RESIZE_LARGER")) {
 				verify(window).growWindow();
 			} else if (key.name().startsWith("RESIZE_SMALLER")) {
@@ -69,23 +70,25 @@ class WindowSizingTest {
 	}
 
 	@Test
-	void growsAndShrinksTheCurrentWindowProportionally() {
-		Dimension current = new Dimension(1050, 840);
-		assertEquals(new Dimension(1103, 882), sizing.grow(current));
-		assertEquals(new Dimension(1000, 800), sizing.shrink(current));
+	void restoresSavedWindowSize() {
+		JFrame window = mock(JFrame.class);
+		WindowSizing sizing = new WindowSizing(window, new JDesktopPane());
+
+		sizing.restore("1234x567");
+
+		verify(window).setSize(1234, 567);
 	}
 
 	@Test
-	void restoresManualWindowSizeAndConstrainsItToTheCurrentScreenAndLayout() {
-		Dimension defaults = new Dimension(1080, 760);
-		Dimension minimum = new Dimension(450, 360);
-		Dimension screen = new Dimension(1440, 900);
-		Dimension manual = new Dimension(1234, 567);
-		assertEquals(manual, sizing.restore(sizing.encode(manual), defaults));
-		for (String malformed : new String[]{null, "0x567", "1234", "-1234x567", "99999999999x567"}) {
-			assertEquals(defaults, sizing.restore(malformed, defaults));
+	void ignoresInvalidWindowSizes() {
+		JFrame window = mock(JFrame.class);
+		WindowSizing sizing = new WindowSizing(window, new JDesktopPane());
+
+		for (String malformed : new String[] { null, "0x567", "1234", "-1234x567", "99999999999x567" }) {
+			sizing.restore(malformed);
 		}
-		assertEquals(new Dimension(1440, 360), sizing.constrain(new Dimension(2000, 200), minimum, screen));
+
+		verify(window, never()).setSize(anyInt(), anyInt());
 	}
 
 	@Test
@@ -106,17 +109,17 @@ class WindowSizingTest {
 		client.saveUserSettings(false);
 		assertEquals("0.65", properties.get(CommonProperty.SETTING_GUI_SCALE_FACTOR));
 		verify(client).setPref(CommonProperty.SETTING_WINDOW_SIZE.getKey(), "1234x567");
-		verify(communication).sendUserSettings(argThat(names ->
-			Arrays.asList(names).contains(CommonProperty.SETTING_GUI_SCALE_FACTOR)
-				&& Arrays.asList(names).contains(CommonProperty.SETTING_WINDOW_SIZE)), any(String[].class));
+		verify(communication)
+				.sendUserSettings(argThat(names -> Arrays.asList(names).contains(CommonProperty.SETTING_GUI_SCALE_FACTOR)
+						&& Arrays.asList(names).contains(CommonProperty.SETTING_WINDOW_SIZE)), any(String[].class));
 
 		doReturn(Collections.singletonList(CommonProperty.SETTING_WINDOW_SIZE)).when(client).getLocallyStoredPropertyKeys();
 		client.setProperty(CommonProperty.SETTING_GUI_SCALE_FACTOR, "0.8");
 		client.saveUserSettings(false);
 		verify(client).setPref(CommonProperty.SETTING_GUI_SCALE_FACTOR.getKey(), "0.8");
 		verify(client, times(2)).setPref(CommonProperty.SETTING_WINDOW_SIZE.getKey(), "1234x567");
-		verify(communication).sendUserSettings(argThat(names ->
-			Arrays.asList(names).contains(CommonProperty.SETTING_GUI_SCALE_FACTOR)
-				&& !Arrays.asList(names).contains(CommonProperty.SETTING_WINDOW_SIZE)), any(String[].class));
+		verify(communication)
+				.sendUserSettings(argThat(names -> Arrays.asList(names).contains(CommonProperty.SETTING_GUI_SCALE_FACTOR)
+						&& !Arrays.asList(names).contains(CommonProperty.SETTING_WINDOW_SIZE)), any(String[].class));
 	}
 }

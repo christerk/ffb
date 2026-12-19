@@ -2,18 +2,19 @@ package com.fumbbl.ffb.client.ui;
 
 import com.fumbbl.ffb.BoxType;
 import com.fumbbl.ffb.client.ClientLayout;
+import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.DugoutDimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.UserInterface;
+import com.fumbbl.ffb.client.layout.LayoutPanel;
 import com.fumbbl.ffb.client.util.MarkerService;
 import com.fumbbl.ffb.model.Player;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JPanel;
 
 import java.awt.Dimension;
 import java.awt.Graphics;
@@ -23,7 +24,7 @@ import java.awt.event.MouseMotionListener;
 /**
  * @author Kalimar
  */
-public class SideBarComponent extends JPanel implements MouseMotionListener {
+public class SideBarComponent extends LayoutPanel implements MouseMotionListener {
 
 	private final FantasyFootballClient fClient;
 	private final boolean fHomeSide;
@@ -41,6 +42,7 @@ public class SideBarComponent extends JPanel implements MouseMotionListener {
 	public SideBarComponent(FantasyFootballClient pClient, boolean pHomeSide, UiDimensionProvider uiDimensionProvider,
 													DugoutDimensionProvider dugoutDimensionProvider, StyleProvider styleProvider, FontCache fontCache,
 													MarkerService markerService) {
+		super(Component.SIDEBAR);
 		fClient = pClient;
 		this.styleProvider = styleProvider;
 		this.uiDimensionProvider = uiDimensionProvider;
