@@ -92,11 +92,11 @@ public class StepFoul extends AbstractStep {
 		InjuryResult injuryResultDefender = UtilServerInjury.handleInjury(this, injuryTypeServer,
 			actingPlayer.getPlayer(), game.getDefender(), defenderCoordinate, null, null, ApothecaryMode.DEFENDER);
 
-		// the turnover depends on the final armour result, decided once the injury chain is resolved
+		// a chainsaw turnover depends on the final armour result, decided once the injury chain is resolved
 		publishParameter(new StepParameter(StepParameterKey.DROP_PLAYER_CONTEXT,
 			DropPlayerContextBuilder.builder().injuryResult(injuryResultDefender).playerId(game.getDefenderId())
 				.apothecaryMode(ApothecaryMode.DEFENDER).alreadyDropped(true)
-				.injuryTurnoverRule(InjuryTurnoverRule.ARMOUR_BREAK).build()));
+				.injuryTurnoverRule(usingChainsaw ? InjuryTurnoverRule.ARMOUR_BREAK : InjuryTurnoverRule.FIXED).build()));
 		getResult().setNextAction(StepAction.NEXT_STEP);
 	}
 

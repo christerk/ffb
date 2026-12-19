@@ -19,8 +19,8 @@ public enum InjuryTurnoverRule {
 	 */
 	CHAINSAW_FOUL,
 	/**
-	 * Foul or chainsaw attack on the defender: broken armour ends the turn if chainsaw turnovers apply to all armour
-	 * breaks, also for a defender that was already on the ground.
+	 * Chainsaw attack on the defender, during a block or a foul: broken armour ends the turn if chainsaw turnovers apply
+	 * to all armour breaks, also for a defender that was already on the ground.
 	 */
 	ARMOUR_BREAK
 }
