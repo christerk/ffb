@@ -31,8 +31,8 @@ final class SquareLayout extends ClientLayoutManager {
 	}
 
 	@Override
-	protected void layoutContent(int width) {
-		super.layoutContent(flexibleResize ? desktop.getWidth() : width);
+	protected boolean fillWidth() {
+		return flexibleResize;
 	}
 
 	@Override

@@ -34,8 +34,8 @@ final class PortraitLayout extends ClientLayoutManager {
 	}
 
 	@Override
-	protected int contentHeight() {
-		return flexibleResize ? desktop.getHeight() : super.contentHeight();
+	protected boolean fillHeight() {
+		return flexibleResize;
 	}
 
 }

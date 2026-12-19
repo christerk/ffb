@@ -114,6 +114,14 @@ public abstract class ClientLayoutManager {
 		return true;
 	}
 
+	protected boolean fillWidth() {
+		return false;
+	}
+
+	protected boolean fillHeight() {
+		return false;
+	}
+
 	protected double referenceWidth() {
 		return preserveWidth()
 				? referenceSize.width
@@ -250,7 +258,11 @@ public abstract class ClientLayoutManager {
 	}
 
 	protected void layoutContent(int width) {
-		int height = contentHeight();
+		int height = fillHeight() ? desktop.getHeight() : contentHeight();
+
+		if (fillWidth()) {
+			width = desktop.getWidth();
+		}
 
 		content.setBounds((desktop.getWidth() - width) / 2, 0, width, height);
 		content.validate();
