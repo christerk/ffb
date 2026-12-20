@@ -94,16 +94,13 @@ public class FieldLayerOverPlayers extends FieldLayer {
 		if ((pCoordinate != null) && (pThrownPlayer != null)) {
 			clear(pCoordinate, true);
 			fThrownPlayerCoordinate = pCoordinate;
-			Graphics2D g2d = getImage().createGraphics();
 			PlayerIconFactory playerIconFactory = getClient().getUserInterface().getPlayerIconFactory();
 			boolean homePlayer = pGame.getTeamHome().hasPlayer(pThrownPlayer);
 			BufferedImage icon = playerIconFactory.getBasicIcon(getClient(), pThrownPlayer, homePlayer, false, pWithBall,
 					false, pitchDimensionProvider);
 			if (icon != null) {
-				g2d.drawImage(icon, findCenteredIconUpperLeftX(icon, pCoordinate),
-						findCenteredIconUpperLeftY(icon, pCoordinate), null);
+				draw(icon, pCoordinate, 1.0f);
 			}
-			g2d.dispose();
 		}
 	}
 

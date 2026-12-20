@@ -84,12 +84,12 @@ public abstract class FieldLayer {
 		return updatedArea;
 	}
 
-	public Rectangle draw(BufferedImage pImage, int pX, int pY, float pAlpha) {
+	public Rectangle draw(BufferedImage pImage, double pX, double pY, float pAlpha) {
 		Graphics2D g2d = fImage.createGraphics();
 		g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, pAlpha));
-		g2d.drawImage(pImage, pX, pY, null);
+		g2d.drawImage(pImage, AffineTransform.getTranslateInstance(pX, pY), null);
 		g2d.dispose();
-		Rectangle updatedArea = new Rectangle(pX, pY, pImage.getWidth(), pImage.getHeight());
+		Rectangle updatedArea = new Rectangle2D.Double(pX, pY, pImage.getWidth(), pImage.getHeight()).getBounds();
 		addUpdatedArea(updatedArea);
 		return updatedArea;
 	}
@@ -116,8 +116,8 @@ public abstract class FieldLayer {
 	public Rectangle draw(BufferedImage pImage, FieldCoordinate pCoordinate, float pAlpha) {
 		if ((pImage != null) && (pCoordinate != null)) {
 
-			return draw(pImage, findCenteredIconUpperLeftX(pImage, pCoordinate),
-				findCenteredIconUpperLeftY(pImage, pCoordinate), pAlpha);
+			Rectangle2D bounds = centeredBounds(pCoordinate, pImage.getWidth(), pImage.getHeight());
+			return draw(pImage, bounds.getX(), bounds.getY(), pAlpha);
 		}
 		return null;
 	}
@@ -141,19 +141,17 @@ public abstract class FieldLayer {
 	public void clear(BufferedImage pImage, FieldCoordinate pCoordinate, boolean pUpdateArea) {
 		if ((pImage != null) && (pCoordinate != null)) {
 
-			clear(findCenteredIconUpperLeftX(pImage, pCoordinate), findCenteredIconUpperLeftY(pImage, pCoordinate),
-				pImage.getWidth(), pImage.getHeight(), pUpdateArea);
+			Rectangle2D bounds = centeredBounds(pCoordinate, pImage.getWidth(), pImage.getHeight());
+			clear(bounds.getBounds(), pUpdateArea);
 		}
 	}
 
-	protected int findCenteredIconUpperLeftX(BufferedImage pImage, FieldCoordinate pCoordinate) {
-		Dimension dimension = pitchViewport.toLocal(pCoordinate, true);
-		return dimension.width - (pImage.getWidth() / 2);
-	}
-
-	protected int findCenteredIconUpperLeftY(BufferedImage pImage, FieldCoordinate pCoordinate) {
-		Dimension dimension = pitchViewport.toLocal(pCoordinate, true);
-		return dimension.height - (pImage.getHeight() / 2);
+	protected Rectangle2D centeredBounds(FieldCoordinate pCoordinate, int pWidth, int pHeight) {
+		Rectangle2D square = pitchViewport.localSquare(pCoordinate);
+		return new Rectangle2D.Double(
+				square.getCenterX() - pWidth / 2.0,
+				square.getCenterY() - pHeight / 2.0,
+				pWidth, pHeight);
 	}
 
 	public void clear(boolean pUpdateArea) {
