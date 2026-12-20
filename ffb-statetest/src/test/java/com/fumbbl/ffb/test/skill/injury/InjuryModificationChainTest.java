@@ -185,6 +185,48 @@ public class InjuryModificationChainTest {
 	}
 
 	@Test
+	public void savageMaulingIsNotOfferedAfterChoosingMightyBlowForTheInjury() {
+		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow").skill("Savage Mauling"), defender -> {
+		}, 8);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
+		// armour 10 breaks, injury 7 stunned, +1 knocks out
+		TestRolls.on(state).armor(5, 5).injury(4, 3);
+		blockBothDown(state);
+
+		DialogInjuryModificationChoiceParameter dialog = selectionDialog(state);
+		assertEquals("Modify Injury", dialog.getTitle());
+		InjuryModificationOption mightyBlow = option(dialog, "Mighty Blow");
+		assertEquals("Knocked Out", mightyBlow.getDescription());
+		assertEquals("Re-roll Injury", option(dialog, "Savage Mauling").getDescription());
+
+		StepEngine.respond(state, new ClientCommandInjuryModificationChoice(mightyBlow.getSkills()));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
+		assertFalse(skillUsed(state, "home1", "Savage Mauling"));
+	}
+
+	@Test
+	public void mightyBlowIsOfferedAfterSavageMaulingReRoll() {
+		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow").skill("Savage Mauling"), defender -> {
+		}, 8);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
+		// armour 10 breaks, injury 7 stunned, re-roll 7 stunned, +1 knocks out
+		TestRolls.on(state).armor(5, 5).injury(4, 3).injury(3, 4);
+		blockBothDown(state);
+
+		StepEngine.respond(state,
+			new ClientCommandInjuryModificationChoice(option(selectionDialog(state), "Savage Mauling").getSkills()));
+
+		assertEquals("Mighty Blow", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "home1", "Mighty Blow", true));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
+		assertTrue(skillUsed(state, "home1", "Savage Mauling"));
+	}
+
+	@Test
 	public void noModificationSkillsResolveWithoutDialog() {
 		GameState state = setUpBothDown(attacker -> {
 		}, defender -> {
@@ -431,6 +473,18 @@ public class InjuryModificationChainTest {
 		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.BLOCK));
 		StepEngine.respond(state, Commands.block("home1", "away1"));
 		return StepEngine.respond(state, Commands.blockChoice(0));
+	}
+
+	private DialogInjuryModificationChoiceParameter selectionDialog(GameState state) {
+		assertTrue(state.getGame().getDialogParameter() instanceof DialogInjuryModificationChoiceParameter,
+			"Expected selection dialog, was " + state.getGame().getDialogParameter());
+		return (DialogInjuryModificationChoiceParameter) state.getGame().getDialogParameter();
+	}
+
+	private InjuryModificationOption option(DialogInjuryModificationChoiceParameter dialog, String skillName) {
+		return dialog.getOptions().stream()
+			.filter(option -> option.getSkills().size() == 1 && option.getSkills().get(0).getName().equals(skillName))
+			.findFirst().orElseThrow(() -> new IllegalStateException("No option for " + skillName));
 	}
 
 	private DialogSkillUseParameter skillUseDialog(GameState state) {

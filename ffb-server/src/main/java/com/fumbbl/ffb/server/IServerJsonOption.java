@@ -271,6 +271,7 @@ public interface IServerJsonOption extends IJsonOption {
     JsonIntOption PARENT_NODE_ID = new JsonIntOption("parentNodeId");
     JsonIntOption CHILD_NODE_ID = new JsonIntOption("childNodeId");
     JsonStringOption INJURY_PHASE = new JsonStringOption("injuryPhase");
+    JsonStringOption MODIFICATION_EFFECT = new JsonStringOption("modificationEffect");
     JsonBooleanOption ARMOUR_RE_ROLLED = new JsonBooleanOption("armourReRolled");
     JsonBooleanOption INJURY_RE_ROLLED = new JsonBooleanOption("injuryReRolled");
     JsonIntArrayOption ARMOUR_DICE = new JsonIntArrayOption("armourDice");

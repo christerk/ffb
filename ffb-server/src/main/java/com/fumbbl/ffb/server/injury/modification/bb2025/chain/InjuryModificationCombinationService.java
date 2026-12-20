@@ -121,7 +121,7 @@ public class InjuryModificationCombinationService {
 			}
 			modification.apply(context, child, group.getPhase(), candidate.getOwnerId());
 			child.getAppliedModifications().add(new AppliedModification(candidate.getSkill(), candidate.getOwnerId(),
-				group.getPhase(), modification.skillUse(group.getPhase())));
+				group.getPhase(), modification.effect(), modification.skillUse(group.getPhase())));
 		}
 		evaluationService.evaluate(context, template, child);
 		return child;

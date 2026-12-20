@@ -17,15 +17,18 @@ public class AppliedModification implements IJsonSerializable {
 	private Skill skill;
 	private String playerId;
 	private InjuryPhase phase;
+	private ModificationEffect effect;
 	private SkillUse skillUse;
 
 	public AppliedModification() {
 	}
 
-	public AppliedModification(Skill skill, String playerId, InjuryPhase phase, SkillUse skillUse) {
+	public AppliedModification(Skill skill, String playerId, InjuryPhase phase, ModificationEffect effect,
+		SkillUse skillUse) {
 		this.skill = skill;
 		this.playerId = playerId;
 		this.phase = phase;
+		this.effect = effect;
 		this.skillUse = skillUse;
 	}
 
@@ -39,6 +42,19 @@ public class AppliedModification implements IJsonSerializable {
 
 	public InjuryPhase getPhase() {
 		return phase;
+	}
+
+	public ModificationEffect getEffect() {
+		return effect;
+	}
+
+	/**
+	 * Whether the given player chose a result in the given phase with this modification, i.e. applied a modifier rather
+	 * than a re-roll.
+	 */
+	public boolean isModifierOf(String otherPlayerId, InjuryPhase otherPhase) {
+		return phase == otherPhase && effect != null && effect != ModificationEffect.RE_ROLL && playerId != null
+			&& playerId.equals(otherPlayerId);
 	}
 
 	public SkillUse getSkillUse() {
@@ -55,6 +71,9 @@ public class AppliedModification implements IJsonSerializable {
 		IServerJsonOption.SKILL.addTo(jsonObject, skill);
 		IServerJsonOption.PLAYER_ID.addTo(jsonObject, playerId);
 		IServerJsonOption.INJURY_PHASE.addTo(jsonObject, phase.name());
+		if (effect != null) {
+			IServerJsonOption.MODIFICATION_EFFECT.addTo(jsonObject, effect.name());
+		}
 		IServerJsonOption.SKILL_USE.addTo(jsonObject, skillUse);
 		return jsonObject;
 	}
@@ -65,6 +84,8 @@ public class AppliedModification implements IJsonSerializable {
 		skill = (Skill) IServerJsonOption.SKILL.getFrom(source, jsonObject);
 		playerId = IServerJsonOption.PLAYER_ID.getFrom(source, jsonObject);
 		phase = InjuryPhase.valueOf(IServerJsonOption.INJURY_PHASE.getFrom(source, jsonObject));
+		String effectName = IServerJsonOption.MODIFICATION_EFFECT.getFrom(source, jsonObject);
+		effect = effectName != null ? ModificationEffect.valueOf(effectName) : null;
 		skillUse = (SkillUse) IServerJsonOption.SKILL_USE.getFrom(source, jsonObject);
 		return this;
 	}

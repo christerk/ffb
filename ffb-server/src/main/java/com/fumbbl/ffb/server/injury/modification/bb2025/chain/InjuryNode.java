@@ -157,6 +157,14 @@ public class InjuryNode implements IJsonSerializable {
 		return appliedModifications.stream().anyMatch(applied -> applied.matches(skill, playerId));
 	}
 
+	/**
+	 * Whether the player already applied a modifier to the roll of the given phase on the path to this node, choosing
+	 * that result.
+	 */
+	public boolean isModifiedBy(String playerId, InjuryPhase rollPhase) {
+		return appliedModifications.stream().anyMatch(applied -> applied.isModifierOf(playerId, rollPhase));
+	}
+
 	public InjuryModificationOption getOption() {
 		return option;
 	}

@@ -65,7 +65,9 @@ public class InjuryModificationCandidateService {
 			|| !modification.isValidType(node.getContext().fInjuryType)) {
 			return false;
 		}
-		if (modification.effect() == ModificationEffect.RE_ROLL && node.isReRolled(phase)) {
+		if (modification.effect() == ModificationEffect.RE_ROLL
+			&& (node.isReRolled(phase) || node.isModifiedBy(ownerId, phase))) {
+			// a modifier chooses its result, re-rolling that roll afterwards makes no sense
 			return false;
 		}
 		if (phase == InjuryPhase.ARMOUR && node.getContext().isArmorBroken() && group.getSide() == OwnerSide.ATTACKER
