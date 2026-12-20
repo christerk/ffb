@@ -48,7 +48,7 @@ public class FieldLayerPitch extends FieldLayer {
 	protected void drawPitch(BufferedImage pImage) {
 		Graphics2D g2d = createWorldGraphics();
 		g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) 1.0));
-		g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 		// Pitch artwork includes a one-base-unit border around the 780 x 450 grid.
 		AffineTransform imageToWorld = AffineTransform.getTranslateInstance(-1, -1);
 		imageToWorld.scale((PitchViewport.WORLD_WIDTH + 2.0) / pImage.getWidth(),
