@@ -14,6 +14,7 @@ public class ChangeList {
 			.addFeature("Skill settings: New Modifier Settings section to choose whether Mighty Blow, Claws, Dirty Player, A Sneaky Pair, Lethal Flight and Arm Bar are used automatically or offered only when they change the result")
 			.addBehaviorChange("Chainsaw: With chainsaw turnovers on all armour breaks, breaking the armour of a prone or stunned player with a chainsaw now also ends the turn")
 			.addBehaviorChange("Foul: With chainsaw turnovers on all armour breaks, a foul without a chainsaw (including Pile Driver) no longer ends the turn when it breaks the armour")
+			.addBugfix("Chainsaw: When Mighty Blow may be used against chainsaw players, the +3 armour modifier was missing for a player with a chainsaw knocked down by a player with Claws")
 			.addBugfix("Crushing Blow: Declining Crushing Blow after an armour break logged the armour roll a second time after the injury roll")
 			.addBugfix("Mighty Blow: A bombardier with Violent Innovator added Mighty Blow to the injury roll of bombs hitting opponents")
 			.addBugfix("Old Pro (2020): After an armour re-roll broke the armour of a player hit by Projectile Vomit or Piling On, the injury roll was not evaluated for the new result")

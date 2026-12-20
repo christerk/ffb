@@ -3,6 +3,7 @@ package com.fumbbl.ffb.server.injury.modification.bb2025.chain;
 import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.GameOptions;
+import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.modifiers.ArmorModifier;
 import com.fumbbl.ffb.option.GameOptionBoolean;
 import com.fumbbl.ffb.option.GameOptionId;
@@ -36,6 +37,7 @@ class ClawArmourServiceTest {
 	private ArmorModifier claws;
 	private ArmorModifier mightyBlow;
 	private ArmorModifier dirtyPlayer;
+	private ArmorModifier chainsaw;
 	private List<Set<ArmorModifier>> breakingModifiers;
 
 	@BeforeEach
@@ -49,6 +51,9 @@ class ClawArmourServiceTest {
 		claws = mock(ArmorModifier.class);
 		mightyBlow = mock(ArmorModifier.class);
 		dirtyPlayer = mock(ArmorModifier.class);
+		chainsaw = mock(ArmorModifier.class);
+		when(mightyBlow.isRegisteredToSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnBlock))
+			.thenReturn(true);
 		injuryContext = new InjuryContext();
 
 		breakingModifiers = Collections.emptyList();
@@ -130,6 +135,75 @@ class ClawArmourServiceTest {
 
 		assertTrue(isArmourBroken(false));
 		assertModifiers(claws);
+	}
+
+	@Test
+	void keepsOnlyClawsWhenClawsAloneBreaksArmourAgainstChainsaw() {
+		givenClawsDoesNotStack(true);
+		givenArmourBreaksWith(set(claws), set(chainsaw));
+
+		assertTrue(isArmourBrokenWithChainsaw());
+		assertModifiers(claws);
+	}
+
+	@Test
+	void usesChainsawWithoutClawsWhenClawsDoesNotStack() {
+		givenClawsDoesNotStack(true);
+		givenArmourBreaksWith(set(chainsaw), set(chainsaw, mightyBlow));
+
+		assertTrue(isArmourBrokenWithChainsaw());
+		assertModifiers(chainsaw);
+	}
+
+	@Test
+	void addsMightyBlowWhenChainsawAloneDoesNotBreakArmourAndClawsDoesNotStack() {
+		givenClawsDoesNotStack(true);
+		givenArmourBreaksWith(set(chainsaw, mightyBlow));
+
+		assertTrue(isArmourBrokenWithChainsaw());
+		assertModifiers(chainsaw, mightyBlow);
+	}
+
+	@Test
+	void keepsChainsawAndMightyBlowWhenNothingBreaksArmourAndClawsDoesNotStack() {
+		givenClawsDoesNotStack(true);
+		givenArmourBreaksWith();
+
+		assertFalse(isArmourBrokenWithChainsaw());
+		assertModifiers(chainsaw, mightyBlow);
+	}
+
+	@Test
+	void keepsOtherModifiersWithChainsawWhenThereIsNoMightyBlow() {
+		givenClawsDoesNotStack(true);
+		givenArmourBreaksWith(set(chainsaw, dirtyPlayer));
+
+		assertTrue(service.isArmourBrokenWithChainsaw(gameState, diceInterpreter, injuryContext, claws,
+			Collections.singletonList(dirtyPlayer), Collections.singletonList(chainsaw)));
+		assertModifiers(chainsaw, dirtyPlayer);
+	}
+
+	@Test
+	void stacksChainsawWithClawsWhenClawsStacks() {
+		givenClawsDoesNotStack(false);
+		givenArmourBreaksWith(set(claws, chainsaw), set(claws, chainsaw, mightyBlow));
+
+		assertTrue(isArmourBrokenWithChainsaw());
+		assertModifiers(claws, chainsaw);
+	}
+
+	@Test
+	void stacksChainsawAndMightyBlowWithClawsWhenClawsStacks() {
+		givenClawsDoesNotStack(false);
+		givenArmourBreaksWith(set(claws, chainsaw, mightyBlow));
+
+		assertTrue(isArmourBrokenWithChainsaw());
+		assertModifiers(claws, chainsaw, mightyBlow);
+	}
+
+	private boolean isArmourBrokenWithChainsaw() {
+		return service.isArmourBrokenWithChainsaw(gameState, diceInterpreter, injuryContext, claws,
+			Collections.singletonList(mightyBlow), Collections.singletonList(chainsaw));
 	}
 
 	private boolean isArmourBroken(boolean chainsaw) {

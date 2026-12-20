@@ -143,8 +143,12 @@ public class InjuryTypeBlock extends ModificationAwareInjuryTypeServer<Block> {
 					.findFirst();
 				if (claw.isPresent()) {
 					armorModifiers.remove(claw.get());
-					injuryContext.setArmorBroken(new ClawArmourService().isArmourBroken(gameState, diceInterpreter,
-						injuryContext, claw.get(), armorModifiers, chainsaw != null));
+					ClawArmourService clawArmourService = new ClawArmourService();
+					injuryContext.setArmorBroken(chainsaw != null
+						? clawArmourService.isArmourBrokenWithChainsaw(gameState, diceInterpreter, injuryContext, claw.get(),
+							armorModifiers, chainsaw.getArmorModifiers())
+						: clawArmourService.isArmourBroken(gameState, diceInterpreter, injuryContext, claw.get(),
+							armorModifiers, false));
 				} else {
 					if (chainsaw != null) {
 						armorModifiers.addAll(chainsaw.getArmorModifiers());
