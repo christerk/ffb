@@ -24,6 +24,7 @@ public class InjuryTree implements IJsonSerializable {
 	private InjuryDicePool pool = new InjuryDicePool();
 	private String attackerRoleId;
 	private boolean stunIsTreatedAsKo;
+	private boolean mightyBlowOfferedOnArmour;
 
 	public InjuryNode addNode(InjuryNode node) {
 		node.setId(nodes.size());
@@ -82,6 +83,18 @@ public class InjuryTree implements IJsonSerializable {
 		this.stunIsTreatedAsKo = stunIsTreatedAsKo;
 	}
 
+	/**
+	 * Whether the attacker's automatic Mighty Blow is offered on the armour roll, as a skill limited to once per drive,
+	 * half or game could be spent instead.
+	 */
+	public boolean isMightyBlowOfferedOnArmour() {
+		return mightyBlowOfferedOnArmour;
+	}
+
+	public void setMightyBlowOfferedOnArmour(boolean mightyBlowOfferedOnArmour) {
+		this.mightyBlowOfferedOnArmour = mightyBlowOfferedOnArmour;
+	}
+
 	@Override
 	public JsonObject toJsonValue() {
 		JsonObject jsonObject = new JsonObject();
@@ -92,6 +105,7 @@ public class InjuryTree implements IJsonSerializable {
 		IServerJsonOption.DICE_POOL.addTo(jsonObject, pool.toJsonValue());
 		IServerJsonOption.ATTACKER_ROLE_ID.addTo(jsonObject, attackerRoleId);
 		IServerJsonOption.STUN_IS_TREATED_AS_KO.addTo(jsonObject, stunIsTreatedAsKo);
+		IServerJsonOption.MIGHTY_BLOW_OFFERED_ON_ARMOUR.addTo(jsonObject, mightyBlowOfferedOnArmour);
 		return jsonObject;
 	}
 
@@ -108,6 +122,8 @@ public class InjuryTree implements IJsonSerializable {
 		pool = poolObject != null ? new InjuryDicePool().initFrom(source, poolObject) : new InjuryDicePool();
 		attackerRoleId = IServerJsonOption.ATTACKER_ROLE_ID.getFrom(source, jsonObject);
 		stunIsTreatedAsKo = Boolean.TRUE.equals(IServerJsonOption.STUN_IS_TREATED_AS_KO.getFrom(source, jsonObject));
+		mightyBlowOfferedOnArmour =
+			Boolean.TRUE.equals(IServerJsonOption.MIGHTY_BLOW_OFFERED_ON_ARMOUR.getFrom(source, jsonObject));
 		return this;
 	}
 }

@@ -48,6 +48,8 @@ public class InjuryTreeBuilder {
 			fromCoordinate);
 		InjuryNode root = tree.addNode(new InjuryNode());
 		evaluationService.evaluate(context, template, root);
+		new MightyBlowArmourChoiceService(evaluationService, candidateService, combinationService)
+			.decide(context, template, root);
 		expand(context, template, root);
 		tree.setCurrentId(root.getId());
 		return tree;

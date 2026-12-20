@@ -10,17 +10,13 @@ import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.ISkillProperty;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
-import com.fumbbl.ffb.model.skill.SkillUsageType;
 import com.fumbbl.ffb.modifiers.IRegistrationAwareModifier;
 import com.fumbbl.ffb.server.GameState;
 
 import java.util.Collection;
-import java.util.EnumSet;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * BB2025: regular skills the coach owning them can choose to be asked for in the skill settings. Their modifiers are
@@ -30,9 +26,6 @@ import java.util.Set;
 public class OptionalSkillModifierService {
 
 	private static final Map<ISkillProperty, CommonProperty> SETTINGS = new LinkedHashMap<>();
-
-	private static final Set<SkillUsageType> LIMITED_USAGE =
-		EnumSet.of(SkillUsageType.ONCE_PER_DRIVE, SkillUsageType.ONCE_PER_HALF, SkillUsageType.ONCE_PER_GAME);
 
 	static {
 		SETTINGS.put(NamedProperties.affectsEitherArmourOrInjuryOnBlock, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
@@ -46,9 +39,8 @@ public class OptionalSkillModifierService {
 
 	/**
 	 * Only an explicit "ask" makes a skill optional. A missing or unknown setting, e.g. from a client that does not
-	 * enforce the skill settings dialog, keeps the skill applied automatically. Mighty Blow is also optional while the
-	 * owner has an unused skill limited to once per drive, half or game that can modify the same armour rolls, so the
-	 * coach can decide which one to spend.
+	 * enforce the skill settings dialog, keeps the skill applied automatically. An automatic Mighty Blow may still be
+	 * offered on the armour roll, see {@link MightyBlowArmourChoiceService}.
 	 *
 	 * @param owner the player having the skill, whose coach's setting decides
 	 */
@@ -63,23 +55,9 @@ public class OptionalSkillModifierService {
 		}
 		return SETTINGS.entrySet().stream()
 			.anyMatch(entry -> skill.hasSkillProperty(entry.getKey())
-				&& CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK.equals(gameState.getGameplaySetting(home, entry.getValue())))
-			|| isMightyBlowWithLimitedArmourSkill(owner, skill);
+				&& CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK.equals(gameState.getGameplaySetting(home, entry.getValue())));
 	}
 
-	private boolean isMightyBlowWithLimitedArmourSkill(Player<?> owner, Skill skill) {
-		if (!skill.hasSkillProperty(NamedProperties.affectsEitherArmourOrInjuryOnBlock)) {
-			return false;
-		}
-		InjuryModificationCandidateService candidateService = new InjuryModificationCandidateService();
-		List<ChainableInjuryModification> mightyBlow = candidateService.modifications(skill);
-		return owner.getSkillsIncludingTemporaryOnes().stream()
-			.filter(other -> other != skill && LIMITED_USAGE.contains(other.getSkillUsageType()) && !owner.isUsed(other))
-			.flatMap(other -> candidateService.modifications(other).stream())
-			.anyMatch(modification -> modification.ownerSide() == OwnerSide.ATTACKER
-				&& modification.phases().contains(InjuryPhase.ARMOUR)
-				&& mightyBlow.stream().anyMatch(modification::sharesInjuryTypeWith));
-	}
 
 	public boolean isOptional(GameState gameState, Player<?> owner, IRegistrationAwareModifier modifier) {
 		return modifier != null && isOptional(gameState, owner, modifier.getRegisteredTo());

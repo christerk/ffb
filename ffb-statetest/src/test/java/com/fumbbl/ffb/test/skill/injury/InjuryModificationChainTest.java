@@ -440,6 +440,31 @@ public class InjuryModificationChainTest {
 	}
 
 	@Test
+	public void automaticMightyBlowStaysAutomaticOnInjuryWhileCrushingBlowIsUnused() {
+		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow").skill("Crushing Blow"), defender -> {
+		}, 9);
+		// armour 10 breaks unmodified, injury 7 +1 from Mighty Blow knocks out
+		TestRolls.on(state).armor(5, 5).injury(4, 3);
+		blockBothDown(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
+		assertFalse(skillUsed(state, "home1", "Crushing Blow"));
+	}
+
+	@Test
+	public void automaticMightyBlowIsNotOfferedWhenCrushingBlowCannotHelp() {
+		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow").skill("Crushing Blow"), defender -> {
+		}, 10);
+		// armour 6 holds even with Mighty Blow and Crushing Blow
+		TestRolls.on(state).armor(3, 3);
+		blockBothDown(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
+	}
+
+	@Test
 	public void automaticClawsIsUsedInsteadOfAutomaticMightyBlowWhenBothBreakArmour() {
 		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow").skill("Claws"), defender -> {
 		}, 9);

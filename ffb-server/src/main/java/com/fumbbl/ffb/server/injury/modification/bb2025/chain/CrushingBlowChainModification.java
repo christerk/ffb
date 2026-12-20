@@ -64,10 +64,13 @@ public class CrushingBlowChainModification extends ChainableInjuryModification {
 	}
 
 	/**
-	 * Mighty Blow of the base evaluation, moved to the injury roll. An optional Mighty Blow is chosen by the coach
-	 * instead.
+	 * Mighty Blow of the base evaluation, moved to the injury roll. An optional Mighty Blow, or one the tree offers on
+	 * the armour roll, is chosen by the coach instead.
 	 */
 	private List<ArmorModifier> mightyBlowModifiers(InjuryChainContext context, InjuryContext injuryContext) {
+		if (context.getTree().isMightyBlowOfferedOnArmour()) {
+			return Collections.emptyList();
+		}
 		Player<?> attacker = context.getGame().getPlayerById(injuryContext.fAttackerId);
 		return Arrays.stream(injuryContext.getArmorModifiers())
 			.filter(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnBlock))

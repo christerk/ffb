@@ -49,7 +49,7 @@ public abstract class OptionalSkillChainModification extends ChainableInjuryModi
 		Game game = context.getGame();
 		Player<?> owner = game.getPlayerById(ownerId);
 		Player<?> defender = context.getDefender(node);
-		if (owner == null || defender == null || !optionalSkillModifierService.isOptional(context.getGameState(), owner, getSkill())
+		if (owner == null || defender == null || !isOptional(context, phase, owner)
 			|| !isAllowed(context, node, phase, owner, defender)) {
 			return false;
 		}
@@ -77,6 +77,13 @@ public abstract class OptionalSkillChainModification extends ChainableInjuryModi
 	@Override
 	public SkillUse skillUse(InjuryPhase phase) {
 		return phase == InjuryPhase.ARMOUR ? SkillUse.ADD_ARMOUR_MODIFIER : SkillUse.ADD_INJURY_MODIFIER;
+	}
+
+	/**
+	 * Whether the owner's coach decides about the skill in the phase, by default from the skill settings.
+	 */
+	protected boolean isOptional(InjuryChainContext context, InjuryPhase phase, Player<?> owner) {
+		return optionalSkillModifierService.isOptional(context.getGameState(), owner, getSkill());
 	}
 
 	/**
