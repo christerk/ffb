@@ -408,6 +408,50 @@ public class InjuryModificationChainTest {
 	}
 
 	@Test
+	public void automaticMightyBlowIsOfferedWhileCrushingBlowIsUnused() {
+		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow").skill("Crushing Blow"), defender -> {
+		}, 9);
+		// armour 8 needs +1, both can break it
+		TestRolls.on(state).armor(4, 4).injury(2, 2);
+		blockBothDown(state);
+
+		DialogInjuryModificationChoiceParameter dialog = selectionDialog(state);
+		assertEquals("Breaks Armour", option(dialog, "Mighty Blow").getDescription());
+		assertEquals("Breaks Armour", option(dialog, "Crushing Blow").getDescription());
+
+		StepEngine.respond(state, new ClientCommandInjuryModificationChoice(option(dialog, "Mighty Blow").getSkills()));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+		assertFalse(skillUsed(state, "home1", "Crushing Blow"));
+	}
+
+	@Test
+	public void automaticMightyBlowIsAppliedOnceCrushingBlowIsUsed() {
+		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow").skill("Crushing Blow"), defender -> {
+		}, 9);
+		Player<?> attacker = state.getGame().getPlayerById("home1");
+		attacker.markUsed(skill(state, "Crushing Blow"), state.getGame());
+		TestRolls.on(state).armor(4, 4).injury(2, 2);
+		blockBothDown(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void automaticClawsIsUsedInsteadOfAutomaticMightyBlowWhenBothBreakArmour() {
+		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow").skill("Claws"), defender -> {
+		}, 9);
+		// armour 8 breaks with Claws and with Mighty Blow, injury 7 +1 from Mighty Blow knocks out
+		TestRolls.on(state).armor(4, 4).injury(4, 3);
+		blockBothDown(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
+	}
+
+	@Test
 	public void optionalClawsIsNotOfferedAgainstIronHardSkin() {
 		GameState state = setUpBothDown(attacker -> attacker.skill("Claws"), defender -> defender.skill("Iron Hard Skin"),
 			10);

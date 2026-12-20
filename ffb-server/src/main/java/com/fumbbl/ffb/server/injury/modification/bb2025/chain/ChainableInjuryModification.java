@@ -10,6 +10,7 @@ import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.util.UtilCards;
 
+import java.util.Collections;
 import java.util.Set;
 
 /**
@@ -77,6 +78,19 @@ public abstract class ChainableInjuryModification {
 
 	public boolean isValidType(InjuryType injuryType) {
 		return injuryType != null && (validForAllInjuryTypes || validInjuryTypes.contains(injuryType.getClass()));
+	}
+
+	/**
+	 * Whether both modifications are valid for at least one common injury type.
+	 */
+	public boolean sharesInjuryTypeWith(ChainableInjuryModification other) {
+		if (validForAllInjuryTypes) {
+			return other.validForAllInjuryTypes || !other.validInjuryTypes.isEmpty();
+		}
+		if (other.validForAllInjuryTypes) {
+			return !validInjuryTypes.isEmpty();
+		}
+		return !Collections.disjoint(validInjuryTypes, other.validInjuryTypes);
 	}
 
 	public Skill getSkill() {
