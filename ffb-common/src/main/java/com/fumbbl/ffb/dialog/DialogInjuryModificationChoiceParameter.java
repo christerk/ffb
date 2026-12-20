@@ -20,6 +20,7 @@ public class DialogInjuryModificationChoiceParameter implements IDialogParameter
 
 	private String teamId;
 	private String defenderId;
+	private String title;
 	private String message;
 	private final List<InjuryModificationOption> options = new ArrayList<>();
 
@@ -27,10 +28,11 @@ public class DialogInjuryModificationChoiceParameter implements IDialogParameter
 		super();
 	}
 
-	public DialogInjuryModificationChoiceParameter(String teamId, String defenderId, String message,
+	public DialogInjuryModificationChoiceParameter(String teamId, String defenderId, String title, String message,
 																								 List<InjuryModificationOption> options) {
 		this.teamId = teamId;
 		this.defenderId = defenderId;
+		this.title = title;
 		this.message = message;
 		if (options != null) {
 			this.options.addAll(options);
@@ -49,6 +51,13 @@ public class DialogInjuryModificationChoiceParameter implements IDialogParameter
 		return defenderId;
 	}
 
+	/**
+	 * The dialog title, naming the roll that is about to be modified.
+	 */
+	public String getTitle() {
+		return title;
+	}
+
 	public String getMessage() {
 		return message;
 	}
@@ -60,7 +69,7 @@ public class DialogInjuryModificationChoiceParameter implements IDialogParameter
 	// transformation
 
 	public IDialogParameter transform() {
-		return new DialogInjuryModificationChoiceParameter(teamId, defenderId, message, options);
+		return new DialogInjuryModificationChoiceParameter(teamId, defenderId, title, message, options);
 	}
 
 	// JSON serialization
@@ -70,6 +79,7 @@ public class DialogInjuryModificationChoiceParameter implements IDialogParameter
 		IJsonOption.DIALOG_ID.addTo(jsonObject, getId());
 		IJsonOption.TEAM_ID.addTo(jsonObject, teamId);
 		IJsonOption.DEFENDER_ID.addTo(jsonObject, defenderId);
+		IJsonOption.TITLE.addTo(jsonObject, title);
 		IJsonOption.MESSAGE.addTo(jsonObject, message);
 		JsonArray optionArray = new JsonArray();
 		options.stream().map(InjuryModificationOption::toJsonValue).forEach(optionArray::add);
@@ -82,6 +92,7 @@ public class DialogInjuryModificationChoiceParameter implements IDialogParameter
 		UtilDialogParameter.validateDialogId(this, (DialogId) IJsonOption.DIALOG_ID.getFrom(source, jsonObject));
 		teamId = IJsonOption.TEAM_ID.getFrom(source, jsonObject);
 		defenderId = IJsonOption.DEFENDER_ID.getFrom(source, jsonObject);
+		title = IJsonOption.TITLE.getFrom(source, jsonObject);
 		message = IJsonOption.MESSAGE.getFrom(source, jsonObject);
 		options.clear();
 		JsonArray optionArray = IJsonOption.MODIFIER_OPTIONS.getFrom(source, jsonObject);

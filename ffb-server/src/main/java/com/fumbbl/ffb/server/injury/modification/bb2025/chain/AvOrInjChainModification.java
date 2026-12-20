@@ -39,7 +39,7 @@ public class AvOrInjChainModification extends ChainableInjuryModification {
 		if (phase == InjuryPhase.ARMOUR) {
 			return isArmourRolled(node) && !injuryContext.isArmorBroken() && !armourModifiersBlocked(context, node);
 		}
-		return injuryContext.isArmorBroken() && !injuryContext.isCasualty();
+		return injuryContext.isArmorBroken() && injuryCanGetWorse(injuryContext);
 	}
 
 	@Override

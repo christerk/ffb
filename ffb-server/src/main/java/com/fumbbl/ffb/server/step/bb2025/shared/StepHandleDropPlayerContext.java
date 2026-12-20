@@ -354,14 +354,14 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 				reportInjuryPart(injuryResult);
 			}
 			offeredGroup = index;
-			showDialog(edges);
+			showDialog(group, edges);
 			return true;
 		}
 		offeredGroup = -1;
 		return false;
 	}
 
-	private void showDialog(List<DecisionEdge> edges) {
+	private void showDialog(DecisionGroup group, List<DecisionEdge> edges) {
 		Game game = getGameState().getGame();
 		InjuryModificationOption first = edges.get(0).getOption();
 		if (edges.size() == 1 && first.getSkills().size() == 1) {
@@ -377,8 +377,10 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 		String defenderName = defender != null ? defender.getName() : "the player";
 		List<InjuryModificationOption> options = new ArrayList<>();
 		edges.forEach(edge -> options.add(edge.getOption()));
+		boolean armour = group.getPhase() == InjuryPhase.ARMOUR;
 		UtilServerDialog.showDialog(getGameState(), new DialogInjuryModificationChoiceParameter(teamId,
-			context.getDefenderId(), "Modify the injury roll against " + defenderName + "?", options), true);
+			context.getDefenderId(), armour ? "Modify Armour" : "Modify Injury",
+			"Modify the " + (armour ? "armour" : "injury") + " roll against " + defenderName + "?", options), true);
 	}
 
 	/**

@@ -256,6 +256,35 @@ public class InjuryModificationChainTest {
 	}
 
 	@Test
+	public void optionalMightyBlowIsOfferedAgainstStuntyBadlyHurtToRollForCasualty() {
+		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow"), defender -> defender.skill("Stunty"), 9);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
+		// armour 10 breaks, injury 9 is badly hurt for Stunty, +1 rolls for casualty
+		TestRolls.on(state).armor(5, 5).injury(4, 5).casualty(16);
+		blockBothDown(state);
+
+		assertEquals("Mighty Blow", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "home1", "Mighty Blow", true));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.RIP, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void declinedOptionalMightyBlowKeepsStuntyBadlyHurt() {
+		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow"), defender -> defender.skill("Stunty"), 9);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
+		TestRolls.on(state).armor(5, 5).injury(4, 5);
+		blockBothDown(state);
+
+		assertEquals("Mighty Blow", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "home1", "Mighty Blow", false));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.BADLY_HURT, playerState(state, "away1").getBase());
+	}
+
+	@Test
 	public void optionalMightyBlowIsNotOfferedWhenItChangesNothing() {
 		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow"), defender -> {
 		}, 9);
@@ -324,8 +353,10 @@ public class InjuryModificationChainTest {
 			"Expected selection dialog, was " + state.getGame().getDialogParameter());
 		DialogInjuryModificationChoiceParameter dialog =
 			(DialogInjuryModificationChoiceParameter) state.getGame().getDialogParameter();
+		assertEquals("Modify Armour", dialog.getTitle());
 		assertEquals(1, dialog.getOptions().size());
 		assertEquals(2, dialog.getOptions().get(0).getSkills().size());
+		assertEquals("Breaks Armour", dialog.getOptions().get(0).getDescription());
 
 		StepEngine.respond(state, new ClientCommandInjuryModificationChoice(dialog.getOptions().get(0).getSkills()));
 

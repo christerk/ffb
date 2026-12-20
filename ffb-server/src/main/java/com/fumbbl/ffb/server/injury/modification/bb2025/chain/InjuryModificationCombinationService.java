@@ -151,6 +151,11 @@ public class InjuryModificationCombinationService {
 		return owner != null && defender != null && owner.getTeam() == defender.getTeam();
 	}
 
+	/**
+	 * Ranks the visible injury result. A casualty without casualty roll (e.g. the automatic Badly Hurt of a Stunty
+	 * player) ranks below a rolled casualty, as the casualty roll can lead to a worse result. The casualty roll itself is
+	 * not visible yet and therefore not ranked.
+	 */
 	public int injuryRank(InjuryContext injuryContext) {
 		PlayerState injury = injuryContext.getInjury();
 		if (injury == null || !injuryContext.isArmorBroken()) {
@@ -164,7 +169,7 @@ public class InjuryModificationCombinationService {
 			case PlayerState.BADLY_HURT:
 			case PlayerState.SERIOUS_INJURY:
 			case PlayerState.RIP:
-				return 3;
+				return injuryContext.getCasualtyRoll() != null ? 4 : 3;
 			default:
 				return 0;
 		}
@@ -183,22 +188,24 @@ public class InjuryModificationCombinationService {
 			.anyMatch(candidate -> candidate.getModification().effect() == ModificationEffect.RE_ROLL);
 		if (group.getPhase() == InjuryPhase.ARMOUR) {
 			if (reRoll) {
-				return "re-roll armour";
+				return "Re-roll Armour";
 			}
-			return child.getContext().isArmorBroken() ? "armour broken" : "armour holds";
+			return child.getContext().isArmorBroken() ? "Breaks Armour" : "Armour Holds";
 		}
 		if (reRoll) {
-			return "re-roll injury";
+			return "Re-roll Injury";
 		}
 		switch (injuryRank(child.getContext())) {
 			case 1:
-				return "stunned";
+				return "Stunned";
 			case 2:
-				return "knocked out";
+				return "Knocked Out";
 			case 3:
-				return "casualty";
+				return "Badly Hurt";
+			case 4:
+				return "Casualty";
 			default:
-				return "placed prone";
+				return "Placed Prone";
 		}
 	}
 

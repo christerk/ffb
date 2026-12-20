@@ -127,4 +127,12 @@ public abstract class ChainableInjuryModification {
 	protected boolean isArmourRolled(InjuryNode node) {
 		return node.getContext().getArmorRoll() != null;
 	}
+
+	/**
+	 * Whether a higher injury roll can still make the injury worse: no casualty yet, or a casualty without casualty roll
+	 * (e.g. the automatic Badly Hurt of a Stunty player), which a casualty roll could turn into something more severe.
+	 */
+	protected boolean injuryCanGetWorse(InjuryContext injuryContext) {
+		return !injuryContext.isCasualty() || injuryContext.getCasualtyRoll() == null;
+	}
 }

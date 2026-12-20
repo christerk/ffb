@@ -59,7 +59,7 @@ public class SavageMaulingChainModification extends ChainableInjuryModification 
 		if (!injuryContext.isArmorBroken() || injuryContext.getInjuryRoll() == null) {
 			return false;
 		}
-		return !injuryContext.isCasualty() || spottedFoulService.foulSpottedByInjury(injuryContext)
+		return injuryCanGetWorse(injuryContext) || spottedFoulService.foulSpottedByInjury(injuryContext)
 			|| (!differentTeams(game, injuryContext) && !isLashOut(injuryContext)
 			&& injuryContext.getInjury() != null && !injuryContext.getInjury().isStunned()
 			&& actingPlayerHasTacklezones(game, mode));

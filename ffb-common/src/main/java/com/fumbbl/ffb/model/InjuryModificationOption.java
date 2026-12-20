@@ -20,8 +20,8 @@ import java.util.stream.Collectors;
 
 /**
  * One option offered to a coach to modify an armour or injury roll: a single skill or a combination of modifier
- * skills that are applied together. The description only states visible results, e.g. "armour broken" or
- * "re-roll armour", never the hidden result of a re-roll.
+ * skills that are applied together. The description only states visible results, e.g. "Breaks Armour" or
+ * "Re-roll Armour", never the hidden result of a re-roll.
  */
 public class InjuryModificationOption implements IJsonSerializable {
 

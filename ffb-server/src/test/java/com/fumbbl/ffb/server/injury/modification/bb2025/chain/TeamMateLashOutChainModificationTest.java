@@ -89,6 +89,13 @@ class TeamMateLashOutChainModificationTest {
 		assertFalse(savageMaulingApplicable(ApothecaryMode.DEFENDER));
 	}
 
+	@Test
+	void opponentBadlyHurtWithoutCasualtyRollIsReRolled() {
+		when(defender.getTeam()).thenReturn(mock(Team.class));
+
+		assertTrue(savageMaulingApplicable(ApothecaryMode.DEFENDER, null));
+	}
+
 	private boolean oldProSelfInflicted(ApothecaryMode mode) {
 		InjuryTree tree = new InjuryTree();
 		InjuryContext parentContext = context(mode);
@@ -105,7 +112,12 @@ class TeamMateLashOutChainModificationTest {
 	}
 
 	private boolean savageMaulingApplicable(ApothecaryMode mode) {
+		return savageMaulingApplicable(mode, new int[]{4});
+	}
+
+	private boolean savageMaulingApplicable(ApothecaryMode mode, int[] casualtyRoll) {
 		InjuryContext context = context(mode);
+		context.setCasualtyRoll(casualtyRoll);
 		context.setArmorBroken(true);
 		context.setInjuryRoll(new int[]{4, 5});
 		InjuryNode node = new InjuryNode();
@@ -122,6 +134,7 @@ class TeamMateLashOutChainModificationTest {
 		context.setApothecaryMode(mode);
 		context.setInjuryType(new Block());
 		context.setInjury(new PlayerState(PlayerState.BADLY_HURT));
+		context.setCasualtyRoll(new int[]{4});
 		return context;
 	}
 }

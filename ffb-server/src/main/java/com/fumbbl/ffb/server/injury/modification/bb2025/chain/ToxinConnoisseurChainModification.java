@@ -35,7 +35,7 @@ public class ToxinConnoisseurChainModification extends ChainableInjuryModificati
 	@Override
 	public boolean isApplicable(InjuryChainContext context, InjuryNode node, InjuryPhase phase, String ownerId,
 		EligibilityMode mode) {
-		return node.getContext().isArmorBroken() && !node.getContext().isCasualty()
+		return node.getContext().isArmorBroken() && injuryCanGetWorse(node.getContext())
 			&& differentTeams(context.getGame(), node.getContext());
 	}
 

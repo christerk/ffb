@@ -35,7 +35,7 @@ public class DialogInjuryModificationChoice extends Dialog implements ActionList
 	public DialogInjuryModificationChoice(FantasyFootballClient client,
 		DialogInjuryModificationChoiceParameter dialogParameter) {
 
-		super(client, "Modify Injury", false);
+		super(client, dialogParameter.getTitle() != null ? dialogParameter.getTitle() : "Modify Injury", false);
 		this.dialogParameter = dialogParameter;
 
 		JPanel optionPanel = new JPanel();
