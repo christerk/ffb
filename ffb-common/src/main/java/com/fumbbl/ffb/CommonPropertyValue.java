@@ -17,6 +17,8 @@ public interface CommonPropertyValue {
 	String SETTING_DODGE_BLOCK_NEVER = "dodgeBlockNever";
 	String SETTING_OPTIONAL_MODIFIER_ALWAYS = "optionalModifierAlways";
 	String SETTING_OPTIONAL_MODIFIER_ASK = "optionalModifierAsk";
+	String SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK = "optionalModifierAskArmourBreak";
+	String SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK_ON_DOUBLE = "optionalModifierAskArmourBreakDouble";
 	String SETTING_PLAYER_MARKING_TYPE_MANUAL = "playerMarkingTypeManual";
 	String SETTING_PLAYER_MARKING_TYPE_AUTO = "playerMarkingTypeAuto";
 	String SETTING_PLAYER_MARKING_TYPE_AUTO_NO_SORT = "playerMarkingTypeAutoNoSort";

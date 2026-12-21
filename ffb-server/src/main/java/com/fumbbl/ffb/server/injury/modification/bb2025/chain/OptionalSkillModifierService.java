@@ -40,7 +40,7 @@ public class OptionalSkillModifierService {
 	}
 
 	/**
-	 * Only an explicit "ask" makes a skill optional. A missing or unknown setting, e.g. from a client that does not
+	 * Only an explicit "ask" makes a skill optional, the variants asking on armour rolls only need the phase. A missing or unknown setting, e.g. from a client that does not
 	 * enforce the skill settings dialog, keeps the skill applied automatically. Automatic Mighty Blow, Dirty Player and
 	 * A Sneaky Pair may still be offered on the armour roll, see {@link AutomaticModifierArmourChoiceService}.
 	 *
@@ -55,6 +55,19 @@ public class OptionalSkillModifierService {
 	 * @see #isOptional(GameState, Player, Skill)
 	 */
 	public boolean isOptional(GameState gameState, Player<?> owner, Skill skill, InjuryType injuryType) {
+		return isOptional(gameState, owner, skill, injuryType, null, null);
+	}
+
+	/**
+	 * Besides "ask", a setting may ask only on the armour roll, or only on an armour roll rolled as a double. The
+	 * skill is then applied automatically on the injury roll, resp. on any other armour roll.
+	 *
+	 * @param phase      the roll the skill would modify, without it only "ask" makes the skill optional
+	 * @param armourRoll the armour roll of the injury
+	 * @see #isOptional(GameState, Player, Skill)
+	 */
+	public boolean isOptional(GameState gameState, Player<?> owner, Skill skill, InjuryType injuryType,
+		InjuryPhase phase, int[] armourRoll) {
 		if (gameState == null || owner == null || skill == null || !usesChains(gameState.getGame())) {
 			return false;
 		}
@@ -66,8 +79,21 @@ public class OptionalSkillModifierService {
 		return SETTINGS.keySet().stream()
 			.filter(skill::hasSkillProperty)
 			.map(property -> setting(property, injuryType))
-			.anyMatch(setting -> setting != null
-				&& CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK.equals(gameState.getGameplaySetting(home, setting)));
+			.anyMatch(setting -> setting != null && asks(gameState.getGameplaySetting(home, setting), phase, armourRoll));
+	}
+
+	private boolean asks(String value, InjuryPhase phase, int[] armourRoll) {
+		if (CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK.equals(value)) {
+			return true;
+		}
+		if (phase != InjuryPhase.ARMOUR) {
+			return false;
+		}
+		if (CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK.equals(value)) {
+			return true;
+		}
+		return CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK_ON_DOUBLE.equals(value)
+			&& armourRoll != null && armourRoll.length == 2 && armourRoll[0] == armourRoll[1];
 	}
 
 	public boolean isOptional(GameState gameState, Player<?> owner, IRegistrationAwareModifier modifier) {
@@ -92,8 +118,19 @@ public class OptionalSkillModifierService {
 	 */
 	public <T extends IRegistrationAwareModifier> void removeOptional(GameState gameState, Player<?> owner,
 		Collection<T> modifiers, InjuryType injuryType) {
+		removeOptional(gameState, owner, modifiers, injuryType, null, null);
+	}
+
+	/**
+	 * Removes the modifiers of the owner's optional skills from the given base modifiers of the roll.
+	 *
+	 * @see #isOptional(GameState, Player, Skill, InjuryType, InjuryPhase, int[])
+	 */
+	public <T extends IRegistrationAwareModifier> void removeOptional(GameState gameState, Player<?> owner,
+		Collection<T> modifiers, InjuryType injuryType, InjuryPhase phase, int[] armourRoll) {
 		if (modifiers != null) {
-			modifiers.removeIf(modifier -> isOptional(gameState, owner, modifier, injuryType));
+			modifiers.removeIf(modifier -> modifier != null
+				&& isOptional(gameState, owner, modifier.getRegisteredTo(), injuryType, phase, armourRoll));
 		}
 	}
 

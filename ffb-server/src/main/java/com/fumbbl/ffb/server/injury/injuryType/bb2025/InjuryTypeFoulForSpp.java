@@ -23,6 +23,7 @@ import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
+import com.fumbbl.ffb.server.injury.modification.bb2025.chain.InjuryPhase;
 import com.fumbbl.ffb.server.injury.modification.bb2025.chain.OptionalSkillModifierService;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
@@ -72,7 +73,8 @@ public class InjuryTypeFoulForSpp extends ModificationAwareInjuryTypeServer<Foul
 
 		Set<InjuryModifier> armorModifiers = factory.findInjuryModifiers(game, injuryContext, attacker,
 			defender, isStab(), isFoul(), isVomitLike());
-		new OptionalSkillModifierService().removeOptional(gameState, attacker, armorModifiers, injuryType());
+		new OptionalSkillModifierService().removeOptional(gameState, attacker, armorModifiers, injuryType(),
+			InjuryPhase.INJURY, injuryContext.getArmorRoll());
 		injuryContext.addInjuryModifiers(armorModifiers);
 
 		setInjury(defender, gameState, diceRoller, injuryContext);
@@ -112,7 +114,8 @@ public class InjuryTypeFoulForSpp extends ModificationAwareInjuryTypeServer<Foul
 			if (!injuryContext.isArmorBroken()) {
 				Set<ArmorModifier> armorModifiers = armorModifierFactory.findArmorModifiers(game, attacker, defender, isStab(),
 					isFoul());
-				new OptionalSkillModifierService().removeOptional(gameState, attacker, armorModifiers, injuryType());
+				new OptionalSkillModifierService().removeOptional(gameState, attacker, armorModifiers, injuryType(),
+					InjuryPhase.ARMOUR, injuryContext.getArmorRoll());
 
 				Optional<ArmorModifier> sneakyPair = armorModifiers.stream()
 					.filter(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryWithPartner))
