@@ -328,8 +328,6 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 				"Ask after the roll and only if the skill changes the result, so it can be declined.");
 			descriptions.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK,
 				"Ask only if the skill would break the armour, use it automatically on the injury roll.");
-			descriptions.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK_ON_DOUBLE,
-				"Ask only if the skill would break the armour on a double, use it automatically otherwise.");
 		}
 		return descriptions;
 	}

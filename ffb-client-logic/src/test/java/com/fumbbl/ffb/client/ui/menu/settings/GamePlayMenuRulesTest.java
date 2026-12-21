@@ -58,11 +58,8 @@ class GamePlayMenuRulesTest {
 			boolean foulSetting = property == CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER;
 			assertEquals(foulSetting ? "Ask when it would break armour" : null,
 				menu.menuEntries(property).get(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK));
-			assertEquals(foulSetting ? "Ask when it would break armour on a double" : null,
-				menu.menuEntries(property).get(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK_ON_DOUBLE));
 		}
-		assertEquals(Arrays.asList("Always use", "Ask when it would break armour",
-				"Ask when it would break armour on a double", "Ask when it changes the result"),
+		assertEquals(Arrays.asList("Always use", "Ask when it would break armour", "Ask when it changes the result"),
 			new ArrayList<>(menu.menuEntries(CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER).values()));
 	}
 

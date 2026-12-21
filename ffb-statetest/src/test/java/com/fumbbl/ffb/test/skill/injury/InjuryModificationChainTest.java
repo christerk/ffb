@@ -675,29 +675,6 @@ public class InjuryModificationChainTest {
 		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
 	}
 
-	@Test
-	public void dirtyPlayerIsOfferedWhenItWouldBreakArmourOnADouble() {
-		GameState state = setUpFoul(attacker -> attacker.skill("Dirty Player"), 9);
-		foulSetting(state, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK_ON_DOUBLE);
-		// armour 8 on a double does not break AV 9, Dirty Player would
-		TestRolls.on(state).armor(4, 4);
-		foul(state);
-
-		assertEquals("Dirty Player", skillUseDialog(state).getSkill().getName());
-	}
-
-	@Test
-	public void dirtyPlayerAskingOnADoubleIsAutomaticWithoutADouble() {
-		GameState state = setUpFoul(attacker -> attacker.skill("Dirty Player"), 9);
-		foulSetting(state, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK_ON_DOUBLE);
-		// armour 8 +1 from Dirty Player breaks AV 9, injury 3 stuns
-		TestRolls.on(state).armor(5, 3).injury(2, 1);
-		foul(state);
-
-		assertNull(state.getGame().getDialogParameter());
-		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
-	}
-
 	private void foulSetting(GameState state, String value) {
 		state.setGameplaySetting(true, CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER, value);
 	}

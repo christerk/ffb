@@ -85,7 +85,7 @@ public abstract class OptionalSkillChainModification extends ChainableInjuryModi
 	 */
 	private boolean isOptional(InjuryChainContext context, InjuryNode node, InjuryPhase phase, Player<?> owner) {
 		return optionalSkillModifierService.isOptional(context.getGameState(), owner, getSkill(),
-			node.getContext().fInjuryType, phase, node.getContext().getArmorRoll())
+			node.getContext().fInjuryType, phase)
 			|| (phase == InjuryPhase.ARMOUR && context.getTree().isOfferedOnArmour(getSkill()));
 	}
 
