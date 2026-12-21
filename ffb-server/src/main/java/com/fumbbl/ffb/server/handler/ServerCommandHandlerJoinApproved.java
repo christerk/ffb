@@ -24,8 +24,12 @@ import com.fumbbl.ffb.server.request.fumbbl.FumbblRequestLoadTeamList;
 import com.fumbbl.ffb.server.util.UtilServerStartGame;
 import com.fumbbl.ffb.server.util.UtilServerTimer;
 import com.fumbbl.ffb.server.util.UtilSkillBehaviours;
+import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.StringTool;
 import org.eclipse.jetty.websocket.api.Session;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 
@@ -151,7 +155,7 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 			getServer().getDebugLog().log(IServerLogLevel.WARN, pGameState.getId(),
 				"Joining without team");
 			if (!game.isTesting()) {
-				closeOtherSessionWithThisCoach(pGameState, pJoinApprovedCommand.getCoach(), pSession);
+				dropOtherSessionWithThisCoach(pGameState, pJoinApprovedCommand.getCoach(), pSession);
 			}
 			boolean homeTeam = pJoinApprovedCommand.getCoach().equalsIgnoreCase(game.getTeamHome().getCoach());
 			if (UtilServerStartGame.joinGameAsPlayerAndCheckIfReadyToStart(pGameState, pSession,
@@ -186,7 +190,7 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 		if ((pGameState != null) && StringTool.isProvided(pJoinApprovedCommand.getTeamId())) {
 			Game game = pGameState.getGame();
 			if (!game.isTesting()) {
-				closeOtherSessionWithThisCoach(pGameState, pJoinApprovedCommand.getCoach(), pSession);
+				dropOtherSessionWithThisCoach(pGameState, pJoinApprovedCommand.getCoach(), pSession);
 			}
 			if (getServer().getMode() == ServerMode.FUMBBL) {
 				getServer().getRequestProcessor().add(new FumbblRequestLoadTeam(pGameState, pJoinApprovedCommand.getCoach(),
@@ -213,14 +217,54 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 	}
 
 	private void closeOtherSessionWithThisCoach(GameState gameState, String coach, Session session) {
+		Session otherSession = findOtherSessionWithThisCoach(gameState, coach, session);
+		if (otherSession != null) {
+			getServer().getCommunication().close(otherSession);
+		}
+	}
+
+	/**
+	 * Closes the previous session of a coach joining as player and unregisters it right away. Closing alone only queues
+	 * the removal, so the previous session would still be found as the session of the home or away coach while the game
+	 * is started. The new session would then be treated as a spectator and receive the game from the wrong perspective.
+	 */
+	private void dropOtherSessionWithThisCoach(GameState gameState, String coach, Session session) {
+		Session otherSession = findOtherSessionWithThisCoach(gameState, coach, session);
+		if (otherSession == null) {
+			return;
+		}
+
 		SessionManager sessionManager = getServer().getSessionManager();
-		Session[] allSessions = sessionManager.getSessionsForGameId(gameState.getId());
-		for (Session existingSession : allSessions) {
+		ServerCommunication communication = getServer().getCommunication();
+		String otherCoach = sessionManager.getCoachForSession(otherSession);
+		ClientMode otherMode = sessionManager.getModeForSession(otherSession);
+		boolean hideLeaveCommand = otherMode == ClientMode.SPECTATOR && sessionManager.isSessionAdmin(otherSession);
+
+		sessionManager.removeSession(otherSession);
+		communication.close(otherSession);
+
+		// the handler for the closed socket no longer knows the session, so the other clients have to be informed here
+		Session[] remainingSessions = sessionManager.getSessionsForGameId(gameState.getId());
+		if (!hideLeaveCommand && ArrayTool.isProvided(remainingSessions)) {
+			List<String> spectators = new ArrayList<>();
+			for (Session remainingSession : remainingSessions) {
+				if (sessionManager.getModeForSession(remainingSession) == ClientMode.SPECTATOR
+					&& !sessionManager.isSessionAdmin(remainingSession)) {
+					spectators.add(sessionManager.getCoachForSession(remainingSession));
+				}
+			}
+			communication.sendLeave(remainingSessions, otherCoach, otherMode, spectators);
+		}
+	}
+
+	private Session findOtherSessionWithThisCoach(GameState gameState, String coach, Session session) {
+		SessionManager sessionManager = getServer().getSessionManager();
+		for (Session existingSession : sessionManager.getSessionsForGameId(gameState.getId())) {
 			if ((session != existingSession) && coach.equalsIgnoreCase(sessionManager.getCoachForSession(existingSession))) {
-				getServer().getCommunication().close(existingSession);
-				break;
+				return existingSession;
 			}
 		}
+		return null;
 	}
 
 	private GameState loadGameStateById(InternalServerCommandJoinApproved pJoinApprovedCommand) {

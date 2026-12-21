@@ -11,6 +11,8 @@ public class ChangeList {
 	public ChangeList() {
 		versions.add(new VersionChangeList("3.7.0")
 			.addBugfix("Multiple Block: When the attacker and a defender were both knocked down by the same block the defender stayed on their feet and their injury was ignored")
+			.addBugfix("Joining a game: When a coach rejoined while their previous connection was still open they could get the view of the other team, e.g. buying inducements for their opponent")
+			.addBugfix("Inducements: The server accepted purchases sent by the other coach")
 		);
 
 		versions.add(new VersionChangeList("3.6.1")
