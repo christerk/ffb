@@ -23,18 +23,15 @@ import java.util.stream.Collectors;
 public class InjuryNodeEvaluationService {
 
 	private final InjuryContextCopyService copyService;
-	private final OptionalSkillModifierService optionalSkillModifierService;
 	private final ClawArmourService clawArmourService = new ClawArmourService();
 	private final InjuryContextEvaluationService contextEvaluationService = new InjuryContextEvaluationService();
 
 	public InjuryNodeEvaluationService() {
-		this(new InjuryContextCopyService(), new OptionalSkillModifierService());
+		this(new InjuryContextCopyService());
 	}
 
-	public InjuryNodeEvaluationService(InjuryContextCopyService copyService,
-		OptionalSkillModifierService optionalSkillModifierService) {
+	public InjuryNodeEvaluationService(InjuryContextCopyService copyService) {
 		this.copyService = copyService;
-		this.optionalSkillModifierService = optionalSkillModifierService;
 	}
 
 	public void evaluate(InjuryChainContext context, InjuryContext template, InjuryNode node) {
@@ -69,14 +66,6 @@ public class InjuryNodeEvaluationService {
 			}
 		} else {
 			typeServer.applySavedByArmour(injuryContext);
-		}
-
-		if (typeServer.optionalSkillOwnerBecomesAttacker()) {
-			node.getAppliedModifications().stream()
-				.filter(applied -> optionalSkillModifierService.isOptional(gameState, game.getPlayerById(applied.getPlayerId()),
-					applied.getSkill(), injuryContext.fInjuryType))
-				.findFirst()
-				.ifPresent(applied -> injuryContext.setAttackerId(applied.getPlayerId()));
 		}
 
 		contextEvaluationService.evaluate(injuryContext.fInjuryType, context.getTree().isStunIsTreatedAsKo(),

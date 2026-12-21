@@ -18,7 +18,6 @@ import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
-import com.fumbbl.ffb.server.injury.modification.bb2025.chain.OptionalSkillModifierService;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
 
@@ -106,19 +105,8 @@ public class InjuryTypeDropJump extends ModificationAwareInjuryTypeServer<DropJu
 		setInjury(defender, gameState, diceRoller, injuryContext);
 	}
 
-	@Override
-	public Optional<Player<?>> optionalSkillAttacker(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
-		return armBarPlayer(gameState.getGame(), defender, fromCoordinate)
-			.filter(player -> new OptionalSkillModifierService().isOptional(gameState, player, armBar(player)));
-	}
-
-	/**
-	 * The Arm Bar applied automatically, i.e. unless its coach chose to be asked for it.
-	 */
 	private Skill avOrInjModifierSkill(GameState gameState, Player<?> defender, FieldCoordinate vacatedFromCoordinate) {
-		return armBarPlayer(gameState.getGame(), defender, vacatedFromCoordinate)
-			.filter(player -> !new OptionalSkillModifierService().isOptional(gameState, player, armBar(player)))
-			.map(this::armBar).orElse(null);
+		return armBarPlayer(gameState.getGame(), defender, vacatedFromCoordinate).map(this::armBar).orElse(null);
 	}
 
 	private Skill armBar(Player<?> player) {

@@ -18,7 +18,6 @@ import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
-import com.fumbbl.ffb.server.injury.modification.bb2025.chain.OptionalSkillModifierService;
 import com.fumbbl.ffb.util.UtilCards;
 
 import com.eclipsesource.json.JsonObject;
@@ -64,8 +63,7 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 		DiceInterpreter diceInterpreter, InjuryContext injuryContext, boolean roll) {
 
 		Player<?> armBarPlayer = game.getPlayerById(armBarPlayerId);
-		OptionalSkillModifierService optionalService = new OptionalSkillModifierService();
-		if (armBarPlayer != null && !optionalService.isOptional(gameState, armBarPlayer, armBar(armBarPlayer))) {
+		if (armBarPlayer != null) {
 			injuryContext.setAttackerId(armBarPlayer.getId());
 		}
 
@@ -82,7 +80,7 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 			injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
 		}
 
-		Skill avOrInjModifierSkill = optionalService.unlessOptional(gameState, armBarPlayer, avOrInjModifierSkill(armBarPlayer, defender)).orElse(null);
+		Skill avOrInjModifierSkill = avOrInjModifierSkill(armBarPlayer, defender);
 
 		if (!injuryContext.isArmorBroken() && avOrInjModifierSkill != null) {
 			avOrInjModifierSkill.getArmorModifiers().forEach(injuryContext::addArmorModifier);
@@ -96,12 +94,11 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 		InjuryContext injuryContext) {
 
 		Player<?> armBarPlayer = game.getPlayerById(armBarPlayerId);
-		OptionalSkillModifierService optionalService = new OptionalSkillModifierService();
-		if (armBarPlayer != null && !optionalService.isOptional(gameState, armBarPlayer, armBar(armBarPlayer))) {
+		if (armBarPlayer != null) {
 			injuryContext.setAttackerId(armBarPlayer.getId());
 		}
 
-		Skill avOrInjModifierSkill = optionalService.unlessOptional(gameState, armBarPlayer, avOrInjModifierSkill(armBarPlayer, defender)).orElse(null);
+		Skill avOrInjModifierSkill = avOrInjModifierSkill(armBarPlayer, defender);
 
 		if (avOrInjModifierSkill != null
 			&& avOrInjModifierSkill.getArmorModifiers().stream().anyMatch(injuryContext::hasArmorModifier)) {
@@ -117,25 +114,6 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 		}
 
 		setInjury(defender, gameState, diceRoller, injuryContext);
-	}
-
-	@Override
-	public Optional<Player<?>> optionalSkillAttacker(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
-		Player<?> armBarPlayer = gameState.getGame().getPlayerById(armBarPlayerId);
-		if (avOrInjModifierSkill(armBarPlayer, defender) != null
-			&& new OptionalSkillModifierService().isOptional(gameState, armBarPlayer, armBar(armBarPlayer))) {
-			return Optional.of(armBarPlayer);
-		}
-		return Optional.empty();
-	}
-
-	@Override
-	public boolean optionalSkillOwnerBecomesAttacker() {
-		return true;
-	}
-
-	private Skill armBar(Player<?> armBarPlayer) {
-		return armBarPlayer.getSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnDodge);
 	}
 
 	private Skill avOrInjModifierSkill(Player<?> armBarPlayer, Player<?> defender) {

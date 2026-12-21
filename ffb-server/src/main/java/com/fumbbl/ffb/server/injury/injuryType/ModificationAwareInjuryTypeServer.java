@@ -121,21 +121,6 @@ public abstract class ModificationAwareInjuryTypeServer<T extends InjuryType> ex
 		setInjury(defender, gameState, diceRoller, context);
 	}
 
-	/**
-	 * BB2025 injury chains: the player without attacker role that may modify the injury with an optional skill and
-	 * become the attacker by doing so, e.g. Arm Bar.
-	 */
-	public Optional<Player<?>> optionalSkillAttacker(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
-		return Optional.empty();
-	}
-
-	/**
-	 * BB2025 injury chains: whether the owner of an applied optional skill becomes the attacker of the injury.
-	 */
-	public boolean optionalSkillOwnerBecomesAttacker() {
-		return false;
-	}
-
 	public void applySavedByArmour(InjuryContext context) {
 		savedByArmour(context);
 	}
