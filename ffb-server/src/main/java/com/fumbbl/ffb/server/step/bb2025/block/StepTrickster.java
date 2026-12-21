@@ -7,6 +7,8 @@ import com.fumbbl.ffb.CatchScatterThrowInMode;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.FieldCoordinateBounds;
 import com.fumbbl.ffb.MoveSquare;
+import com.fumbbl.ffb.PlayerAction;
+import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogPickUpChoiceParameter;
@@ -24,20 +26,26 @@ import com.fumbbl.ffb.net.NetCommandId;
 import com.fumbbl.ffb.net.commands.ClientCommandFieldCoordinate;
 import com.fumbbl.ffb.net.commands.ClientCommandPickUpChoice;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
+import com.fumbbl.ffb.report.bb2025.ReportChompRemoved;
 import com.fumbbl.ffb.server.ActionStatus;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStep;
+import com.fumbbl.ffb.server.step.IStepLabel;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
+import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
+import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
+import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
+import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
 
@@ -46,6 +54,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static com.fumbbl.ffb.server.step.StepParameter.from;
+
+/**
+ * Step to handle the Trickster trait.
+ * <p>
+ * Used in block sequences and, initialized with stepParameter TRICKSTER_TRIGGER, before a Hypnotic Gaze or a star
+ * player special rule targeting the Trickster player is resolved. May be initialized with stepParameter
+ * TARGET_PLAYER_ID, otherwise the defender of the game is the targeted player.
+ */
 @RulesCollection(RulesCollection.Rules.BB2025)
 public class StepTrickster extends AbstractStep {
 
@@ -56,9 +73,30 @@ public class StepTrickster extends AbstractStep {
 	private FieldCoordinate toCoordinate;
 	private ActionStatus actionStatus = ActionStatus.WAITING_FOR_SKILL_USE;
 	private Boolean attemptPickUp;
+	private PlayerState oldDefenderState;
+	private TricksterTrigger trigger = TricksterTrigger.BLOCK;
+	private String targetPlayerId;
 
 	public StepTrickster(GameState pGameState) {
 		super(pGameState);
+	}
+
+	@Override
+	public void init(StepParameterSet parameterSet) {
+		if (parameterSet != null) {
+			for (StepParameter parameter : parameterSet.values()) {
+				switch (parameter.getKey()) {
+					case TRICKSTER_TRIGGER:
+						trigger = (TricksterTrigger) parameter.getValue();
+						break;
+					case TARGET_PLAYER_ID:
+						targetPlayerId = (String) parameter.getValue();
+						break;
+					default:
+						break;
+				}
+			}
+		}
 	}
 
 	public StepId getId() {
@@ -83,6 +121,9 @@ public class StepTrickster extends AbstractStep {
 					break;
 				case USING_CHOMP:
 					usingChomp = (parameter.getValue() != null) ? (Boolean) parameter.getValue() : false;
+					break;
+				case OLD_DEFENDER_STATE:
+					oldDefenderState = (PlayerState) parameter.getValue();
 					break;
 				default:
 					break;
@@ -159,15 +200,17 @@ public class StepTrickster extends AbstractStep {
 		Game game = getGameState().getGame();
 		FieldModel fieldModel = game.getFieldModel();
 		ActingPlayer actingPlayer = game.getActingPlayer();
-		Player<?> defender = game.getDefender();
+		Player<?> defender = StringTool.isProvided(targetPlayerId) ? game.getPlayerById(targetPlayerId) : game.getDefender();
 		if (defender == null || !fieldModel.getPlayerState(defender).hasTacklezones()) {
 			usingTrickster = false;
 		}
 
 		if (usingTrickster == null) {
 
+			boolean replacesBlock = usingChainsaw || usingVomit || fUsingStab || usingBreatheFire || usingChomp;
 			if (defender.hasSkillProperty(NamedProperties.canMoveBeforeBeingBlocked)
-				&& (usingChainsaw || usingVomit || fUsingStab || usingBreatheFire || usingChomp || !UtilCards.cancelsSkill(actingPlayer.getPlayer(), defender.getSkillWithProperty(NamedProperties.canMoveBeforeBeingBlocked)))) {
+				&& (trigger != TricksterTrigger.HYPNOTIC_GAZE || isGazeAttempted(game))
+				&& (trigger != TricksterTrigger.BLOCK || replacesBlock || !UtilCards.cancelsSkill(actingPlayer.getPlayer(), defender.getSkillWithProperty(NamedProperties.canMoveBeforeBeingBlocked)))) {
 				eligibleSquares.addAll(Arrays.stream(fieldModel.findAdjacentCoordinates(fieldModel.getPlayerCoordinate(actingPlayer.getPlayer()), FieldCoordinateBounds.FIELD, 1, false))
 					.filter(coord -> fieldModel.getPlayer(coord) == null && !fieldModel.isBlockedForTrickster(coord)).collect(Collectors.toList()));
 
@@ -199,8 +242,17 @@ public class StepTrickster extends AbstractStep {
 				actionStatus = ActionStatus.SKILL_CHOICE_YES;
 				getGameState().pushCurrentStepOnStack();
 			} else {
+				fieldModel.releaseAllChomps(defender)
+					.forEach((playerId, released) -> getResult().addReport(new ReportChompRemoved(playerId, released)));
+				if (oldDefenderState != null && oldDefenderState.isChomped() && !fieldModel.getPlayerState(defender).isChomped()) {
+					// the stored state is restored during block resolution, it must not bring back the released chomp
+					oldDefenderState = oldDefenderState.changeChomped(false);
+					publishParameter(new StepParameter(StepParameterKey.OLD_DEFENDER_STATE, oldDefenderState));
+				}
 				fieldModel.setPlayerCoordinate(defender, toCoordinate);
-				publishParameter(new StepParameter(StepParameterKey.DEFENDER_POSITION, toCoordinate));
+				if (trigger == TricksterTrigger.BLOCK) {
+					publishParameter(new StepParameter(StepParameterKey.DEFENDER_POSITION, toCoordinate));
+				}
 				ServerUtilBlock.updateDiceDecorations(getGameState());
 				if (withBall) {
 					fieldModel.setBallCoordinate(toCoordinate);
@@ -211,7 +263,11 @@ public class StepTrickster extends AbstractStep {
 						UtilServerDialog.showDialog(getGameState(), new DialogPickUpChoiceParameter(), true);
 						getResult().setNextAction(StepAction.CONTINUE);
 						return;
-					} else if (attemptPickUp) {
+					}
+					if (trigger != TricksterTrigger.BLOCK) {
+						pushPickUpSequence();
+					}
+					if (attemptPickUp) {
 						publishParameter(new StepParameter(StepParameterKey.ATTEMPT_PICK_UP, true));
 					} else {
 						publishParameter(new StepParameter(StepParameterKey.ATTEMPT_PICK_UP, false));
@@ -227,12 +283,37 @@ public class StepTrickster extends AbstractStep {
 		}
 	}
 
+	private boolean isGazeAttempted(Game game) {
+		ActingPlayer actingPlayer = game.getActingPlayer();
+		Player<?> defender = game.getDefender();
+		return actingPlayer.getPlayerAction() == PlayerAction.GAZE
+			&& defender != null
+			&& defender.getTeam() != actingPlayer.getPlayer().getTeam()
+			&& UtilCards.getSkillWithProperty(actingPlayer.getPlayer(), NamedProperties.inflictsConfusion).isPresent()
+			&& !UtilCards.hasSkillToCancelProperty(actingPlayer.getPlayer(), NamedProperties.inflictsConfusion);
+	}
+
+	/**
+	 * Only block sequences contain the steps to handle a ball the Trickster player was placed on, otherwise they are
+	 * pushed here, to be executed before the gaze or special rule is resolved.
+	 */
+	private void pushPickUpSequence() {
+		Sequence sequence = new Sequence(getGameState());
+		sequence.add(StepId.PICK_UP, from(StepParameterKey.GOTO_LABEL_ON_FAILURE, IStepLabel.SCATTER_BALL));
+		sequence.add(StepId.CATCH_SCATTER_THROW_IN, IStepLabel.SCATTER_BALL);
+		getGameState().getStepStack().push(sequence.getSequence());
+	}
+
 	private void leave() {
 		Game game = getGameState().getGame();
 		FieldModel fieldModel = game.getFieldModel();
 		fieldModel.clearMoveSquares();
 		game.setHomePlaying(!game.isHomePlaying());
 		game.setTurnMode(lastTurnMode);
+		if (trigger == TricksterTrigger.STAR_PLAYER_RULE) {
+			// the acting player may continue the action after the special rule, so restore the cleared move squares
+			UtilServerPlayerMove.updateMoveSquares(getGameState(), game.getActingPlayer().isJumping());
+		}
 		getResult().setNextAction(StepAction.NEXT_STEP);
 	}
 
@@ -256,6 +337,9 @@ public class StepTrickster extends AbstractStep {
 		IServerJsonOption.STATUS.addTo(jsonObject, actionStatus.name());
 		IServerJsonOption.WITH_BALL.addTo(jsonObject, withBall);
 		IServerJsonOption.ATTEMPT_PICK_UP.addTo(jsonObject, attemptPickUp);
+		IServerJsonOption.OLD_DEFENDER_STATE.addTo(jsonObject, oldDefenderState);
+		IServerJsonOption.TRICKSTER_TRIGGER.addTo(jsonObject, trigger.name());
+		IServerJsonOption.TARGET_PLAYER_ID.addTo(jsonObject, targetPlayerId);
 		return jsonObject;
 	}
 
@@ -283,6 +367,10 @@ public class StepTrickster extends AbstractStep {
 		usingBreatheFire = toPrimitive(IServerJsonOption.USING_BREATHE_FIRE.getFrom(source, jsonObject));
 		attemptPickUp = IServerJsonOption.ATTEMPT_PICK_UP.getFrom(source, jsonObject);
 		usingChomp = toPrimitive(IServerJsonOption.USING_CHOMP.getFrom(source, jsonObject));
+		oldDefenderState = IServerJsonOption.OLD_DEFENDER_STATE.getFrom(source, jsonObject);
+		String triggerName = IServerJsonOption.TRICKSTER_TRIGGER.getFrom(source, jsonObject);
+		trigger = StringTool.isProvided(triggerName) ? TricksterTrigger.valueOf(triggerName) : TricksterTrigger.BLOCK;
+		targetPlayerId = IServerJsonOption.TARGET_PLAYER_ID.getFrom(source, jsonObject);
 		return this;
 	}
 

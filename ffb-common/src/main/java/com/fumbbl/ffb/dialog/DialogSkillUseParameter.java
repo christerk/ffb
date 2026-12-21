@@ -3,6 +3,7 @@ package com.fumbbl.ffb.dialog;
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.CommonProperty;
+import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -28,6 +29,7 @@ public class DialogSkillUseParameter implements IDialogParameter {
 	private final List<String> messages = new ArrayList<>();
 
 	private CommonProperty menuProperty;
+	private FieldCoordinate thrownPlayerCoordinate;
 
 	public DialogSkillUseParameter() {
 		super();
@@ -66,6 +68,13 @@ public class DialogSkillUseParameter implements IDialogParameter {
 	public DialogSkillUseParameter(String pPlayerId, Skill pSkill, int pMinimumRoll, Skill modifyingSkill,
 		CommonProperty menuProperty, String defaultValueKey, boolean showNeverUse, SkillUse skillUse,
 		List<String> messages) {
+		this(pPlayerId, pSkill, pMinimumRoll, modifyingSkill, menuProperty, defaultValueKey, showNeverUse, skillUse,
+			messages, null);
+	}
+
+	public DialogSkillUseParameter(String pPlayerId, Skill pSkill, int pMinimumRoll, Skill modifyingSkill,
+		CommonProperty menuProperty, String defaultValueKey, boolean showNeverUse, SkillUse skillUse,
+		List<String> messages, FieldCoordinate thrownPlayerCoordinate) {
 		fPlayerId = pPlayerId;
 		fSkill = pSkill;
 		fMinimumRoll = pMinimumRoll;
@@ -77,6 +86,7 @@ public class DialogSkillUseParameter implements IDialogParameter {
 		if (messages != null) {
 			this.messages.addAll(messages);
 		}
+		this.thrownPlayerCoordinate = thrownPlayerCoordinate;
 	}
 
 	public DialogId getId() {
@@ -122,11 +132,18 @@ public class DialogSkillUseParameter implements IDialogParameter {
 		return Collections.unmodifiableList(messages);
 	}
 
+	/**
+	 * @return square in which the thrown player is shown as long as the dialog is open, null to not show the player
+	 */
+	public FieldCoordinate getThrownPlayerCoordinate() {
+		return thrownPlayerCoordinate;
+	}
+
 	// transformation
 
 	public IDialogParameter transform() {
 		return new DialogSkillUseParameter(getPlayerId(), getSkill(), getMinimumRoll(), modifyingSkill, menuProperty,
-			defaultValueKey, showNeverUse, skillUse, messages);
+			defaultValueKey, showNeverUse, skillUse, messages, FieldCoordinate.transform(thrownPlayerCoordinate));
 	}
 
 	// JSON serialization
@@ -145,6 +162,9 @@ public class DialogSkillUseParameter implements IDialogParameter {
 		IJsonOption.SHOW_NEVER_USE.addTo(jsonObject, showNeverUse);
 		IJsonOption.SKILL_USE.addTo(jsonObject, skillUse);
 		IJsonOption.MESSAGE_ARRAY.addTo(jsonObject, messages);
+		if (thrownPlayerCoordinate != null) {
+			IJsonOption.PLAYER_COORDINATE.addTo(jsonObject, thrownPlayerCoordinate);
+		}
 		return jsonObject;
 	}
 
@@ -167,6 +187,7 @@ public class DialogSkillUseParameter implements IDialogParameter {
 		if (IJsonOption.MESSAGE_ARRAY.isDefinedIn(jsonObject)) {
 			messages.addAll(Arrays.asList(IJsonOption.MESSAGE_ARRAY.getFrom(source, jsonObject)));
 		}
+		thrownPlayerCoordinate = IJsonOption.PLAYER_COORDINATE.getFrom(source, jsonObject);
 		return this;
 	}
 

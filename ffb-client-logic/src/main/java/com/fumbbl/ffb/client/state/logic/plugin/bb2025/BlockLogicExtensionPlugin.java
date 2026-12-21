@@ -46,10 +46,11 @@ public class BlockLogicExtensionPlugin extends com.fumbbl.ffb.client.state.logic
 	}
 
 	@Override
-	public ActionContext blockActionContext(ActingPlayer actingPlayer, boolean multiBlock, ActionContext actionContext,
-		BlockLogicExtension logicModule) {
+	public ActionContext blockActionContext(ActingPlayer actingPlayer, Player<?> defender, boolean multiBlock,
+		ActionContext actionContext, BlockLogicExtension logicModule) {
 
-		if (logicModule.isChompAvailable(actingPlayer.getPlayer())) {
+		// only offered for the defender at hand, the acting player can not chomp an opponent twice
+		if (defender != null && logicModule.isChompAvailable(actingPlayer.getPlayer(), defender)) {
 			actionContext.add(ClientAction.CHOMP);
 		}
 

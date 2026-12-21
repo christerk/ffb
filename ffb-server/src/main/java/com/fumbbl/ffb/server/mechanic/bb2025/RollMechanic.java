@@ -1,7 +1,6 @@
 package com.fumbbl.ffb.server.mechanic.bb2025;
 
 import com.fumbbl.ffb.FactoryType;
-import com.fumbbl.ffb.FieldCoordinateBounds;
 import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.InjuryAttribute;
 import com.fumbbl.ffb.LeaderState;
@@ -22,7 +21,6 @@ import com.fumbbl.ffb.inducement.InducementType;
 import com.fumbbl.ffb.inducement.Usage;
 import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.model.ActingPlayer;
-import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.InducementSet;
 import com.fumbbl.ffb.model.Player;
@@ -34,7 +32,6 @@ import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.modifiers.bb2020.CasualtyModifier;
 import com.fumbbl.ffb.report.ReportReRoll;
 import com.fumbbl.ffb.report.bb2025.ReportMascotUsed;
-import com.fumbbl.ffb.report.bb2025.ReportTeamCaptainRoll;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
@@ -83,7 +80,6 @@ public class RollMechanic extends com.fumbbl.ffb.server.mechanic.RollMechanic {
 	}};
 
 	private static final int MASCOT_MINIMUM_ROLL = 4;
-	private static final int TEAM_CAPTAIN_MINIMUM_ROLL = 6;
 	private final Map<InjuryAttribute, Integer> reductionThresholds = new HashMap<InjuryAttribute, Integer>() {{
 		put(InjuryAttribute.MA, 1);
 		put(InjuryAttribute.ST, 1);
@@ -409,37 +405,15 @@ public class RollMechanic extends com.fumbbl.ffb.server.mechanic.RollMechanic {
 			new ReportMascotUsed(findReRollTeam(gameState.getGame()).getId(), MASCOT_MINIMUM_ROLL, mascotRoll, successful,
 				fallback));
 
-		if (!successful || !checkTeamCaptain(stepResult, gameState)) {
-			UtilServerInducementUse.useInducement(mascotType, 1, turnData.getInducementSet());
-		}
-	}
-
-	private boolean checkTeamCaptain(StepResult stepResult, GameState gameState) {
-
-		FieldModel fieldModel = gameState.getGame().getFieldModel();
-		Team reRollTeam = findReRollTeam(gameState.getGame());
-		if (Arrays.stream(reRollTeam.getPlayers())
-			.noneMatch(player -> player.hasSkillProperty(NamedProperties.canSaveReRolls) &&
-				FieldCoordinateBounds.FIELD.isInBounds(fieldModel.getPlayerCoordinate(player)))) {
-			return false;
-		}
-
-		int roll = gameState.getDiceRoller().rollDice(6);
-		boolean rrSaved = roll >= TEAM_CAPTAIN_MINIMUM_ROLL;
-		stepResult.addReport(
-			new ReportTeamCaptainRoll(reRollTeam.getId(), TEAM_CAPTAIN_MINIMUM_ROLL, roll, rrSaved));
-		return rrSaved;
+		UtilServerInducementUse.useInducement(mascotType, 1, turnData.getInducementSet());
 	}
 
 	private boolean useTeamReRoll(ReRollSource reRollSource, Player<?> pPlayer, TurnData turnData, StepResult stepResult,
 		GameState gameState) {
 
-		boolean rrSaved = checkTeamCaptain(stepResult, gameState);
 		ReRollSource usedReRollSource = findUsedTeamReRollSource(turnData, reRollSource);
 
-		if (!rrSaved) {
-			updateTurnDataAfterReRollUsage(turnData, usedReRollSource);
-		}
+		updateTurnDataAfterReRollUsage(turnData, usedReRollSource);
 
 		stepResult.addReport(new ReportReRoll(pPlayer.getId(), usedReRollSource, false, 0));
 

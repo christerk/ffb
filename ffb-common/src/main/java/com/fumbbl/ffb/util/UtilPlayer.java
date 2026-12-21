@@ -677,6 +677,13 @@ public class UtilPlayer {
 	public static Player<?>[] findEligibleDivingTacklers(Game game, FieldCoordinate from, FieldCoordinate to, ISkillProperty property) {
 		Player<?>[] divingTacklers = findAdjacentOpposingPlayersWithProperty(game, from, property, false);
 		divingTacklers = filterThrower(game, divingTacklers);
+		// chomped or rooted players cannot move into the vacated square and therefore cannot use Diving Tackle
+		divingTacklers = Arrays.stream(divingTacklers)
+			.filter(player -> {
+				PlayerState playerState = game.getFieldModel().getPlayerState(player);
+				return playerState == null || !playerState.isPinned();
+			})
+			.toArray(Player[]::new);
 		if (game.getTurnMode() == TurnMode.DUMP_OFF) {
 			divingTacklers = filterAttackerAndDefender(game, divingTacklers);
 		}

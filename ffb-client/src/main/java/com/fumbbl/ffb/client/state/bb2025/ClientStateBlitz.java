@@ -1,6 +1,7 @@
 package com.fumbbl.ffb.client.state.bb2025;
 
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.client.ActionKey;
 import com.fumbbl.ffb.client.FantasyFootballClientAwt;
 import com.fumbbl.ffb.client.state.AbstractClientStateBlitz;
 import com.fumbbl.ffb.client.state.MenuItemConfig;
@@ -17,7 +18,7 @@ import java.util.Map;
 @RulesCollection(RulesCollection.Rules.BB2025)
 public class ClientStateBlitz extends AbstractClientStateBlitz<BlitzLogicModule> {
 
-	protected final ClientStateBlockExtension extension = new ClientStateBlockExtension();
+	private final ClientStateBlockExtension blockExtension = new ClientStateBlockExtension();
 
 	public ClientStateBlitz(FantasyFootballClientAwt client) {
 		super(client, new BlitzLogicModule(client));
@@ -36,23 +37,28 @@ public class ClientStateBlitz extends AbstractClientStateBlitz<BlitzLogicModule>
 	}
 
 	@Override
+	protected boolean blockExtensionKeyPressed(ActionKey actionKey) {
+		return blockExtension.actionKeyPressed(this, actionKey, logicModule::blitzTargetFor);
+	}
+
+	@Override
 	protected Map<Influences, Map<ClientAction, MenuItemConfig>> influencedItemConfigs() {
 		Map<Influences, Map<ClientAction, MenuItemConfig>> influences = super.influencedItemConfigs();
-		influences.putAll(extension.influencedItemConfigs());
+		influences.putAll(blockExtension.influencedItemConfigs());
 		return influences;
 	}
 
 	@Override
 	protected LinkedHashMap<ClientAction, MenuItemConfig> itemConfigs(ActionContext actionContext) {
 		LinkedHashMap<ClientAction, MenuItemConfig> itemConfigs = super.itemConfigs(actionContext);
-		itemConfigs.putAll(extension.itemConfigs());
+		itemConfigs.putAll(blockExtension.itemConfigs());
 		return itemConfigs;
 	}
 
 	@Override
 	protected Map<Integer, ClientAction> actionMapping(int menuIndex) {
 		Map<Integer, ClientAction> actionMapping = super.actionMapping(menuIndex);
-		actionMapping.putAll(extension.actionMapping());
+		actionMapping.putAll(blockExtension.actionMapping());
 		return actionMapping;
 	}
 }

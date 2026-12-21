@@ -21,6 +21,7 @@ import com.fumbbl.ffb.server.step.*;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.util.UtilCards;
+import com.fumbbl.ffb.util.bb2025.SquigRageService;
 
 /**
  * Step in block sequence to handle followup.
@@ -161,7 +162,8 @@ public class StepFollowup extends AbstractStep {
 				usingSkillPreventingFollowUp = false;
 			}
 			if ((usingSkillPreventingFollowUp != null) && !usingSkillPreventingFollowUp
-				&& actingPlayer.getPlayer().hasSkillProperty(NamedProperties.forceFollowup)) {
+				&& actingPlayer.getPlayer().hasSkillProperty(NamedProperties.forceFollowup)
+				&& !isBallAndChainBlockForcedBySquigRage(actingPlayer)) {
 				publishParameter(new StepParameter(StepParameterKey.FOLLOWUP_CHOICE, true));
 			}
 			Skill skillForcesFollowup = game.getDefender().getSkillWithProperty(NamedProperties.forceOpponentToFollowUp);
@@ -210,6 +212,11 @@ public class StepFollowup extends AbstractStep {
 				game.getFieldModel().getPlayerCoordinate(game.getDefender())));
 			getResult().setNextAction(StepAction.NEXT_STEP);
 		}
+	}
+
+	private boolean isBallAndChainBlockForcedBySquigRage(ActingPlayer actingPlayer) {
+		return actingPlayer.getPlayer().hasSkillProperty(NamedProperties.movesRandomly)
+			&& new SquigRageService().isBlockActionForcedBySquigRage(actingPlayer);
 	}
 
 	// JSON serialization

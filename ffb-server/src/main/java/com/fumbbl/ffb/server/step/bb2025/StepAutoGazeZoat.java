@@ -33,6 +33,7 @@ import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
+import com.fumbbl.ffb.server.util.bb2025.TricksterService;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
@@ -43,7 +44,7 @@ import java.util.List;
 @RulesCollection(RulesCollection.Rules.BB2025)
 public class StepAutoGazeZoat extends AbstractStep {
 
-	private boolean endPlayerAction, endTurn;
+	private boolean endPlayerAction, endTurn, tricksterHandled;
 	private String goToLabelOnFailure, playerId;
 	private PlayerState oldPlayerState;
 
@@ -171,6 +172,13 @@ public class StepAutoGazeZoat extends AbstractStep {
 			FieldModel fieldModel = game.getFieldModel();
 			Player<?> player = game.getPlayerById(playerId);
 
+			if (!tricksterHandled) {
+				tricksterHandled = true;
+				if (new TricksterService().pushTricksterForStarPlayerRule(getGameState(), player)) {
+					return;
+				}
+			}
+
 
 			if (StringTool.isProvided(playerId)) {
 
@@ -199,6 +207,7 @@ public class StepAutoGazeZoat extends AbstractStep {
 		IServerJsonOption.END_PLAYER_ACTION.addTo(jsonObject, endPlayerAction);
 		IServerJsonOption.GOTO_LABEL_ON_FAILURE.addTo(jsonObject, goToLabelOnFailure);
 		IServerJsonOption.PLAYER_ID.addTo(jsonObject, playerId);
+		IServerJsonOption.TRICKSTER_HANDLED.addTo(jsonObject, tricksterHandled);
 		JsonArray jsonArray = new JsonArray();
 		IServerJsonOption.MOVE_SQUARE_ARRAY.addTo(jsonObject, jsonArray);
 		IServerJsonOption.PLAYER_STATE_OLD.addTo(jsonObject, oldPlayerState);
@@ -213,6 +222,7 @@ public class StepAutoGazeZoat extends AbstractStep {
 		endTurn = IServerJsonOption.END_TURN.getFrom(source, jsonObject);
 		goToLabelOnFailure = IServerJsonOption.GOTO_LABEL_ON_FAILURE.getFrom(source, jsonObject);
 		playerId = IServerJsonOption.PLAYER_ID.getFrom(source, jsonObject);
+		tricksterHandled = toPrimitive(IServerJsonOption.TRICKSTER_HANDLED.getFrom(source, jsonObject));
 		oldPlayerState = IServerJsonOption.PLAYER_STATE_OLD.getFrom(source, jsonObject);
 		return this;
 	}

@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ApothecaryType;
 import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
@@ -46,21 +45,13 @@ public class DialogUseApothecaryHandler extends DialogHandler {
 		if (testDialogHasId(pDialog, DialogId.USE_APOTHECARY)) {
 			DialogUseApothecary apothecaryDialog = (DialogUseApothecary) pDialog;
 			DialogUseApothecaryParameter parameter = apothecaryDialog.getDialogParameter();
-			ApothecaryType apothecaryType = null;
-			boolean used = false;
-			if (apothecaryDialog.isChoiceOne()) {
-				if (!parameter.getApothecaryTypes().isEmpty()) {
-					apothecaryType = parameter.getApothecaryTypes().get(0);
-				}
-				used = true;
-			} else if (apothecaryDialog.isChoiceTwo()) {
-				if (!parameter.getApothecaryTypes().isEmpty()) {
-					apothecaryType = parameter.getApothecaryTypes().get(1);
-				}
-				used = true;
+			if (apothecaryDialog.isPastriesChosen()) {
+				getClient().getCommunication().sendUseInducement(parameter.getKnockoutReserveInducement(),
+					new String[]{apothecaryDialog.getPlayerId()});
+			} else {
+				getClient().getCommunication().sendUseApothecary(apothecaryDialog.getPlayerId(),
+					apothecaryDialog.isApothecaryUsed(), apothecaryDialog.getChosenApothecaryType(), null);
 			}
-
-			getClient().getCommunication().sendUseApothecary(apothecaryDialog.getPlayerId(), used, apothecaryType, null);
 		}
 	}
 

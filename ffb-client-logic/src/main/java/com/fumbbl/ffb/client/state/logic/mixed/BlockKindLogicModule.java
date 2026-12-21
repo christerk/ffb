@@ -50,7 +50,8 @@ public class BlockKindLogicModule extends LogicModule {
 
 	@Override
 	protected ActionContext actionContext(ActingPlayer actingPlayer) {
-		return extension.blockActionContext(actingPlayer, actingPlayer.getPlayerAction() == PlayerAction.MULTIPLE_BLOCK);
+		// actions that need a specific defender, like Chomp, are not offered when choosing the block kind
+		return extension.blockActionContext(actingPlayer, null, actingPlayer.getPlayerAction() == PlayerAction.MULTIPLE_BLOCK);
 	}
 
 	@Override

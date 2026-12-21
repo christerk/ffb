@@ -9,17 +9,21 @@ import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.UtilJson;
+import com.fumbbl.ffb.mechanics.PassResult;
 import com.fumbbl.ffb.model.Animation;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
+import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.net.NetCommandId;
 import com.fumbbl.ffb.net.commands.ClientCommandSwoop;
 import com.fumbbl.ffb.net.commands.ClientCommandUseReRoll;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
+import com.fumbbl.ffb.report.ReportSkillUse;
 import com.fumbbl.ffb.server.ActionStatus;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
@@ -33,10 +37,14 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
+import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerPlayerSwoop;
 import com.fumbbl.ffb.util.UtilActingPlayer;
+
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Step in the move sequence to handle skill SWOOP.
@@ -71,8 +79,10 @@ public class StepSwoop extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			if (pReceivedCommand.getId() == NetCommandId.CLIENT_USE_SKILL) {
 				ClientCommandUseSkill useSkill = (ClientCommandUseSkill) pReceivedCommand.getCommand();
-				state.usingSwoop = useSkill.isSkillUsed();
-				commandStatus = StepCommandStatus.EXECUTE_STEP;
+				if (isSkillChoiceAllowed(pReceivedCommand, useSkill)) {
+					handleSkillChoice(useSkill);
+					commandStatus = StepCommandStatus.EXECUTE_STEP;
+				}
 			} else if (pReceivedCommand.getId() == NetCommandId.CLIENT_SWOOP && state.coordinateTo == null) {
 				ClientCommandSwoop swoopCommand = (ClientCommandSwoop) pReceivedCommand.getCommand();
 				state.coordinateTo = swoopCommand.getTargetCoordinate();
@@ -162,6 +172,9 @@ public class StepSwoop extends AbstractStep {
 				case COORDINATE_TO:
 					state.coordinateTo = (FieldCoordinate) parameter.getValue();
 					return true;
+				case PASS_RESULT:
+					state.passResult = (PassResult) parameter.getValue();
+					return true;
 				default:
 					break;
 			}
@@ -183,6 +196,7 @@ public class StepSwoop extends AbstractStep {
 		public boolean thrownPlayerHasBall;
 		public FieldCoordinate thrownPlayerCoordinate;
 		public boolean throwScatter;
+		public PassResult passResult;
 		public FieldCoordinate coordinateFrom;
 		public FieldCoordinate coordinateTo;
 		public String goToLabelOnFallDown;
@@ -190,6 +204,39 @@ public class StepSwoop extends AbstractStep {
 		public Direction swoopDirection;
 		public ReRolledAction reRolledAction;
 		public ReRollSource reRollSource;
+	}
+
+	/**
+	 * The choice can only be made once, by the active coach and for a skill offered by the current dialog.
+	 */
+	private boolean isSkillChoiceAllowed(ReceivedCommand receivedCommand, ClientCommandUseSkill useSkill) {
+		return state.usingSwoop == null
+			&& new OfferedSkillService().isOffered(getGameState().getGame(), useSkill.getSkill())
+			&& UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), receivedCommand);
+	}
+
+	/**
+	 * On a superb throw the coach decides about Swoop and the reduced scatter of Bullseye at once, as a swoop replaces
+	 * the scatter.
+	 */
+	private void handleSkillChoice(ClientCommandUseSkill useSkill) {
+		Skill bullseye = findBullseye();
+		boolean usingBullseye = bullseye != null && useSkill.isSkillUsed() && bullseye.equals(useSkill.getSkill());
+		state.usingSwoop = useSkill.isSkillUsed() && !usingBullseye;
+		if (bullseye != null && !state.usingSwoop) {
+			getResult().addReport(new ReportSkillUse(getGameState().getGame().getActingPlayer().getPlayerId(), bullseye,
+				usingBullseye, SkillUse.REDUCE_TTM_SCATTER));
+			publishParameter(new StepParameter(StepParameterKey.USING_BULLSEYE, usingBullseye));
+		}
+	}
+
+	/**
+	 * @return the skill of the thrower that reduces the scatters of this throw, null if there is none
+	 */
+	private Skill findBullseye() {
+		Player<?> thrower = getGameState().getGame().getActingPlayer().getPlayer();
+		return state.passResult == PassResult.ACCURATE
+			? thrower.getSkillWithProperty(NamedProperties.reducesTtmScatterOnSuperbThrow) : null;
 	}
 
 	private void executeSwoop() {
@@ -207,9 +254,13 @@ public class StepSwoop extends AbstractStep {
 		}
 
 		if (state.usingSwoop == null) {
+			Skill bullseye = findBullseye();
+			List<String> messages = bullseye == null ? null : Collections.singletonList(
+				"Swoop replaces the scatter, " + bullseye.getName() + " scatters the player only twice.");
 			UtilServerDialog.showDialog(gameState,
 				new DialogSkillUseParameter(thrownPlayer.getId(),
-					thrownPlayer.getSkillWithProperty(NamedProperties.ttmScattersInSingleDirection), 0),
+					thrownPlayer.getSkillWithProperty(NamedProperties.ttmScattersInSingleDirection), 0, bullseye, null, null,
+					false, null, messages),
 				!game.getActingTeam().hasPlayer(thrownPlayer));
 			return;
 		}
@@ -264,6 +315,7 @@ public class StepSwoop extends AbstractStep {
 		IServerJsonOption.THROWN_PLAYER_HAS_BALL.addTo(jsonObject, state.thrownPlayerHasBall);
 		IServerJsonOption.THROWN_PLAYER_COORDINATE.addTo(jsonObject, state.thrownPlayerCoordinate);
 		IServerJsonOption.THROW_SCATTER.addTo(jsonObject, state.throwScatter);
+		IServerJsonOption.PASS_RESULT.addTo(jsonObject, state.passResult);
 		IServerJsonOption.COORDINATE_FROM.addTo(jsonObject, state.coordinateFrom);
 		IServerJsonOption.COORDINATE_TO.addTo(jsonObject, state.coordinateTo);
 		IServerJsonOption.USING_SWOOP.addTo(jsonObject, state.usingSwoop);
@@ -282,6 +334,7 @@ public class StepSwoop extends AbstractStep {
 		state.thrownPlayerHasBall = IServerJsonOption.THROWN_PLAYER_HAS_BALL.getFrom(source, jsonObject);
 		state.thrownPlayerCoordinate = IServerJsonOption.THROWN_PLAYER_COORDINATE.getFrom(source, jsonObject);
 		state.throwScatter = IServerJsonOption.THROW_SCATTER.getFrom(source, jsonObject);
+		state.passResult = (PassResult) IServerJsonOption.PASS_RESULT.getFrom(source, jsonObject);
 		state.coordinateFrom = IServerJsonOption.COORDINATE_FROM.getFrom(source, jsonObject);
 		state.coordinateTo = IServerJsonOption.COORDINATE_TO.getFrom(source, jsonObject);
 		state.usingSwoop = IServerJsonOption.USING_SWOOP.getFrom(source, jsonObject);

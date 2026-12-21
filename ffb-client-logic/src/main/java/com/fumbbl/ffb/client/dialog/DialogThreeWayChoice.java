@@ -22,6 +22,7 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 
 	private final JButton buttonChoiceOne;
 	private final int choiceOneMnemonic, choiceTwoMnemonic, choiceThreeMnemonic;
+	private final JPanel buttonPanel;
 	private JButton buttonChoiceTwo;
 	private boolean choiceOne, choiceTwo;
 
@@ -105,7 +106,7 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 		infoPanel.add(textPanel);
 		infoPanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
 
-		JPanel buttonPanel = new JPanel();
+		buttonPanel = new JPanel();
 		buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.X_AXIS));
 		buttonPanel.add(buttonChoiceOne);
 		buttonPanel.add(Box.createHorizontalStrut(5));
@@ -124,6 +125,14 @@ public abstract class DialogThreeWayChoice extends Dialog implements ActionListe
 		pack();
 		setLocationToCenter();
 
+	}
+
+	/**
+	 * @return the panel holding the choice buttons, separated by horizontal struts, so a subclass can add a button of
+	 * its own at the index it chooses
+	 */
+	protected JPanel getButtonPanel() {
+		return buttonPanel;
 	}
 
 	public void actionPerformed(ActionEvent pActionEvent) {
