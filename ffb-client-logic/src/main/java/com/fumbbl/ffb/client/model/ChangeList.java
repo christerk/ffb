@@ -9,6 +9,10 @@ public class ChangeList {
 	private final List<VersionChangeList> versions = new ArrayList<>();
 
 	public ChangeList() {
+		versions.add(new VersionChangeList("3.7.0")
+			.addBugfix("Multiple Block: When the attacker and a defender were both knocked down by the same block the defender stayed on their feet and their injury was ignored")
+		);
+
 		versions.add(new VersionChangeList("3.6.1")
 			.addBehaviorChange("Trickster: Can also be used when targeted by Hypnotic Gaze, Black Ink, \"Excuse Me, Are You a Zoat?\" or Look Into My Eyes")
 			.addBugfix("Chomp: Using Trickster or Furious Outburst now ends all chomps the player is involved in, both the ones held by them and the ones on them, regardless of where the player is placed")
