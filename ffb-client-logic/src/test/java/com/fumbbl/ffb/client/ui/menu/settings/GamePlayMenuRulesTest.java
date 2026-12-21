@@ -17,6 +17,9 @@ import com.fumbbl.ffb.option.GameOptionBoolean;
 import com.fumbbl.ffb.option.GameOptionId;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -58,6 +61,9 @@ class GamePlayMenuRulesTest {
 			assertEquals(foulSetting ? "Ask when it would break armour on a double" : null,
 				menu.menuEntries(property).get(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK_ON_DOUBLE));
 		}
+		assertEquals(Arrays.asList("Always use", "Ask when it would break armour",
+				"Ask when it would break armour on a double", "Ask when it changes the result"),
+			new ArrayList<>(menu.menuEntries(CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER).values()));
 	}
 
 	@Test

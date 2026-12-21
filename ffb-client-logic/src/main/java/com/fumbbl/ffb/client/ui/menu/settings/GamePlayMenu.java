@@ -148,13 +148,13 @@ public class GamePlayMenu extends FfbMenu {
 			menuTitles.put(property, property.getValue());
 			Map<String, String> modifierEntries = new LinkedHashMap<>();
 			modifierEntries.put(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS, "Always use");
-			modifierEntries.put(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK, "Ask when it changes the result");
 			if (property == CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER) {
 				modifierEntries.put(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK,
 					"Ask when it would break armour");
 				modifierEntries.put(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK_ON_DOUBLE,
 					"Ask when it would break armour on a double");
 			}
+			modifierEntries.put(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK, "Ask when it changes the result");
 			menuEntries.put(property, modifierEntries);
 		}
 	}
