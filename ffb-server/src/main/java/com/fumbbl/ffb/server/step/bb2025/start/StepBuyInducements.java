@@ -629,14 +629,14 @@ public final class StepBuyInducements extends AbstractStep {
 
 		TeamResult teamResultHome = game.getGameResult().getTeamResultHome();
 		if (teamResultHome.getPettyCashFromTvDiff() == 0 || alwaysUseTreasury) {
-			teamResultHome.setTreasurySpentOnInducements(Math.max(0, usedInducementGoldHome - freeCash));
+			teamResultHome.setTreasurySpentOnInducements(treasurySpent(usedInducementGoldHome, freeCash));
 		} else {
 			setUnderDogCashValues(teamResultHome, usedInducementGoldHome, availableInducementGoldHome, freeCash);
 		}
 
 		TeamResult teamResultAway = game.getGameResult().getTeamResultAway();
 		if (teamResultAway.getPettyCashFromTvDiff() == 0 || alwaysUseTreasury) {
-			teamResultAway.setTreasurySpentOnInducements(Math.max(0, usedInducementGoldAway - freeCash));
+			teamResultAway.setTreasurySpentOnInducements(treasurySpent(usedInducementGoldAway, freeCash));
 		} else {
 			setUnderDogCashValues(teamResultAway, usedInducementGoldAway, availableInducementGoldAway, freeCash);
 		}
@@ -669,6 +669,13 @@ public final class StepBuyInducements extends AbstractStep {
 				new Inducement(dwarfenWisdomType, 1));
 
 		getResult().setNextAction(StepAction.NEXT_STEP);
+	}
+
+	/**
+	 * Predefined inducements only count towards the team value, they are not paid from the treasury.
+	 */
+	private int treasurySpent(int usedInducementGold, int freeCash) {
+		return predefined ? 0 : Math.max(0, usedInducementGold - freeCash);
 	}
 
 	private int getNewTv(Integer usedInducementGoldHome, Team teamHome) {

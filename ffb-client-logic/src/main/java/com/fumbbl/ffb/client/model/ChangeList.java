@@ -15,6 +15,7 @@ public class ChangeList {
 
 		versions.add(new VersionChangeList("3.6.1")
 			.addBehaviorChange("Trickster: Can also be used when targeted by Hypnotic Gaze, Black Ink, \"Excuse Me, Are You a Zoat?\" or Look Into My Eyes")
+			.addBehaviorChange("Predefined inducements: Are no longer paid from the treasury, they only count towards the team value")
 			.addBugfix("Chomp: Using Trickster or Furious Outburst now ends all chomps the player is involved in, both the ones held by them and the ones on them, regardless of where the player is placed")
 			.addBugfix("Diving Tackle: Could be used by players that were chomped or rooted")
 			.addBugfix("Chomp: A blitzing player who had stood up without a roll (MA 3+ or Jump Up) made a regular block instead")

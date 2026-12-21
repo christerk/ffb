@@ -109,8 +109,6 @@ class PredefinedInducementsTest {
 
 		assertEquals(StepAction.NEXT_STEP, step.getResult().getNextAction());
 		assertStarOnHomeTeam();
-		assertEquals(WIZARD_COST + STAR_COST, home().getTreasurySpentOnInducements());
-		assertEquals(0, away().getTreasurySpentOnInducements());
 
 		List<ReportCardsAndInducementsBought> reports = reports(step, ReportCardsAndInducementsBought.class);
 		assertEquals(2, reports.size());
@@ -156,20 +154,30 @@ class PredefinedInducementsTest {
 	}
 
 	@Test
+	void bb2020DoesNotChargeTreasury() throws Exception {
+		assertTreasuryIsNotCharged(Rules.BB2020, StepId.BUY_CARDS_AND_INDUCEMENTS);
+	}
+
+	@Test
+	void bb2025DoesNotChargeTreasury() throws Exception {
+		assertTreasuryIsNotCharged(Rules.BB2025, StepId.BUY_INDUCEMENTS);
+	}
+
+	@Test
 	void bb2025RollsPredefinedPrayers() throws Exception {
 		setUpGame(Rules.BB2025, inducementSet("<inducement type=\"prayers\" value=\"2\" uses=\"0\"/>"), NO_SET, TV, TV,
 			GameOptionId.INDUCEMENT_PRAYERS_AVAILABLE_FOR_UNDERDOG, "false");
 
-		buy(StepId.BUY_INDUCEMENTS);
+		IStep step = buy(StepId.BUY_INDUCEMENTS);
 
-		assertEquals(2 * PRAYER_COST, home().getTreasurySpentOnInducements());
+		assertEquals(TV + 2 * PRAYER_COST, reports(step, ReportPrayersAndInducementsBought.class).get(0).getNewTv());
 		assertEquals(0, game.getTurnDataHome().getInducementSet().getInducements().length);
 
 		IStep prayers = gameState.getStepStack().pop();
 		assertEquals(StepId.PRAYERS, prayers.getId());
 		prayers.start();
 		assertEquals(2, Arrays.stream(gameState.getStepStack().toArray())
-			.filter(step -> step.getId() == StepId.PRAYER).count());
+			.filter(pushedStep -> pushedStep.getId() == StepId.PRAYER).count());
 	}
 
 	@Test
@@ -287,6 +295,20 @@ class PredefinedInducementsTest {
 	private <T extends IReport> List<T> reports(IStep step, Class<T> type) {
 		return Arrays.stream(step.getResult().getReportList().getReports())
 			.filter(type::isInstance).map(type::cast).collect(Collectors.toCollection(ArrayList::new));
+	}
+
+	private void assertTreasuryIsNotCharged(Rules rules, StepId buyStep) throws Exception {
+		String set = inducementSet(WIZARD + STAR);
+
+		setUpGame(rules, set, set, TV + 100000, TV);
+		buy(buyStep);
+		assertEquals(0, home().getTreasurySpentOnInducements());
+		assertEquals(0, away().getTreasurySpentOnInducements());
+
+		setUpGame(rules, set, set, TV + 100000, TV, GameOptionId.INDUCEMENTS_ALWAYS_USE_TREASURY, "true");
+		buy(buyStep);
+		assertEquals(0, home().getTreasurySpentOnInducements());
+		assertEquals(0, away().getTreasurySpentOnInducements());
 	}
 
 	private void assertStarOnHomeTeam() {
