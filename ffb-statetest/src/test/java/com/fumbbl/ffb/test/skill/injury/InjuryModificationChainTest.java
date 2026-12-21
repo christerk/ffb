@@ -10,6 +10,8 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.InjuryModificationOption;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.skill.Skill;
+import com.fumbbl.ffb.net.commands.ClientCommandBlock;
+import com.fumbbl.ffb.net.commands.ClientCommandFoul;
 import com.fumbbl.ffb.net.commands.ClientCommandInjuryModificationChoice;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.server.GameState;
@@ -512,6 +514,124 @@ public class InjuryModificationChainTest {
 			assertNull(state.getGame().getDialogParameter(), String.valueOf(setting));
 			assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase(), String.valueOf(setting));
 		}
+	}
+
+	@Test
+	public void sneakyPairOnFoulIsOfferedWithTheDirtyPlayerSetting() {
+		GameState state = setUpSneakyPair(PlayerState.PRONE, 11);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER);
+		// armour 9 +1 assist does not break AV 11, A Sneaky Pair would
+		TestRolls.on(state).armor(5, 4);
+		foul(state);
+
+		DialogSkillUseParameter dialog = skillUseDialog(state);
+		assertEquals("A Sneaky Pair", dialog.getSkill().getName());
+	}
+
+	@Test
+	public void sneakyPairOnFoulIgnoresTheStabSetting() {
+		GameState state = setUpSneakyPair(PlayerState.PRONE, 11);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_SNEAKY_PAIR);
+		TestRolls.on(state).armor(5, 4).injury(2, 1);
+		foul(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void sneakyPairOnStabIsOfferedWithTheStabSetting() {
+		GameState state = setUpSneakyPair(PlayerState.STANDING, 9);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_SNEAKY_PAIR);
+		// armour 8 does not break AV 9, A Sneaky Pair would
+		TestRolls.on(state).armor(5, 3);
+		stab(state);
+
+		DialogSkillUseParameter dialog = skillUseDialog(state);
+		assertEquals("A Sneaky Pair", dialog.getSkill().getName());
+	}
+
+	@Test
+	public void sneakyPairOnStabIgnoresTheDirtyPlayerSetting() {
+		GameState state = setUpSneakyPair(PlayerState.STANDING, 9);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER);
+		TestRolls.on(state).armor(5, 3).injury(2, 1);
+		stab(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void automaticDirtyPlayerIsOfferedWhileOldProIsUnused() {
+		GameState state = setUpFoul(attacker -> attacker.skill("Dirty Player").skill("Pro").skill("Old Pro"), 9);
+		// armour 8 does not break AV 9, Dirty Player or an Old Pro re-roll would
+		TestRolls.on(state).armor(5, 3);
+		foul(state);
+
+		DialogInjuryModificationChoiceParameter dialog = selectionDialog(state);
+		assertEquals("Breaks Armour", option(dialog, "Dirty Player").getDescription());
+		assertNotNull(option(dialog, "Old Pro"));
+	}
+
+	@Test
+	public void automaticDirtyPlayerStaysAutomaticOnInjuryWhileOldProIsUnused() {
+		GameState state = setUpFoul(attacker -> attacker.skill("Dirty Player").skill("Pro").skill("Old Pro"), 9);
+		// armour 9 breaks unmodified, injury 7 +1 from Dirty Player knocks out
+		TestRolls.on(state).armor(5, 4).injury(4, 3);
+		foul(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void automaticDirtyPlayerIsNotOfferedWhenOldProCannotHelp() {
+		GameState state = setUpFoul(attacker -> attacker.skill("Dirty Player").skill("Pro").skill("Old Pro"), 10);
+		// armour 3 holds even with Dirty Player and an Old Pro re-roll
+		TestRolls.on(state).armor(1, 2);
+		foul(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
+	}
+
+	private GameState setUpFoul(Consumer<GameStateBuilder.PlayerDef> attacker, int defenderArmour) {
+		return new GameStateBuilder(testServer.getGameState())
+			.withRule("BB2025")
+			.withTeam(true, team -> team
+				.player("home1", player -> {
+					player.at(7, 7).stats(6, 3, 3, 5, 8);
+					attacker.accept(player);
+				}))
+			.withTeam(false, team -> team
+				.player("away1", player -> player.at(8, 7).stats(6, 3, 3, 5, defenderArmour)
+					.state(new PlayerState(PlayerState.PRONE).changeActive(true))))
+			.build();
+	}
+
+	private GameState setUpSneakyPair(int defenderState, int defenderArmour) {
+		return new GameStateBuilder(testServer.getGameState())
+			.withRule("BB2025")
+			.withTeam(true, team -> team
+				.player("home1", player -> player.at(7, 7).stats(6, 3, 3, 5, 8).skill("A Sneaky Pair").skill("Stab"))
+				.player("home2", player -> player.at(8, 8).stats(6, 3, 3, 5, 8).skill("A Sneaky Pair")))
+			.withTeam(false, team -> team
+				.player("away1", player -> player.at(8, 7).stats(6, 3, 3, 5, defenderArmour)
+					.state(new PlayerState(defenderState).changeActive(true))))
+			.build();
+	}
+
+	private void foul(GameState state) {
+		StepEngine.start(state);
+		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.FOUL));
+		StepEngine.respond(state, new ClientCommandFoul("home1", "away1", false));
+	}
+
+	private void stab(GameState state) {
+		StepEngine.start(state);
+		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.STAB));
+		StepEngine.respond(state, new ClientCommandBlock("home1", "away1", true, false, false, false, false));
 	}
 
 	private void askFor(GameState state, boolean home, CommonProperty setting) {

@@ -297,7 +297,7 @@ public interface IServerJsonOption extends IJsonOption {
     JsonArrayOption CASUALTY_DICE = new JsonArrayOption("casualtyDice");
     JsonStringOption ATTACKER_ROLE_ID = new JsonStringOption("attackerRoleId");
     JsonBooleanOption STUN_IS_TREATED_AS_KO = new JsonBooleanOption("stunIsTreatedAsKo");
-    JsonBooleanOption MIGHTY_BLOW_OFFERED_ON_ARMOUR = new JsonBooleanOption("mightyBlowOfferedOnArmour");
+    JsonStringArrayOption SKILLS_OFFERED_ON_ARMOUR = new JsonStringArrayOption("skillsOfferedOnArmour");
     JsonBooleanOption ARMOUR_REPORTED = new JsonBooleanOption("armourReported");
     JsonBooleanOption INJURY_REPORTED = new JsonBooleanOption("injuryReported");
     JsonIntArrayOption DECLINED_GROUPS = new JsonIntArrayOption("declinedGroups");

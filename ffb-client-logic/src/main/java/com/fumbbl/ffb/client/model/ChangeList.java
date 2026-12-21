@@ -10,7 +10,7 @@ public class ChangeList {
 
 	public ChangeList() {
 		versions.add(new VersionChangeList("3.7.0")
-			.addFeature("Skill settings: New Modifier Settings section to choose whether Mighty Blow, Claws, Dirty Player, A Sneaky Pair, Lethal Flight and Arm Bar are used automatically or offered only when they change the result")
+			.addFeature("Skill settings: New Modifier Settings section to choose whether Mighty Blow, Claws, Dirty Player and A Sneaky Pair on fouls, A Sneaky Pair on stabs, Lethal Flight and Arm Bar are used automatically or offered only when they change the result. Automatic Mighty Blow on blocks and automatic Dirty Player and A Sneaky Pair on fouls are still offered on the armour roll while a skill usable once per drive, half or game could be used on it instead")
 			.addImprovement("Injury: Skills modifying armour or injury rolls (e.g. Crushing Blow, Dwarfen Grit, Savage Mauling) are now offered one after another as long as they can change the result, with a selection dialog when several can be combined")
 			.addBehaviorChange("Chainsaw: With chainsaw turnovers on all armour breaks, breaking the armour of a prone or stunned player with a chainsaw now also ends the turn")
 			.addBehaviorChange("Foul: With chainsaw turnovers on all armour breaks, a foul without a chainsaw (including Pile Driver) no longer ends the turn when it breaks the armour")

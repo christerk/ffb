@@ -14,15 +14,6 @@ public class MightyBlowChainModification extends OptionalSkillChainModification 
 		super(Collections.singleton(Block.class));
 	}
 
-	/**
-	 * Also offered on the armour roll when the tree offers an automatic Mighty Blow there.
-	 */
-	@Override
-	protected boolean isOptional(InjuryChainContext context, InjuryPhase phase, Player<?> owner) {
-		return super.isOptional(context, phase, owner)
-			|| (phase == InjuryPhase.ARMOUR && context.getTree().isMightyBlowOfferedOnArmour());
-	}
-
 	@Override
 	protected boolean isAllowed(InjuryChainContext context, InjuryNode node, InjuryPhase phase, Player<?> owner,
 		Player<?> defender) {

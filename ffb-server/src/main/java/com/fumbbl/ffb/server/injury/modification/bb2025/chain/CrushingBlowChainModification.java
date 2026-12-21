@@ -68,12 +68,10 @@ public class CrushingBlowChainModification extends ChainableInjuryModification {
 	 * the armour roll, is chosen by the coach instead.
 	 */
 	private List<ArmorModifier> mightyBlowModifiers(InjuryChainContext context, InjuryContext injuryContext) {
-		if (context.getTree().isMightyBlowOfferedOnArmour()) {
-			return Collections.emptyList();
-		}
 		Player<?> attacker = context.getGame().getPlayerById(injuryContext.fAttackerId);
 		return Arrays.stream(injuryContext.getArmorModifiers())
 			.filter(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnBlock))
+			.filter(modifier -> !context.getTree().isOfferedOnArmour(modifier.getRegisteredTo()))
 			.filter(modifier -> !optionalSkillModifierService.isOptional(context.getGameState(), attacker, modifier))
 			.collect(Collectors.toList());
 	}

@@ -74,7 +74,7 @@ public class InjuryNodeEvaluationService {
 		if (typeServer.optionalSkillOwnerBecomesAttacker()) {
 			node.getAppliedModifications().stream()
 				.filter(applied -> optionalSkillModifierService.isOptional(gameState, game.getPlayerById(applied.getPlayerId()),
-					applied.getSkill()))
+					applied.getSkill(), injuryContext.fInjuryType))
 				.findFirst()
 				.ifPresent(applied -> injuryContext.setAttackerId(applied.getPlayerId()));
 		}

@@ -84,7 +84,7 @@ public class InjuryTypeStabForSpp extends ModificationAwareInjuryTypeServer<Stab
 			InjuryModifierFactory factory = game.getFactory(FactoryType.Factory.INJURY_MODIFIER);
 			Set<InjuryModifier> injuryModifiers = factory.findInjuryModifiers(game, injuryContext, pAttacker,
 				pDefender, isStab(), isFoul(), isVomitLike());
-			new OptionalSkillModifierService().removeOptional(gameState, pAttacker, injuryModifiers);
+			new OptionalSkillModifierService().removeOptional(gameState, pAttacker, injuryModifiers, injuryType());
 			injuryContext.addInjuryModifiers(injuryModifiers);
 		}
 		setInjury(pDefender, gameState, diceRoller, injuryContext);
@@ -98,7 +98,7 @@ public class InjuryTypeStabForSpp extends ModificationAwareInjuryTypeServer<Stab
 
 			ArmorModifierFactory armorModifierFactory = game.getFactory(FactoryType.Factory.ARMOUR_MODIFIER);
 			Set<ArmorModifier> modifiers = armorModifierFactory.findArmorModifiers(game, pAttacker, pDefender, isStab(), isFoul());
-			new OptionalSkillModifierService().removeOptional(gameState, pAttacker, modifiers);
+			new OptionalSkillModifierService().removeOptional(gameState, pAttacker, modifiers, injuryType());
 			
 			Optional<ArmorModifier> sneakyPair = modifiers.stream()
 				.filter(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryWithPartner))

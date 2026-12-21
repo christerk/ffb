@@ -72,7 +72,7 @@ public class InjuryTypeFoulForSpp extends ModificationAwareInjuryTypeServer<Foul
 
 		Set<InjuryModifier> armorModifiers = factory.findInjuryModifiers(game, injuryContext, attacker,
 			defender, isStab(), isFoul(), isVomitLike());
-		new OptionalSkillModifierService().removeOptional(gameState, attacker, armorModifiers);
+		new OptionalSkillModifierService().removeOptional(gameState, attacker, armorModifiers, injuryType());
 		injuryContext.addInjuryModifiers(armorModifiers);
 
 		setInjury(defender, gameState, diceRoller, injuryContext);
@@ -112,7 +112,7 @@ public class InjuryTypeFoulForSpp extends ModificationAwareInjuryTypeServer<Foul
 			if (!injuryContext.isArmorBroken()) {
 				Set<ArmorModifier> armorModifiers = armorModifierFactory.findArmorModifiers(game, attacker, defender, isStab(),
 					isFoul());
-				new OptionalSkillModifierService().removeOptional(gameState, attacker, armorModifiers);
+				new OptionalSkillModifierService().removeOptional(gameState, attacker, armorModifiers, injuryType());
 
 				Optional<ArmorModifier> sneakyPair = armorModifiers.stream()
 					.filter(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryWithPartner))
