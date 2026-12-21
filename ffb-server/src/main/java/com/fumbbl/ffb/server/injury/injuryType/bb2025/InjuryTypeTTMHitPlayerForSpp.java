@@ -1,8 +1,10 @@
 package com.fumbbl.ffb.server.injury.injuryType.bb2025;
 
+import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.factory.InjuryModifierFactory;
 import com.fumbbl.ffb.injury.bb2025.TTMHitPlayerForSpp;
 import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.model.Game;
@@ -70,6 +72,11 @@ public class InjuryTypeTTMHitPlayerForSpp extends ModificationAwareInjuryTypeSer
 		}
 
 		injuryContext.setInjuryRoll(diceRoller.rollInjury());
+		// modifiers of the player landed upon (e.g. Stunty) like for a landing without SPP, the thrown player's skills
+		// do not apply apart from Lethal Flight
+		InjuryModifierFactory factory = game.getFactory(FactoryType.Factory.INJURY_MODIFIER);
+		factory.findInjuryModifiers(game, injuryContext, null, pDefender, isStab(), isFoul(), isVomitLike())
+			.forEach(injuryContext::addInjuryModifier);
 
 		lethalFlight.ifPresent(skill -> skill.getInjuryModifiers().stream()
 			.filter(mod -> mod.appliesToContext(new InjuryModifierContext(game, injuryContext, pAttacker, pDefender, false, false, false, false, true)))

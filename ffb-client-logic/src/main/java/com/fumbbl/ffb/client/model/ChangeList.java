@@ -16,6 +16,7 @@ public class ChangeList {
 			.addBehaviorChange("Foul: With chainsaw turnovers on all armour breaks, a foul without a chainsaw (including Pile Driver) no longer ends the turn when it breaks the armour")
 			.addBugfix("Multiple Block: When the attacker and a defender were both knocked down by the same block the defender stayed on their feet and their injury was ignored")
 			.addBugfix("Chainsaw: When Mighty Blow may be used against chainsaw players, the +3 armour modifier was missing for a player with a chainsaw knocked down by a player with Claws")
+			.addBugfix("Throw Team-Mate: Stunty was ignored on the injury roll of a player landed upon by a thrown or kicked player whose landing can earn SPP (Lethal Flight, Violent Innovator)")
 			.addBugfix("Mighty Blow: A bombardier with Violent Innovator added Mighty Blow to the injury roll of bombs hitting opponents")
 			.addBugfix("Old Pro (2020): After an armour re-roll broke the armour of a player hit by Projectile Vomit or Piling On, the injury roll was not evaluated for the new result")
 			.addBugfix("Game could not be restored (e.g. after a server restart) while a player was falling down after a failed dodge, jump, rush or Ball & Chain move, and Diving Tackle or Arm Bar effects on that fall were lost")

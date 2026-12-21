@@ -2,8 +2,10 @@ package com.fumbbl.ffb.test.skill.injury;
 
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.CommonPropertyValue;
+import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.Weather;
 import com.fumbbl.ffb.dialog.DialogInjuryModificationChoiceParameter;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.model.Game;
@@ -552,6 +554,60 @@ public class InjuryModificationChainTest {
 	}
 
 	@Test
+	public void sneakyPairOnStabIsOfferedWhenItKnocksOutAStunty() {
+		GameState state = setUpSneakyPair(PlayerState.STANDING, 9, attacker -> {
+		}, defender -> defender.skill("Stunty"));
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_SNEAKY_PAIR);
+		// armour 10 breaks AV 9, injury 6 stuns, +1 from A Sneaky Pair is a 7 and knocks out a Stunty
+		TestRolls.on(state).armor(5, 5).injury(3, 3);
+		stab(state);
+
+		assertEquals("A Sneaky Pair", skillUseDialog(state).getSkill().getName());
+	}
+
+	@Test
+	public void lethalFlightIsOfferedWhenItKnocksOutAStunty() {
+		GameState state = setUpLethalFlight(defender -> defender.skill("Stunty"));
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_LETHAL_FLIGHT);
+		// armour 10 breaks AV 7, injury 6 stuns, +1 from Lethal Flight is a 7 and knocks out a Stunty
+		throwOntoOpponent(state, 3, 3);
+
+		assertEquals("Lethal Flight", skillUseDialog(state).getSkill().getName());
+	}
+
+	@Test
+	public void lethalFlightIsNotOfferedWhenItOnlyStuns() {
+		GameState state = setUpLethalFlight(defender -> {
+		});
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_LETHAL_FLIGHT);
+		// injury 7 with Lethal Flight still stuns without Stunty
+		throwOntoOpponent(state, 3, 3);
+
+		assertFalse(state.getGame().getDialogParameter() instanceof DialogSkillUseParameter);
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void stuntyIsKnockedOutByALandingThatGrantsSpp() {
+		GameState state = setUpLethalFlight(defender -> defender.skill("Stunty"));
+		// automatic Lethal Flight: injury 6 +1 is a 7 and knocks out a Stunty
+		throwOntoOpponent(state, 3, 3);
+
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void sneakyPairOnStabByAStuntyIsOfferedWhenItKnocksOutAStunty() {
+		GameState state = setUpSneakyPair(PlayerState.STANDING, 9, attacker -> attacker.skill("Stunty"),
+			defender -> defender.skill("Stunty"));
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_SNEAKY_PAIR);
+		TestRolls.on(state).armor(5, 5).injury(3, 3);
+		stab(state);
+
+		assertEquals("A Sneaky Pair", skillUseDialog(state).getSkill().getName());
+	}
+
+	@Test
 	public void sneakyPairOnStabIgnoresTheDirtyPlayerSetting() {
 		GameState state = setUpSneakyPair(PlayerState.STANDING, 9);
 		askFor(state, true, CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER);
@@ -661,15 +717,47 @@ public class InjuryModificationChainTest {
 	}
 
 	private GameState setUpSneakyPair(int defenderState, int defenderArmour) {
+		return setUpSneakyPair(defenderState, defenderArmour, attacker -> {
+		}, defender -> {
+		});
+	}
+
+	private GameState setUpSneakyPair(int defenderState, int defenderArmour,
+		Consumer<GameStateBuilder.PlayerDef> attackerSkills, Consumer<GameStateBuilder.PlayerDef> defenderSkills) {
 		return new GameStateBuilder(testServer.getGameState())
 			.withRule("BB2025")
 			.withTeam(true, team -> team
-				.player("home1", player -> player.at(7, 7).stats(6, 3, 3, 5, 8).skill("A Sneaky Pair").skill("Stab"))
+				.player("home1", player -> attackerSkills.accept(player.at(7, 7).stats(6, 3, 3, 5, 8).skill("A Sneaky Pair")
+					.skill("Stab")))
 				.player("home2", player -> player.at(8, 8).stats(6, 3, 3, 5, 8).skill("A Sneaky Pair")))
 			.withTeam(false, team -> team
-				.player("away1", player -> player.at(8, 7).stats(6, 3, 3, 5, defenderArmour)
-					.state(new PlayerState(defenderState).changeActive(true))))
+				.player("away1", player -> defenderSkills.accept(player.at(8, 7).stats(6, 3, 3, 5, defenderArmour)
+					.state(new PlayerState(defenderState).changeActive(true)))))
 			.build();
+	}
+
+	/**
+	 * The thrown player with Lethal Flight lands on away1 (AV 7) after scattering three times to the east.
+	 */
+	private GameState setUpLethalFlight(Consumer<GameStateBuilder.PlayerDef> defenderSkills) {
+		return new GameStateBuilder(testServer.getGameState())
+			.withRule("BB2025").withWeather(Weather.NICE).withBallAt(3, 3)
+			.withTeam(true, team -> team
+				.player("home1", player -> player.at(12, 7).stats(6, 5, 3, 4, 9).skill("Throw Team-Mate"))
+				.player("home2", player -> player.at(12, 8).stats(6, 2, 3, 0, 7).skill("Right Stuff")
+					.skill("Lethal Flight")))
+			.withTeam(false, team -> team
+				.player("away1", player -> defenderSkills.accept(player.at(18, 7).stats(6, 3, 3, 5, 7))))
+			.build();
+	}
+
+	private void throwOntoOpponent(GameState state, int injury1, int injury2) {
+		StepEngine.start(state);
+		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.THROW_TEAM_MATE));
+		StepEngine.respond(state, Commands.pickUpTeamMate("home1", "home2"));
+		TestRolls.on(state).general(6).direction("east", "east", "east").armor(5, 5).injury(injury1, injury2)
+			.direction("east").general(6);
+		StepEngine.respond(state, Commands.throwTeamMate("home1", new FieldCoordinate(15, 7)));
 	}
 
 	private void foul(GameState state) {
