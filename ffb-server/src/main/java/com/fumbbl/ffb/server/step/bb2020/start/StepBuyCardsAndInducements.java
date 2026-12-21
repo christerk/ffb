@@ -75,7 +75,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -96,6 +95,7 @@ public final class StepBuyCardsAndInducements extends AbstractStep {
 	private Integer usedInducementGoldHome = 0;
 	private Integer usedInducementGoldAway = 0;
 	private boolean parallel;
+	private transient boolean predefined;
 	private CardChoices cardChoices = new CardChoices();
 	private List<Card> usedCards = new ArrayList<>();
 	private ClientCommandSelectCardToBuy.Selection currentSelection;
@@ -220,28 +220,11 @@ public final class StepBuyCardsAndInducements extends AbstractStep {
 		if (!UtilGameOption.isOptionEnabled(game, GameOptionId.INDUCEMENTS)) {
 			phase = Phase.DONE;
 		} else if (UtilGameOption.isOptionEnabled(game, GameOptionId.USE_PREDEFINED_INDUCEMENTS)) {
-			Optional<InducementType> starType = ((InducementTypeFactory) game.getFactory(FactoryType.Factory.INDUCEMENT_TYPE))
-				.allTypes().stream().filter(type -> type.hasUsage(Usage.STAR)).findFirst();
-			if (starType.isPresent() && game.getTeamHome().getInducementSet() != null) {
-				game.getTurnDataHome().getInducementSet().add(game.getTeamHome().getInducementSet());
-				String[] starPlayerPositionIds = game.getTeamHome().getInducementSet().getStarPlayerPositionIds();
-				if (ArrayTool.isProvided(starPlayerPositionIds)) {
-					game.getTurnDataHome().getInducementSet()
-						.addInducement(new Inducement(starType.get(), starPlayerPositionIds.length));
-					addStarPlayers(game.getTeamHome(), starPlayerPositionIds);
-				}
-				usedInducementGoldHome = availableInducementGoldHome;
-			}
-			if (starType.isPresent() && game.getTeamAway().getInducementSet() != null) {
-				game.getTurnDataAway().getInducementSet().add(game.getTeamAway().getInducementSet());
-				String[] starPlayerPositionIds = game.getTeamAway().getInducementSet().getStarPlayerPositionIds();
-				if (ArrayTool.isProvided(starPlayerPositionIds)) {
-					game.getTurnDataAway().getInducementSet()
-						.addInducement(new Inducement(starType.get(), starPlayerPositionIds.length));
-					addStarPlayers(game.getTeamAway(), starPlayerPositionIds);
-				}
-				usedInducementGoldAway = availableInducementGoldAway;
-			}
+			usedInducementGoldHome = addPredefinedInducements(game.getTurnDataHome(), game.getTeamHome());
+			availableInducementGoldHome = usedInducementGoldHome;
+			usedInducementGoldAway = addPredefinedInducements(game.getTurnDataAway(), game.getTeamAway());
+			availableInducementGoldAway = usedInducementGoldAway;
+			predefined = true;
 			phase = Phase.DONE;
 
 		} else {
@@ -279,6 +262,24 @@ public final class StepBuyCardsAndInducements extends AbstractStep {
 				swapTeam();
 			}
 		}
+	}
+
+	private int addPredefinedInducements(TurnData turnData, Team team) {
+		InducementSet predefinedSet = team.getInducementSet();
+		if (predefinedSet == null) {
+			return 0;
+		}
+
+		turnData.getInducementSet().add(predefinedSet);
+		int starCost = 0;
+		String[] starPlayerPositionIds = predefinedSet.getStarPlayerPositionIds();
+		if (ArrayTool.isProvided(starPlayerPositionIds)) {
+			InducementTypeFactory factory = getGameState().getGame().getFactory(FactoryType.Factory.INDUCEMENT_TYPE);
+			factory.allTypes().stream().filter(type -> type.hasUsage(Usage.STAR)).findFirst().ifPresent(
+				type -> turnData.getInducementSet().addInducement(new Inducement(type, starPlayerPositionIds.length)));
+			starCost = addStarPlayers(team, starPlayerPositionIds);
+		}
+		return starCost + inducementCosts(team, predefinedSet);
 	}
 
 	private int getAvailableGold(int freeCash, boolean useTreasury, boolean allowSpending) {
@@ -644,7 +645,7 @@ public final class StepBuyCardsAndInducements extends AbstractStep {
 		Team teamAway = getGameState().getGame().getTeamAway();
 		int newTvAway = getNewTv(usedInducementGoldAway, getGameState().getGame().getTurnDataAway(), teamAway);
 
-		if (parallel) {
+		if (parallel || predefined) {
 			getResult().addReport(generateReport(teamHome, usedInducementGoldHome, newTvHome));
 			getResult().addReport(generateReport(teamAway, usedInducementGoldAway, newTvAway));
 		}

@@ -28,6 +28,14 @@ public class ChangeList {
 			.addBugfix("Diving Catch: Catching an accurate pass in an adjacent square wrongly applied a -1 modifier")
 			.addBugfix("Cheering Fans: The tooltip and kick-off description now state that the extra assist applies to the first block in the team's next turn instead of their next block")
 			.addBugfix("Dodge (2016/2020): A failed dodge away from a player with Tackle still offered a Dodge re-roll, choosing it stalled the game")
+			.addBugfix("Predefined inducements: The cost of star players was not added to the team value and the gold spent")
+			.addBugfix("Predefined inducements: Prayers to Nuffle were charged but never rolled")
+			.addBugfix("Predefined inducements: Were lost when the game was reloaded before the inducements had been applied")
+			.addBugfix("Predefined inducements: The bought inducements were not reported in the game log")
+			.addBugfix("Predefined inducements (2016): Coaches were still asked to buy inducements, and star players were added several times")
+			.addBugfix("Predefined inducements (2020): The game was shut down when a team had predefined inducements")
+			.addBugfix("Inducements (2016): A star player hired by both teams was not removed on the server")
+			.addBugfix("Inducements: The game was shut down when inducements were disabled and the team values differed")
 		);
 
 		versions.add(new VersionChangeList("3.6.0")

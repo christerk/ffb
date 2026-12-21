@@ -62,7 +62,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -84,6 +83,7 @@ public final class StepBuyInducements extends AbstractStep {
 	private Integer usedInducementGoldAway = 0;
 	private transient int pettyCash, treasury;
 	private boolean parallel;
+	private transient boolean predefined;
 	private Phase phase = Phase.INIT;
 	private int prayersBoughtHome, prayersBoughtAway;
 
@@ -153,20 +153,7 @@ public final class StepBuyInducements extends AbstractStep {
 		InducementSet inducementSet = buyInducementsCommand.getInducementSet();
 		int inducementCost = inducementCosts(team, inducementSet);
 
-		InducementTypeFactory factory = getGameState().getGame().getFactory(FactoryType.Factory.INDUCEMENT_TYPE);
-		factory.allTypes().stream().filter(type -> type.getUsages().contains(Usage.GAME_MODIFICATION)).findFirst()
-			.ifPresent(type -> {
-				if (inducementSet.getInducementTypes().contains(type)) {
-					Inducement prayers = inducementSet.get(type);
-					inducementSet.removeInducement(prayers);
-					if (team == getGameState().getGame().getTeamHome()) {
-						prayersBoughtHome = prayers.getValue();
-					} else {
-						prayersBoughtAway = prayers.getValue();
-					}
-				}
-			}
-		);
+		extractPrayers(team, inducementSet);
 
 		turnData.getInducementSet().add(inducementSet);
 		int starCost = addStarPlayers(team, buyInducementsCommand.getStarPlayerPositionIds());
@@ -181,6 +168,48 @@ public final class StepBuyInducements extends AbstractStep {
 					(usedInducementGold) + " vs available " + (availableInducementGold));
 		}
 		return usedInducementGold;
+	}
+
+	/**
+	 * Prayers are rolled in a separate step, so they are only counted here and do not stay in the inducement set.
+	 */
+	private void extractPrayers(Team team, InducementSet inducementSet) {
+		InducementTypeFactory factory = getGameState().getGame().getFactory(FactoryType.Factory.INDUCEMENT_TYPE);
+		factory.allTypes().stream().filter(type -> type.getUsages().contains(Usage.GAME_MODIFICATION)).findFirst()
+			.ifPresent(type -> {
+				if (inducementSet.getInducementTypes().contains(type)) {
+					Inducement prayers = inducementSet.get(type);
+					inducementSet.removeInducement(prayers);
+					if (team == getGameState().getGame().getTeamHome()) {
+						prayersBoughtHome = prayers.getValue();
+					} else {
+						prayersBoughtAway = prayers.getValue();
+					}
+				}
+			}
+		);
+	}
+
+	private int addPredefinedInducements(TurnData turnData, Team team) {
+		InducementSet predefinedSet = team.getInducementSet();
+		if (predefinedSet == null) {
+			return 0;
+		}
+
+		InducementSet inducementSet = new InducementSet();
+		inducementSet.add(predefinedSet);
+		extractPrayers(team, inducementSet);
+
+		turnData.getInducementSet().add(inducementSet);
+		int starCost = 0;
+		String[] starPlayerPositionIds = predefinedSet.getStarPlayerPositionIds();
+		if (ArrayTool.isProvided(starPlayerPositionIds)) {
+			InducementTypeFactory factory = getGameState().getGame().getFactory(FactoryType.Factory.INDUCEMENT_TYPE);
+			factory.allTypes().stream().filter(type -> type.hasUsage(Usage.STAR)).findFirst().ifPresent(
+				type -> turnData.getInducementSet().addInducement(new Inducement(type, starPlayerPositionIds.length)));
+			starCost = addStarPlayers(team, starPlayerPositionIds);
+		}
+		return starCost + inducementCosts(team, predefinedSet);
 	}
 
 	private void executeStep() {
@@ -206,39 +235,14 @@ public final class StepBuyInducements extends AbstractStep {
 	private void init(Game game) {
 		if (!UtilGameOption.isOptionEnabled(game, GameOptionId.INDUCEMENTS)) {
 			phase = Phase.DONE;
-		} else if (UtilGameOption.isOptionEnabled(game, GameOptionId.USE_PREDEFINED_INDUCEMENTS)) {
-			// Default the gold fields: a team without an inducement set never enters its block below,
-			// and leaveStep() unboxes these unconditionally.
-			usedInducementGoldHome = 0;
 			availableInducementGoldHome = 0;
-			usedInducementGoldAway = 0;
 			availableInducementGoldAway = 0;
-			Optional<InducementType> starType =
-				((InducementTypeFactory) game.getFactory(FactoryType.Factory.INDUCEMENT_TYPE)).allTypes().stream()
-					.filter(type -> type.hasUsage(Usage.STAR)).findFirst();
-			if (starType.isPresent() && game.getTeamHome().getInducementSet() != null) {
-				game.getTurnDataHome().getInducementSet().add(game.getTeamHome().getInducementSet());
-				String[] starPlayerPositionIds = game.getTeamHome().getInducementSet().getStarPlayerPositionIds();
-				if (ArrayTool.isProvided(starPlayerPositionIds)) {
-					game.getTurnDataHome().getInducementSet()
-						.addInducement(new Inducement(starType.get(), starPlayerPositionIds.length));
-					addStarPlayers(game.getTeamHome(), starPlayerPositionIds);
-				}
-				// availableInducementGoldHome was never assigned on this path; use the predefined set's actual cost so TV and unspent gold stay correct.
-				usedInducementGoldHome = inducementCosts(game.getTeamHome(), game.getTeamHome().getInducementSet());
-				availableInducementGoldHome = usedInducementGoldHome;
-			}
-			if (starType.isPresent() && game.getTeamAway().getInducementSet() != null) {
-				game.getTurnDataAway().getInducementSet().add(game.getTeamAway().getInducementSet());
-				String[] starPlayerPositionIds = game.getTeamAway().getInducementSet().getStarPlayerPositionIds();
-				if (ArrayTool.isProvided(starPlayerPositionIds)) {
-					game.getTurnDataAway().getInducementSet()
-						.addInducement(new Inducement(starType.get(), starPlayerPositionIds.length));
-					addStarPlayers(game.getTeamAway(), starPlayerPositionIds);
-				}
-				usedInducementGoldAway = inducementCosts(game.getTeamAway(), game.getTeamAway().getInducementSet());
-				availableInducementGoldAway = usedInducementGoldAway;
-			}
+		} else if (UtilGameOption.isOptionEnabled(game, GameOptionId.USE_PREDEFINED_INDUCEMENTS)) {
+			usedInducementGoldHome = addPredefinedInducements(game.getTurnDataHome(), game.getTeamHome());
+			availableInducementGoldHome = usedInducementGoldHome;
+			usedInducementGoldAway = addPredefinedInducements(game.getTurnDataAway(), game.getTeamAway());
+			availableInducementGoldAway = usedInducementGoldAway;
+			predefined = true;
 			phase = Phase.DONE;
 
 		} else {
@@ -584,7 +588,7 @@ public final class StepBuyInducements extends AbstractStep {
 		Team teamAway = getGameState().getGame().getTeamAway();
 		int newTvAway = getNewTv(usedInducementGoldAway, teamAway);
 
-		if (parallel) {
+		if (parallel || predefined) {
 			getResult().addReport(generateReport(teamHome, usedInducementGoldHome, newTvHome, prayersBoughtHome));
 			getResult().addReport(generateReport(teamAway, usedInducementGoldAway, newTvAway, prayersBoughtAway));
 		}
@@ -680,7 +684,7 @@ public final class StepBuyInducements extends AbstractStep {
 
 		int usedPettyCash = usedInducementGold - treasurySpentOnInducements - freeCash;
 
-		teamResult.setPettyCashUsed(Math.min(usedPettyCash, availableInducementGold - freeCash));
+		teamResult.setPettyCashUsed(Math.max(0, Math.min(usedPettyCash, availableInducementGold - freeCash)));
 
 
 	}
