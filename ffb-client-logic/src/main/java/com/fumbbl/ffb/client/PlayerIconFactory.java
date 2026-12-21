@@ -109,21 +109,16 @@ public class PlayerIconFactory {
 		return resultingIcon;
 	}
 
-	public BufferedImage getBasicIcon(FantasyFootballClient pClient, Player<?> pPlayer, boolean pHomePlayer,
-		boolean pMoving,
-		boolean pWithBall, boolean pWithBomb, DimensionProvider dimensionProvider) {
+	private BufferedImage getPlayerSprite(FantasyFootballClient pClient, Player<?> pPlayer, boolean pHomePlayer,
+			boolean pMoving, boolean useHomeColor, boolean swapColors, IconCache iconCache,
+			DimensionProvider dimensionProvider) {
 
-		if ((pClient == null) || (pPlayer == null)) {
-			return null;
-		}
-
-		IconCache iconCache = pClient.getUserInterface().getIconCache();
 		String settingIcons = pClient.getProperty(CommonProperty.SETTING_ICONS);
 		BufferedImage icon = null;
 		String iconSetUrl = null;
 
 		if (!StringTool.isProvided(settingIcons) || IClientPropertyValue.SETTING_ICONS_TEAM.equals(settingIcons)
-			|| (pHomePlayer && IClientPropertyValue.SETTING_ICONS_ROSTER_OPPONENT.equals(settingIcons))) {
+				|| (pHomePlayer && IClientPropertyValue.SETTING_ICONS_ROSTER_OPPONENT.equals(settingIcons))) {
 			if (pPlayer instanceof ZappedPlayer) {
 				iconSetUrl = pClient.getProperty(IIconProperty.ZAPPEDPLAYER_ICONSET_PATH);
 			} else {
@@ -132,21 +127,12 @@ public class PlayerIconFactory {
 		}
 
 		if (!StringTool.isProvided(iconSetUrl) || IClientPropertyValue.SETTING_ICONS_ROSTER_BOTH.equals(settingIcons)
-			|| (!pHomePlayer && IClientPropertyValue.SETTING_ICONS_ROSTER_OPPONENT.equals(settingIcons))) {
+				|| (!pHomePlayer && IClientPropertyValue.SETTING_ICONS_ROSTER_OPPONENT.equals(settingIcons))) {
 			if (pPlayer instanceof ZappedPlayer) {
 				iconSetUrl = pClient.getProperty(IIconProperty.ZAPPEDPLAYER_ICONSET_PATH);
 			} else {
 				iconSetUrl = getIconSetUrl(pPlayer.getPosition());
 			}
-		}
-
-		boolean useHomeColor = pHomePlayer;
-
-		String swapSetting = pClient.getProperty(CommonProperty.SETTING_SWAP_TEAM_COLORS);
-		boolean swapColors = IClientPropertyValue.SETTING_SWAP_TEAM_COLORS_ON.equals(swapSetting);
-
-		if (swapColors) {
-			useHomeColor = !pHomePlayer;
 		}
 
 		if (StringTool.isProvided(iconSetUrl) && !IClientPropertyValue.SETTING_ICONS_ABSTRACT.equals(settingIcons)) {
@@ -172,59 +158,93 @@ public class PlayerIconFactory {
 			}
 		}
 
-		if ((icon == null)) {
-			int fontSize;
-			Color fontColor = Color.WHITE;
-			Color shadowColor = Color.BLACK;
-			BufferedImage playerIcon;
-			if ((pPlayer.getPosition() != null) && (PlayerType.BIG_GUY == pPlayer.getPosition().getType())) {
-				fontSize = 17;
-				if (useHomeColor) {
-					playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_LARGE_HOME, dimensionProvider);
-				} else {
-					playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_LARGE_AWAY, dimensionProvider);
-				}
-			} else if (pPlayer.hasSkillProperty(NamedProperties.smallIcon)) {
-				fontSize = 13;
-				if (useHomeColor) {
-					playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_SMALL_HOME, dimensionProvider);
-				} else {
-					playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_SMALL_AWAY, dimensionProvider);
-				}
+		return icon;
+	}
+
+	private BufferedImage getAbstractIcon(FantasyFootballClient pClient, Player<?> pPlayer, boolean pMoving,
+			boolean useHomeColor, IconCache iconCache, DimensionProvider dimensionProvider) {
+
+		BufferedImage icon = null;
+		int fontSize;
+		Color fontColor = Color.WHITE;
+		Color shadowColor = Color.BLACK;
+		BufferedImage playerIcon;
+		if ((pPlayer.getPosition() != null) && (PlayerType.BIG_GUY == pPlayer.getPosition().getType())) {
+			fontSize = 17;
+			if (useHomeColor) {
+				playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_LARGE_HOME, dimensionProvider);
 			} else {
-				fontSize = 15;
-				if (useHomeColor) {
-					playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_NORMAL_HOME, dimensionProvider);
-				} else {
-					playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_NORMAL_AWAY, dimensionProvider);
+				playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_LARGE_AWAY, dimensionProvider);
+			}
+		} else if (pPlayer.hasSkillProperty(NamedProperties.smallIcon)) {
+			fontSize = 13;
+			if (useHomeColor) {
+				playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_SMALL_HOME, dimensionProvider);
+			} else {
+				playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_SMALL_AWAY, dimensionProvider);
+			}
+		} else {
+			fontSize = 15;
+			if (useHomeColor) {
+				playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_NORMAL_HOME, dimensionProvider);
+			} else {
+				playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_NORMAL_AWAY, dimensionProvider);
+			}
+		}
+		if (pMoving) {
+			fontColor = Color.YELLOW;
+			shadowColor = null;
+		}
+		if (playerIcon != null) {
+			icon = new BufferedImage(playerIcon.getWidth() + 2, playerIcon.getHeight() + 2, BufferedImage.TYPE_INT_ARGB);
+			String shorthand = (pPlayer.getPosition() != null) ? pPlayer.getPosition().getShorthand() : "?";
+			if (StringTool.isProvided(shorthand)) {
+				FontCache fontCache = pClient.getUserInterface().getFontCache();
+				Graphics2D g2d = icon.createGraphics();
+				GraphicsEnhancer.applyAAHints(g2d);
+				g2d.drawImage(playerIcon, 2, 2, null);
+				g2d.setFont(fontCache.font(Font.BOLD, fontSize, dimensionProvider));
+				FontMetrics metrics = g2d.getFontMetrics();
+				Rectangle2D stringBounds = metrics.getStringBounds(shorthand, g2d);
+				int baselineX = (icon.getWidth() - (int) stringBounds.getWidth()) / 2;
+				int baselineY = ((icon.getHeight() - metrics.getHeight()) / 2) + metrics.getAscent();
+				if (shadowColor != null) {
+					g2d.setColor(shadowColor);
+					g2d.drawString(shorthand, baselineX + 2, baselineY + 2);
 				}
+				g2d.setColor(fontColor);
+				g2d.drawString(shorthand, baselineX + 1, baselineY + 1);
+				g2d.dispose();
 			}
-			if (pMoving) {
-				fontColor = Color.YELLOW;
-				shadowColor = null;
-			}
-			if (playerIcon != null) {
-				icon = new BufferedImage(playerIcon.getWidth() + 2, playerIcon.getHeight() + 2, BufferedImage.TYPE_INT_ARGB);
-				String shorthand = (pPlayer.getPosition() != null) ? pPlayer.getPosition().getShorthand() : "?";
-				if (StringTool.isProvided(shorthand)) {
-					FontCache fontCache = pClient.getUserInterface().getFontCache();
-					Graphics2D g2d = icon.createGraphics();
-					GraphicsEnhancer.applyAAHints(g2d);
-					g2d.drawImage(playerIcon, 2, 2, null);
-					g2d.setFont(fontCache.font(Font.BOLD, fontSize, dimensionProvider));
-					FontMetrics metrics = g2d.getFontMetrics();
-					Rectangle2D stringBounds = metrics.getStringBounds(shorthand, g2d);
-					int baselineX = (icon.getWidth() - (int) stringBounds.getWidth()) / 2;
-					int baselineY = ((icon.getHeight() - metrics.getHeight()) / 2) + metrics.getAscent();
-					if (shadowColor != null) {
-						g2d.setColor(shadowColor);
-						g2d.drawString(shorthand, baselineX + 2, baselineY + 2);
-					}
-					g2d.setColor(fontColor);
-					g2d.drawString(shorthand, baselineX + 1, baselineY + 1);
-					g2d.dispose();
-				}
-			}
+		}
+
+		return icon;
+	}
+
+	public BufferedImage getBasicIcon(FantasyFootballClient pClient, Player<?> pPlayer, boolean pHomePlayer,
+			boolean pMoving,
+			boolean pWithBall, boolean pWithBomb, DimensionProvider dimensionProvider) {
+
+		if ((pClient == null) || (pPlayer == null)) {
+			return null;
+		}
+
+		IconCache iconCache = pClient.getUserInterface().getIconCache();
+
+		boolean useHomeColor = pHomePlayer;
+
+		String swapSetting = pClient.getProperty(CommonProperty.SETTING_SWAP_TEAM_COLORS);
+		boolean swapColors = IClientPropertyValue.SETTING_SWAP_TEAM_COLORS_ON.equals(swapSetting);
+
+		if (swapColors) {
+			useHomeColor = !pHomePlayer;
+		}
+
+		BufferedImage icon = getPlayerSprite(pClient, pPlayer, pHomePlayer, pMoving, useHomeColor, swapColors,
+				iconCache, dimensionProvider);
+
+		if ((icon == null)) {
+			icon = getAbstractIcon(pClient, pPlayer, pMoving, useHomeColor, iconCache, dimensionProvider);
 		}
 
 		Dimension maxIconSize = dimensionProvider.dimension(Component.MAX_ICON);
@@ -233,23 +253,23 @@ public class PlayerIconFactory {
 
 		if (pWithBomb) {
 			if (pMoving) {
-				icon =
-					decorateIcon(icon, iconCache.getIconByProperty(IIconProperty.DECORATION_BOMB_SELECTED, dimensionProvider),
+				icon = decorateIcon(icon,
+						iconCache.getIconByProperty(IIconProperty.DECORATION_BOMB_SELECTED, dimensionProvider),
 						maxIconSize);
 			} else {
 				icon = decorateIcon(icon, iconCache.getIconByProperty(IIconProperty.DECORATION_BOMB, dimensionProvider),
-					maxIconSize);
+						maxIconSize);
 			}
 		}
 
 		if (pWithBall && !pWithBomb) {
 			if (pMoving) {
-				icon =
-					decorateIcon(icon, iconCache.getIconByProperty(IIconProperty.DECORATION_BALL_SELECTED, dimensionProvider),
+				icon = decorateIcon(icon,
+						iconCache.getIconByProperty(IIconProperty.DECORATION_BALL_SELECTED, dimensionProvider),
 						maxIconSize);
 			} else {
 				icon = decorateIcon(icon, iconCache.getIconByProperty(IIconProperty.DECORATION_BALL, dimensionProvider),
-					maxIconSize);
+						maxIconSize);
 			}
 		}
 		return icon;
