@@ -791,6 +791,8 @@ public final class StepBuyCardsAndInducements extends AbstractStep {
 
 		IServerJsonOption.STEP_PHASE.addTo(jsonObject, phase.name());
 		IServerJsonOption.INDUCEMENTS_SELECTED_PARALLEL.addTo(jsonObject, parallel);
+		IServerJsonOption.GOLD_USED_AWAY.addTo(jsonObject, usedInducementGoldAway);
+		IServerJsonOption.GOLD_USED_HOME.addTo(jsonObject, usedInducementGoldHome);
 		return jsonObject;
 	}
 
@@ -798,8 +800,13 @@ public final class StepBuyCardsAndInducements extends AbstractStep {
 	public StepBuyCardsAndInducements initFrom(IFactorySource source, JsonValue jsonValue) {
 		super.initFrom(source, jsonValue);
 		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
-		availableInducementGoldAway = IServerJsonOption.INDUCEMENT_GOLD_AWAY.getFrom(source, jsonObject);
-		availableInducementGoldHome = IServerJsonOption.INDUCEMENT_GOLD_HOME.getFrom(source, jsonObject);
+		// a missing value means the team has not been asked yet, see swapTeam()
+		availableInducementGoldAway = IServerJsonOption.INDUCEMENT_GOLD_AWAY.isDefinedIn(jsonObject)
+			? IServerJsonOption.INDUCEMENT_GOLD_AWAY.getFrom(source, jsonObject) : null;
+		availableInducementGoldHome = IServerJsonOption.INDUCEMENT_GOLD_HOME.isDefinedIn(jsonObject)
+			? IServerJsonOption.INDUCEMENT_GOLD_HOME.getFrom(source, jsonObject) : null;
+		usedInducementGoldAway = IServerJsonOption.GOLD_USED_AWAY.getFrom(source, jsonObject);
+		usedInducementGoldHome = IServerJsonOption.GOLD_USED_HOME.getFrom(source, jsonObject);
 
 		JsonObject choiceObject = IServerJsonOption.CARD_CHOICES.getFrom(source, jsonObject);
 		if (choiceObject != null) {

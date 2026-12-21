@@ -2,6 +2,7 @@ package com.fumbbl.ffb.server.step.bb2025.start;
 
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.dialog.DialogBuyPrayersAndInducementsParameter;
 import com.fumbbl.ffb.factory.GameOptionFactory;
 import com.fumbbl.ffb.factory.InducementTypeFactory;
 import com.fumbbl.ffb.inducement.Inducement;
@@ -32,13 +33,18 @@ import org.junit.jupiter.api.Test;
 import org.xml.sax.InputSource;
 
 import java.io.StringReader;
+import java.util.Arrays;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 
+/**
+ * Reloads the step while the coaches select their inducements, the overdog (away) chooses before the underdog (home).
+ */
 class StepBuyInducementsTest {
 
 	private static final int TV = 1000000;
@@ -58,6 +64,7 @@ class StepBuyInducementsTest {
 		gameState = new GameState(server);
 		game = gameState.getGame();
 		addOption(GameOptionId.RULESVERSION, Rules.BB2025.name());
+		addOption(GameOptionId.INDUCEMENT_PRAYERS_AVAILABLE_FOR_UNDERDOG, "false");
 		gameState.initRulesDependentMembers();
 		game.initializeRules();
 		game.setTeamHome(createTeam("home", TV));
@@ -66,13 +73,11 @@ class StepBuyInducementsTest {
 
 	@Test
 	void underdogPaysFromTreasuryWhenStepWasReloadedDuringSelection() {
-		gameState.getStepFactory().create(StepId.PETTY_CASH, null, null).start();
-		IStep step = gameState.getStepFactory().create(StepId.BUY_INDUCEMENTS, null, null);
-		step.start();
-		step.handleCommand(new ReceivedCommand(buy(game.getTeamAway(), new InducementSet()), null));
+		IStep step = startStep();
+		step.handleCommand(buy(game.getTeamAway(), new InducementSet()));
 
-		IStep reloaded = gameState.getStepFactory().forJsonValue(game.getRules(), step.toJsonValue());
-		reloaded.handleCommand(new ReceivedCommand(buy(game.getTeamHome(), wizard()), null));
+		IStep reloaded = reload(step);
+		reloaded.handleCommand(buy(game.getTeamHome(), inducements(Usage.SPELL, 1)));
 
 		assertEquals(StepAction.NEXT_STEP, reloaded.getResult().getNextAction());
 		TeamResult home = game.getGameResult().getTeamResultHome();
@@ -80,18 +85,66 @@ class StepBuyInducementsTest {
 		assertEquals(TV_DIFFERENCE, home.getPettyCashUsed());
 	}
 
-	private InducementSet wizard() {
+	@Test
+	void underdogIsStillAskedWhenStepWasReloadedBeforeOverdogChose() {
+		IStep reloaded = reload(startStep());
+		reloaded.handleCommand(buy(game.getTeamAway(), new InducementSet()));
+
+		assertNotEquals(StepAction.NEXT_STEP, reloaded.getResult().getNextAction());
+		assertEquals(game.getTeamHome().getId(),
+			((DialogBuyPrayersAndInducementsParameter) game.getDialogParameter()).getTeamId());
+	}
+
+	@Test
+	void overdogPurchaseIsKeptWhenStepWasReloadedDuringUnderdogSelection() {
+		IStep step = startStep();
+		step.handleCommand(buy(game.getTeamAway(), inducements(Usage.SPELL, 1)));
+
+		IStep reloaded = reload(step);
+		reloaded.handleCommand(buy(game.getTeamHome(), new InducementSet()));
+
+		assertEquals(StepAction.NEXT_STEP, reloaded.getResult().getNextAction());
+		assertEquals(WIZARD_COST, game.getGameResult().getTeamResultAway().getTreasurySpentOnInducements());
+	}
+
+	@Test
+	void overdogPrayersAreKeptWhenStepWasReloadedDuringUnderdogSelection() {
+		IStep step = startStep();
+		step.handleCommand(buy(game.getTeamAway(), inducements(Usage.GAME_MODIFICATION, 1)));
+
+		IStep reloaded = reload(step);
+		reloaded.handleCommand(buy(game.getTeamHome(), new InducementSet()));
+
+		IStep prayers = gameState.getStepStack().pop();
+		assertEquals(StepId.PRAYERS, prayers.getId());
+		prayers.start();
+		assertEquals(1, Arrays.stream(gameState.getStepStack().toArray())
+			.filter(pushedStep -> pushedStep.getId() == StepId.PRAYER).count());
+	}
+
+	private IStep startStep() {
+		gameState.getStepFactory().create(StepId.PETTY_CASH, null, null).start();
+		IStep step = gameState.getStepFactory().create(StepId.BUY_INDUCEMENTS, null, null);
+		step.start();
+		return step;
+	}
+
+	private IStep reload(IStep step) {
+		return gameState.getStepFactory().forJsonValue(game.getRules(), step.toJsonValue());
+	}
+
+	private InducementSet inducements(Usage usage, int value) {
 		InducementTypeFactory factory = game.getFactory(FactoryType.Factory.INDUCEMENT_TYPE);
-		InducementType wizard = factory.allTypes().stream().filter(type -> type.hasUsage(Usage.SPELL)).findFirst()
-			.orElseThrow(IllegalStateException::new);
+		InducementType type = factory.allTypes().stream().filter(inducementType -> inducementType.hasUsage(usage))
+			.findFirst().orElseThrow(IllegalStateException::new);
 		InducementSet inducementSet = new InducementSet();
-		inducementSet.addInducement(new Inducement(wizard, 1));
+		inducementSet.addInducement(new Inducement(type, value));
 		return inducementSet;
 	}
 
-	private ClientCommandBuyInducements buy(Team team, InducementSet inducementSet) {
-		return new ClientCommandBuyInducements(team.getId(), 0, inducementSet, new String[0], new String[0], new Skill[0],
-			new String[0]);
+	private ReceivedCommand buy(Team team, InducementSet inducementSet) {
+		return new ReceivedCommand(new ClientCommandBuyInducements(team.getId(), 0, inducementSet, new String[0],
+			new String[0], new Skill[0], new String[0]), null);
 	}
 
 	private void addOption(GameOptionId id, String value) {

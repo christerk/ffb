@@ -755,6 +755,10 @@ public final class StepBuyInducements extends AbstractStep {
 
 		IServerJsonOption.STEP_PHASE.addTo(jsonObject, phase.name());
 		IServerJsonOption.INDUCEMENTS_SELECTED_PARALLEL.addTo(jsonObject, parallel);
+		IServerJsonOption.GOLD_USED_AWAY.addTo(jsonObject, usedInducementGoldAway);
+		IServerJsonOption.GOLD_USED_HOME.addTo(jsonObject, usedInducementGoldHome);
+		IServerJsonOption.PRAYERS_BOUGHT_AWAY.addTo(jsonObject, prayersBoughtAway);
+		IServerJsonOption.PRAYERS_BOUGHT_HOME.addTo(jsonObject, prayersBoughtHome);
 		IServerJsonOption.PETTY_CASH.addTo(jsonObject, pettyCash);
 		IServerJsonOption.TREASURY.addTo(jsonObject, treasury);
 		return jsonObject;
@@ -764,8 +768,13 @@ public final class StepBuyInducements extends AbstractStep {
 	public StepBuyInducements initFrom(IFactorySource source, JsonValue jsonValue) {
 		super.initFrom(source, jsonValue);
 		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
-		availableInducementGoldAway = IServerJsonOption.INDUCEMENT_GOLD_AWAY.getFrom(source, jsonObject);
-		availableInducementGoldHome = IServerJsonOption.INDUCEMENT_GOLD_HOME.getFrom(source, jsonObject);
+		// a missing value means the team has not been asked yet, see swapTeam()
+		availableInducementGoldAway = IServerJsonOption.INDUCEMENT_GOLD_AWAY.isDefinedIn(jsonObject)
+			? IServerJsonOption.INDUCEMENT_GOLD_AWAY.getFrom(source, jsonObject) : null;
+		availableInducementGoldHome = IServerJsonOption.INDUCEMENT_GOLD_HOME.isDefinedIn(jsonObject)
+			? IServerJsonOption.INDUCEMENT_GOLD_HOME.getFrom(source, jsonObject) : null;
+		usedInducementGoldAway = IServerJsonOption.GOLD_USED_AWAY.getFrom(source, jsonObject);
+		usedInducementGoldHome = IServerJsonOption.GOLD_USED_HOME.getFrom(source, jsonObject);
 
 		JsonArray commandArray = IServerJsonOption.INDUCEMENT_COMMANDS.getFrom(source, jsonObject);
 
@@ -779,6 +788,8 @@ public final class StepBuyInducements extends AbstractStep {
 		parallel = toPrimitive(IServerJsonOption.INDUCEMENTS_SELECTED_PARALLEL.getFrom(source, jsonObject));
 		pettyCash = IServerJsonOption.PETTY_CASH.getFrom(source, jsonObject);
 		treasury = IServerJsonOption.TREASURY.getFrom(source, jsonObject);
+		prayersBoughtAway = IServerJsonOption.PRAYERS_BOUGHT_AWAY.getFrom(source, jsonObject);
+		prayersBoughtHome = IServerJsonOption.PRAYERS_BOUGHT_HOME.getFrom(source, jsonObject);
 
 		return this;
 	}
