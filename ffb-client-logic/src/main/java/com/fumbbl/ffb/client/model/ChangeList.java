@@ -37,6 +37,7 @@ public class ChangeList {
 			.addBugfix("Predefined inducements (2020): The game was shut down when a team had predefined inducements")
 			.addBugfix("Inducements (2016): A star player hired by both teams was not removed on the server")
 			.addBugfix("Inducements: The game was shut down when inducements were disabled and the team values differed")
+			.addBugfix("Inducements: The treasury spent by the underdog was not recorded when the game was reloaded while they were buying inducements")
 		);
 
 		versions.add(new VersionChangeList("3.6.0")

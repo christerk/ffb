@@ -81,7 +81,7 @@ public final class StepBuyInducements extends AbstractStep {
 	private Integer availableInducementGoldAway;
 	private Integer usedInducementGoldHome = 0;
 	private Integer usedInducementGoldAway = 0;
-	private transient int pettyCash, treasury;
+	private int pettyCash, treasury;
 	private boolean parallel;
 	private transient boolean predefined;
 	private Phase phase = Phase.INIT;
@@ -755,6 +755,8 @@ public final class StepBuyInducements extends AbstractStep {
 
 		IServerJsonOption.STEP_PHASE.addTo(jsonObject, phase.name());
 		IServerJsonOption.INDUCEMENTS_SELECTED_PARALLEL.addTo(jsonObject, parallel);
+		IServerJsonOption.PETTY_CASH.addTo(jsonObject, pettyCash);
+		IServerJsonOption.TREASURY.addTo(jsonObject, treasury);
 		return jsonObject;
 	}
 
@@ -775,6 +777,8 @@ public final class StepBuyInducements extends AbstractStep {
 		phase = Phase.valueOf(IServerJsonOption.STEP_PHASE.getFrom(source, jsonObject));
 
 		parallel = toPrimitive(IServerJsonOption.INDUCEMENTS_SELECTED_PARALLEL.getFrom(source, jsonObject));
+		pettyCash = IServerJsonOption.PETTY_CASH.getFrom(source, jsonObject);
+		treasury = IServerJsonOption.TREASURY.getFrom(source, jsonObject);
 
 		return this;
 	}
