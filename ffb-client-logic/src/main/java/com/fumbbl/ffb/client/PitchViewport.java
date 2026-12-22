@@ -93,6 +93,17 @@ public class PitchViewport {
 		return transform;
 	}
 
+	public AffineTransform uprightToLocalTransform(FieldCoordinate coordinate,
+			double width, double height, double scaleFactor) {
+		Rectangle2D square = localSquare(coordinate);
+		double scale = effectiveScale() * scaleFactor;
+		AffineTransform transform = AffineTransform.getTranslateInstance(
+				square.getCenterX(), square.getCenterY());
+		transform.scale(scale, scale);
+		transform.translate(-width / 2.0, -height / 2.0);
+		return transform;
+	}
+
 	public Rectangle2D worldSquare(FieldCoordinate coordinate) {
 		return new Rectangle2D.Double(coordinate.getX() * BASE_SQUARE_SIZE,
 			coordinate.getY() * BASE_SQUARE_SIZE, BASE_SQUARE_SIZE, BASE_SQUARE_SIZE);

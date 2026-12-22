@@ -60,6 +60,14 @@ public abstract class FieldLayer {
 		graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
 		return graphics;
 	}
+	
+	protected Graphics2D createSpriteGraphics(Graphics2D graphics, FieldCoordinate coordinate,
+			BufferedImage image, double scaleFactor) {
+		Graphics2D sprite = (Graphics2D) graphics.create();
+		sprite.transform(pitchViewport.uprightToLocalTransform(
+				coordinate, image.getWidth(), image.getHeight(), scaleFactor));
+		return sprite;
+	}
 
 	/** Uses the same shape path for opaque fills, translucent fills and clearing. */
 	protected void fillWorldSquare(Graphics2D graphics, FieldCoordinate coordinate) {
@@ -113,6 +121,7 @@ public abstract class FieldLayer {
 		return null;
 	}
 
+
 	public Rectangle draw(BufferedImage pImage, FieldCoordinate pCoordinate, float pAlpha) {
 		if ((pImage != null) && (pCoordinate != null)) {
 
@@ -146,12 +155,12 @@ public abstract class FieldLayer {
 		}
 	}
 
-	protected Rectangle2D centeredBounds(FieldCoordinate pCoordinate, int pWidth, int pHeight) {
-		Rectangle2D square = pitchViewport.localSquare(pCoordinate);
+	protected Rectangle2D centeredBounds(FieldCoordinate coordinate, double width, double height) {
+		Rectangle2D square = pitchViewport.localSquare(coordinate);
 		return new Rectangle2D.Double(
-				square.getCenterX() - pWidth / 2.0,
-				square.getCenterY() - pHeight / 2.0,
-				pWidth, pHeight);
+				square.getCenterX() - width / 2.0,
+				square.getCenterY() - height / 2.0,
+				width, height);
 	}
 
 	public void clear(boolean pUpdateArea) {

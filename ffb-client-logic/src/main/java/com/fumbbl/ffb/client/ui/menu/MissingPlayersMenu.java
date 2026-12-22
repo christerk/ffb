@@ -14,7 +14,6 @@ import com.fumbbl.ffb.model.PlayerResult;
 import com.fumbbl.ffb.util.StringTool;
 
 import javax.swing.Icon;
-import javax.swing.ImageIcon;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 
@@ -96,7 +95,7 @@ public class MissingPlayersMenu extends FfbMenu {
 		}
 		UserInterface userInterface = client.getUserInterface();
 		PlayerIconFactory playerIconFactory = userInterface.getPlayerIconFactory();
-		Icon playerIcon = new ImageIcon(playerIconFactory.getIcon(client, pPlayer, dimensionProvider));
+		Icon playerIcon = playerIconFactory.getScalableIcon(client, pPlayer, false, dimensionProvider);
 		JMenuItem playersMenuItem = new JMenuItem(dimensionProvider, pText, playerIcon);
 		playersMenuItem.addMouseListener(new FfbMenu.MenuPlayerMouseListener(pPlayer));
 		add(playersMenuItem);

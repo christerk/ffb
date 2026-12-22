@@ -38,8 +38,10 @@ public class FieldLayerPlayers extends FieldLayer {
 	public void updateBallAndPlayers(FieldCoordinate pCoordinate, boolean pPlayerOverBall) {
 		if ((pCoordinate != null) && !pCoordinate.isBoxCoordinate()) {
 			Game game = getClient().getGame();
-			Dimension maxIconSize = pitchDimensionProvider.dimension(Component.MAX_ICON);
-			Rectangle area = centeredBounds(pCoordinate, maxIconSize.width, maxIconSize.height).getBounds();
+			Dimension maxIconSize = pitchDimensionProvider.unscaledDimension(Component.MAX_ICON);
+			AffineTransform transform = pitchViewport.uprightToLocalTransform(pCoordinate, maxIconSize.width,
+					maxIconSize.height, 1.0);
+			Rectangle area = transform.createTransformedShape(new Rectangle(maxIconSize)).getBounds();
 			clear(area, true); // also adds updated area
 			Graphics2D g2d = getImage().createGraphics();
 			g2d.setClip(area);
@@ -67,8 +69,10 @@ public class FieldLayerPlayers extends FieldLayer {
 					PlayerIconFactory playerIconFactory = getClient().getUserInterface().getPlayerIconFactory();
 					BufferedImage icon = playerIconFactory.getIcon(getClient(), player, pitchDimensionProvider);
 					if (icon != null) {
-						Rectangle2D bounds = centeredBounds(pCoordinate, icon.getWidth(), icon.getHeight());
-						pG2d.drawImage(icon, AffineTransform.getTranslateInstance(bounds.getX(), bounds.getY()), null);
+						Graphics2D graphics = createSpriteGraphics(pG2d, pCoordinate, icon, 1.0);
+						graphics.drawImage(icon, 0, 0, null);
+						playerIconFactory.drawPlayerMarkings(getClient(), player, graphics, icon.getWidth(), icon.getHeight());
+						graphics.dispose();
 					}
 				}
 			}

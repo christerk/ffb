@@ -73,16 +73,20 @@ public abstract class DimensionProvider {
 	}
 
 	public BufferedImage scaleImage(BufferedImage pImage) {
+		return scaleImage(pImage, AffineTransformOp.TYPE_BILINEAR);
+	}
+
+	public BufferedImage scaleImage(BufferedImage pImage, int interpolationType) {
 		double effectiveScale = effectiveScale();
 		if (effectiveScale == 1.0) {
 			return pImage;
 		}
 
-		BufferedImage scaledImage = new BufferedImage(scale(pImage.getWidth()), scale(pImage.getHeight()), BufferedImage.TYPE_INT_ARGB);
+		BufferedImage scaledImage = new BufferedImage(scale(pImage.getWidth()), scale(pImage.getHeight()),
+				BufferedImage.TYPE_INT_ARGB);
 		AffineTransform at = new AffineTransform();
 		at.scale(effectiveScale, effectiveScale);
-		AffineTransformOp scaleOp =
-			new AffineTransformOp(at, AffineTransformOp.TYPE_BILINEAR);
+		AffineTransformOp scaleOp = new AffineTransformOp(at, interpolationType);
 
 		try {
 			scaledImage = scaleOp.filter(pImage, scaledImage);

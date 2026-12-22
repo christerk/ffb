@@ -13,7 +13,9 @@ import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilUrl;
 
 import java.awt.*;
+import java.awt.font.LineMetrics;
 import java.awt.geom.Rectangle2D;
+import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
 
 /**
@@ -21,6 +23,7 @@ import java.awt.image.BufferedImage;
  */
 public class PlayerIconFactory {
 
+	private static final Font MARKER_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 12);
 
 	public static BufferedImage decorateIcon(FantasyFootballClient client, BufferedImage icon, String iconProperty,
 		DimensionProvider dimensionProvider) {
@@ -67,11 +70,9 @@ public class PlayerIconFactory {
 		}
 	}
 
-	private static void markIcon(BufferedImage pIcon, String pText, FontCache fontCache, StyleProvider styleProvider,
-		boolean homePlayer, DimensionProvider dimensionProvider, boolean bottom) {
-		if ((pIcon != null) && StringTool.isProvided(pText)) {
-			Graphics2D g2d = pIcon.createGraphics();
-			GraphicsEnhancer.applyAAHints(g2d);
+	private static void markIcon(Graphics2D graphics, String text, StyleProvider styleProvider,
+			boolean homePlayer, int width, int height, boolean bottom) {
+		if (StringTool.isProvided(text)) {
 			Color color;
 			if (homePlayer) {
 				if (bottom) {
@@ -86,14 +87,12 @@ public class PlayerIconFactory {
 					color = styleProvider.getAdditionalPlayerMarkerAway();
 				}
 			}
-			g2d.setColor(color);
-			g2d.setFont(fontCache.font(Font.BOLD, 12, dimensionProvider));
-			FontMetrics metrics = g2d.getFontMetrics();
-			Rectangle2D textBounds = metrics.getStringBounds(pText, g2d);
-			int x = (int) ((pIcon.getWidth() - textBounds.getWidth()) / 2);
-			int y = bottom ? pIcon.getHeight() - metrics.getDescent() : metrics.getHeight();
-			g2d.drawString(pText, x, y);
-			g2d.dispose();
+			graphics.setColor(color);
+			LineMetrics metrics = MARKER_FONT.getLineMetrics(text, graphics.getFontRenderContext());
+			Rectangle2D textBounds = MARKER_FONT.getStringBounds(text, graphics.getFontRenderContext());
+			float x = (float) ((width - textBounds.getWidth()) / 2);
+			float y = bottom ? height - metrics.getDescent() : metrics.getHeight();
+			graphics.drawString(text, x, y);
 		}
 	}
 
@@ -110,8 +109,7 @@ public class PlayerIconFactory {
 	}
 
 	private BufferedImage getPlayerSprite(FantasyFootballClient pClient, Player<?> pPlayer, boolean pHomePlayer,
-			boolean pMoving, boolean useHomeColor, boolean swapColors, IconCache iconCache,
-			DimensionProvider dimensionProvider) {
+			boolean pMoving, boolean useHomeColor, boolean swapColors, IconCache iconCache) {
 
 		String settingIcons = pClient.getProperty(CommonProperty.SETTING_ICONS);
 		BufferedImage icon = null;
@@ -146,13 +144,12 @@ public class PlayerIconFactory {
 				} else {
 					x = (pMoving ? 3 : 2) * iconSize;
 				}
-				int scaledIconSize = dimensionProvider.scale(iconSize);
-				icon = new BufferedImage(scaledIconSize, scaledIconSize, BufferedImage.TYPE_INT_ARGB);
+				icon = new BufferedImage(iconSize, iconSize, BufferedImage.TYPE_INT_ARGB);
 				Graphics2D g2d = icon.createGraphics();
 				if (swapColors) {
-					g2d.drawImage(iconSet, scaledIconSize, 0, 0, scaledIconSize, x, y, x + iconSize, y + iconSize, null);
+					g2d.drawImage(iconSet, iconSize, 0, 0, iconSize, x, y, x + iconSize, y + iconSize, null);
 				} else {
-					g2d.drawImage(iconSet, 0, 0, scaledIconSize, scaledIconSize, x, y, x + iconSize, y + iconSize, null);
+					g2d.drawImage(iconSet, 0, 0, iconSize, iconSize, x, y, x + iconSize, y + iconSize, null);
 				}
 				g2d.dispose();
 			}
@@ -161,8 +158,8 @@ public class PlayerIconFactory {
 		return icon;
 	}
 
-	private BufferedImage getAbstractIcon(FantasyFootballClient pClient, Player<?> pPlayer, boolean pMoving,
-			boolean useHomeColor, IconCache iconCache, DimensionProvider dimensionProvider) {
+	private BufferedImage getAbstractIcon(Player<?> pPlayer, boolean pMoving, boolean useHomeColor,
+			IconCache iconCache) {
 
 		BufferedImage icon = null;
 		int fontSize;
@@ -172,23 +169,23 @@ public class PlayerIconFactory {
 		if ((pPlayer.getPosition() != null) && (PlayerType.BIG_GUY == pPlayer.getPosition().getType())) {
 			fontSize = 17;
 			if (useHomeColor) {
-				playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_LARGE_HOME, dimensionProvider);
+				playerIcon = iconCache.getUnscaledIconByProperty(IIconProperty.PLAYER_LARGE_HOME);
 			} else {
-				playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_LARGE_AWAY, dimensionProvider);
+				playerIcon = iconCache.getUnscaledIconByProperty(IIconProperty.PLAYER_LARGE_AWAY);
 			}
 		} else if (pPlayer.hasSkillProperty(NamedProperties.smallIcon)) {
 			fontSize = 13;
 			if (useHomeColor) {
-				playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_SMALL_HOME, dimensionProvider);
+				playerIcon = iconCache.getUnscaledIconByProperty(IIconProperty.PLAYER_SMALL_HOME);
 			} else {
-				playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_SMALL_AWAY, dimensionProvider);
+				playerIcon = iconCache.getUnscaledIconByProperty(IIconProperty.PLAYER_SMALL_AWAY);
 			}
 		} else {
 			fontSize = 15;
 			if (useHomeColor) {
-				playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_NORMAL_HOME, dimensionProvider);
+				playerIcon = iconCache.getUnscaledIconByProperty(IIconProperty.PLAYER_NORMAL_HOME);
 			} else {
-				playerIcon = iconCache.getIconByProperty(IIconProperty.PLAYER_NORMAL_AWAY, dimensionProvider);
+				playerIcon = iconCache.getUnscaledIconByProperty(IIconProperty.PLAYER_NORMAL_AWAY);
 			}
 		}
 		if (pMoving) {
@@ -199,11 +196,10 @@ public class PlayerIconFactory {
 			icon = new BufferedImage(playerIcon.getWidth() + 2, playerIcon.getHeight() + 2, BufferedImage.TYPE_INT_ARGB);
 			String shorthand = (pPlayer.getPosition() != null) ? pPlayer.getPosition().getShorthand() : "?";
 			if (StringTool.isProvided(shorthand)) {
-				FontCache fontCache = pClient.getUserInterface().getFontCache();
 				Graphics2D g2d = icon.createGraphics();
 				GraphicsEnhancer.applyAAHints(g2d);
 				g2d.drawImage(playerIcon, 2, 2, null);
-				g2d.setFont(fontCache.font(Font.BOLD, fontSize, dimensionProvider));
+				g2d.setFont(new Font(Font.SANS_SERIF, Font.BOLD, fontSize));
 				FontMetrics metrics = g2d.getFontMetrics();
 				Rectangle2D stringBounds = metrics.getStringBounds(shorthand, g2d);
 				int baselineX = (icon.getWidth() - (int) stringBounds.getWidth()) / 2;
@@ -241,34 +237,32 @@ public class PlayerIconFactory {
 		}
 
 		BufferedImage icon = getPlayerSprite(pClient, pPlayer, pHomePlayer, pMoving, useHomeColor, swapColors,
-				iconCache, dimensionProvider);
+				iconCache);
 
 		if ((icon == null)) {
-			icon = getAbstractIcon(pClient, pPlayer, pMoving, useHomeColor, iconCache, dimensionProvider);
+			icon = getAbstractIcon(pPlayer, pMoving, useHomeColor, iconCache);
 		}
 
-		Dimension maxIconSize = dimensionProvider.dimension(Component.MAX_ICON);
+		Dimension maxIconSize = dimensionProvider.unscaledDimension(Component.MAX_ICON);
 
 		icon = decorateIcon(icon, null, maxIconSize);
 
 		if (pWithBomb) {
 			if (pMoving) {
-				icon = decorateIcon(icon,
-						iconCache.getIconByProperty(IIconProperty.DECORATION_BOMB_SELECTED, dimensionProvider),
+				icon = decorateIcon(icon, iconCache.getUnscaledIconByProperty(IIconProperty.DECORATION_BOMB_SELECTED),
 						maxIconSize);
 			} else {
-				icon = decorateIcon(icon, iconCache.getIconByProperty(IIconProperty.DECORATION_BOMB, dimensionProvider),
+				icon = decorateIcon(icon, iconCache.getUnscaledIconByProperty(IIconProperty.DECORATION_BOMB),
 						maxIconSize);
 			}
 		}
 
 		if (pWithBall && !pWithBomb) {
 			if (pMoving) {
-				icon = decorateIcon(icon,
-						iconCache.getIconByProperty(IIconProperty.DECORATION_BALL_SELECTED, dimensionProvider),
+				icon = decorateIcon(icon, iconCache.getUnscaledIconByProperty(IIconProperty.DECORATION_BALL_SELECTED),
 						maxIconSize);
 			} else {
-				icon = decorateIcon(icon, iconCache.getIconByProperty(IIconProperty.DECORATION_BALL, dimensionProvider),
+				icon = decorateIcon(icon, iconCache.getUnscaledIconByProperty(IIconProperty.DECORATION_BALL),
 						maxIconSize);
 			}
 		}
@@ -279,8 +273,24 @@ public class PlayerIconFactory {
 	public ScalableIcon getScalableBasicIcon(FantasyFootballClient client, Player<?> player,
 			boolean homePlayer, boolean moving, boolean withBall, boolean withBomb,
 			DimensionProvider dimensionProvider) {
-		return new ScalableIcon(() -> getBasicIcon(
-				client, player, homePlayer, moving, withBall, withBomb, dimensionProvider));
+		return new ScalableIcon(() -> {
+			BufferedImage icon = getBasicIcon(client, player, homePlayer, moving, withBall, withBomb, dimensionProvider);
+			return dimensionProvider.scaleImage(icon, AffineTransformOp.TYPE_NEAREST_NEIGHBOR);
+		});
+	}
+
+	public ScalableIcon getScalableIcon(FantasyFootballClient client, Player<?> player,
+			boolean ignorePlayerState, DimensionProvider dimensionProvider) {
+		return new ScalableIcon(() -> {
+			BufferedImage icon = getIcon(client, player, ignorePlayerState, dimensionProvider);
+			BufferedImage scaledIcon = dimensionProvider.scaleImage(icon, AffineTransformOp.TYPE_NEAREST_NEIGHBOR);
+			Graphics2D graphics = scaledIcon.createGraphics();
+			double scale = dimensionProvider.effectiveScale();
+			graphics.scale(scale, scale);
+			drawPlayerMarkings(client, player, graphics, icon.getWidth(), icon.getHeight());
+			graphics.dispose();
+			return scaledIcon;
+		});
 	}
 
 	// a player activated without declaring an action yet keeps the base state but is still the acting player
@@ -421,43 +431,34 @@ public class PlayerIconFactory {
 		}
 		
 
-		Dimension maxIconSize = dimensionProvider.dimension(Component.MAX_ICON);
+		Dimension maxIconSize = dimensionProvider.unscaledDimension(Component.MAX_ICON);
 
 		if (decorationProperty1 != null) {
-			icon = decorateIcon(icon, iconCache.getIconByProperty(decorationProperty1, dimensionProvider), maxIconSize);
+			icon = decorateIcon(icon, iconCache.getUnscaledIconByProperty(decorationProperty1), maxIconSize);
 		}
 		if (decorationProperty2 != null) {
-			icon = decorateIcon(icon, iconCache.getIconByProperty(decorationProperty2, dimensionProvider), maxIconSize);
+			icon = decorateIcon(icon, iconCache.getUnscaledIconByProperty(decorationProperty2), maxIconSize);
 		}
 		if (decorationProperty3 != null) {
-			icon = decorateIcon(icon, iconCache.getIconByProperty(decorationProperty3, dimensionProvider), maxIconSize);
+			icon = decorateIcon(icon, iconCache.getUnscaledIconByProperty(decorationProperty3), maxIconSize);
 		}
 		if (decorationProperty4 != null) {
-			icon = decorateIconTopRight(icon, iconCache.getIconByProperty(decorationProperty4, dimensionProvider), maxIconSize);
+			icon = decorateIconTopRight(icon, iconCache.getUnscaledIconByProperty(decorationProperty4), maxIconSize);
 		}
 
 		if (fadeIcon) {
 			icon = fadeIcon(icon);
 			if (!playerState.isActive() && playerState.getBase() != PlayerState.BEING_DRAGGED && playerOnPitch) {
 				if (IClientPropertyValue.SETTING_MARK_BLITZING_PLAYER_ON.equals(
-					pClient.getProperty(CommonProperty.SETTING_MARK_BLITZING_PLAYER)) 
-					&& pPlayer.getId().equals(game.getTurnData().getBlitzingPlayerId())) {
-					icon = decorateIcon(icon, iconCache.getIconByProperty(IIconProperty.DECORATION_CHECK_ICON_BLITZ, dimensionProvider),
-						maxIconSize);
+						pClient.getProperty(CommonProperty.SETTING_MARK_BLITZING_PLAYER))
+						&& pPlayer.getId().equals(game.getTurnData().getBlitzingPlayerId())) {
+					icon = decorateIcon(icon, iconCache.getUnscaledIconByProperty(IIconProperty.DECORATION_CHECK_ICON_BLITZ),
+							maxIconSize);
 				} else if (IClientPropertyValue.SETTING_MARK_USED_PLAYERS_CHECK_ICON_GREEN.equals(
-					pClient.getProperty(CommonProperty.SETTING_MARK_USED_PLAYERS))) {
-					icon = decorateIcon(icon, iconCache.getIconByProperty(IIconProperty.DECORATION_CHECK_ICON_GREEN, dimensionProvider),
-						maxIconSize);
+						pClient.getProperty(CommonProperty.SETTING_MARK_USED_PLAYERS))) {
+					icon = decorateIcon(icon, iconCache.getUnscaledIconByProperty(IIconProperty.DECORATION_CHECK_ICON_GREEN),
+							maxIconSize);
 				}
-			}
-		}
-
-		if (icon != null) {
-			BufferedImage markings = getPlayerMarkings(pClient, pPlayer, dimensionProvider);
-			if (markings != null) {
-				Graphics2D g2d = icon.createGraphics();
-				g2d.drawImage(markings, 0, 0, null);
-				g2d.dispose();
 			}
 		}
 
@@ -465,55 +466,44 @@ public class PlayerIconFactory {
 
 	}
 
-	public BufferedImage getPlayerMarkings(FantasyFootballClient client, Player<?> pPlayer,
-			DimensionProvider dimensionProvider) {
-		PlayerMarker playerMarker = client.getGame().getFieldModel().getPlayerMarker(pPlayer.getId());
+	public void drawPlayerMarkings(FantasyFootballClient client, Player<?> player,
+			Graphics2D graphics, int width, int height) {
+		PlayerMarker playerMarker = client.getGame().getFieldModel().getPlayerMarker(player.getId());
 		TransientPlayerMarker transientPlayerMarker = client.getGame().getFieldModel()
-				.getTransientPlayerMarker(pPlayer.getId());
-		BufferedImage icon = null;
+				.getTransientPlayerMarker(player.getId());
 		if (playerMarker != null || transientPlayerMarker != null) {
-			Dimension maxIconSize = dimensionProvider.dimension(Component.MAX_ICON);
-			icon = new BufferedImage(maxIconSize.width, maxIconSize.height, BufferedImage.TYPE_INT_ARGB);
-			boolean homePlayer = client.getGame().getTeamHome().hasPlayer(pPlayer);
+			boolean homePlayer = client.getGame().getTeamHome().hasPlayer(player);
+			StyleProvider styleProvider = client.getUserInterface().getStyleProvider();
+			GraphicsEnhancer.applyAAHints(graphics);
+			graphics.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+			graphics.setFont(MARKER_FONT);
+			graphics.clipRect(0, 0, width, height);
 			if (transientPlayerMarker == null) {
-				markIcon(icon, playerMarker.getHomeText(), client.getUserInterface().getFontCache(),
-						client.getUserInterface().getStyleProvider(), homePlayer, dimensionProvider, true);
+				markIcon(graphics, playerMarker.getHomeText(), styleProvider, homePlayer, width, height, true);
 			} else if (playerMarker == null) {
-				markIcon(icon, transientPlayerMarker.getHomeText(), client.getUserInterface().getFontCache(),
-						client.getUserInterface().getStyleProvider(), homePlayer, dimensionProvider, true);
+				markIcon(graphics, transientPlayerMarker.getHomeText(), styleProvider, homePlayer, width, height, true);
 			} else {
 				switch (transientPlayerMarker.getMode()) {
 					case REPLACE:
-						markIcon(icon, transientPlayerMarker.getHomeText(), client.getUserInterface().getFontCache(),
-								client.getUserInterface().getStyleProvider(), homePlayer, dimensionProvider, true);
+						markIcon(graphics, transientPlayerMarker.getHomeText(), styleProvider, homePlayer, width, height, true);
 						break;
 					case APPEND:
-						markIcon(icon, playerMarker.getHomeText() + transientPlayerMarker.getHomeText(),
-								client.getUserInterface().getFontCache(), client.getUserInterface().getStyleProvider(), homePlayer,
-								dimensionProvider, true);
+						markIcon(graphics, playerMarker.getHomeText() + transientPlayerMarker.getHomeText(),
+								styleProvider, homePlayer, width, height, true);
 						break;
 					case PREPEND:
-						markIcon(icon, transientPlayerMarker.getHomeText() + playerMarker.getHomeText(),
-								client.getUserInterface().getFontCache(), client.getUserInterface().getStyleProvider(), homePlayer,
-								dimensionProvider, true);
+						markIcon(graphics, transientPlayerMarker.getHomeText() + playerMarker.getHomeText(),
+								styleProvider, homePlayer, width, height, true);
 						break;
 					case ADD:
-						markIcon(icon, playerMarker.getHomeText(), client.getUserInterface().getFontCache(),
-								client.getUserInterface().getStyleProvider(), homePlayer, dimensionProvider, true);
-						markIcon(icon, transientPlayerMarker.getHomeText(), client.getUserInterface().getFontCache(),
-								client.getUserInterface().getStyleProvider(), homePlayer, dimensionProvider, false);
+						markIcon(graphics, playerMarker.getHomeText(), styleProvider, homePlayer, width, height, true);
+						markIcon(graphics, transientPlayerMarker.getHomeText(), styleProvider, homePlayer, width, height, false);
 						break;
 					default:
 						break;
 				}
 			}
 		}
-		return icon;
-	}
-
-	public ScalableIcon getScalableIcon(FantasyFootballClient client, Player<?> player,
-			boolean ignorePlayerState, DimensionProvider dimensionProvider) {
-		return new ScalableIcon(() -> getIcon(client, player, ignorePlayerState, dimensionProvider));
 	}
 
 	public static String getPortraitUrl(Player<?> pPlayer) {
