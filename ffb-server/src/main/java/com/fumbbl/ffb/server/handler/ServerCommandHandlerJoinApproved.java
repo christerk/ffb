@@ -21,15 +21,13 @@ import com.fumbbl.ffb.server.net.commands.InternalServerCommandJoinApproved;
 import com.fumbbl.ffb.server.request.fumbbl.FumbblRequestCheckGamestate;
 import com.fumbbl.ffb.server.request.fumbbl.FumbblRequestLoadTeam;
 import com.fumbbl.ffb.server.request.fumbbl.FumbblRequestLoadTeamList;
+import com.fumbbl.ffb.server.util.SessionRemovalService;
 import com.fumbbl.ffb.server.util.UtilServerStartGame;
 import com.fumbbl.ffb.server.util.UtilServerTimer;
 import com.fumbbl.ffb.server.util.UtilSkillBehaviours;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.StringTool;
 import org.eclipse.jetty.websocket.api.Session;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 
@@ -239,40 +237,9 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 			return false;
 		}
 
-		SessionManager sessionManager = getServer().getSessionManager();
-		ServerCommunication communication = getServer().getCommunication();
-		String otherCoach = sessionManager.getCoachForSession(otherSession);
-		ClientMode otherMode = sessionManager.getModeForSession(otherSession);
-		boolean hideLeaveCommand = otherMode == ClientMode.SPECTATOR && sessionManager.isSessionAdmin(otherSession);
-
-		sessionManager.removeSession(otherSession);
-		communication.close(otherSession);
-
-		// the handler for the closed socket no longer knows the session, so its bookkeeping has to be done here
-		if (otherMode == ClientMode.PLAYER) {
-			long currentTimeMillis = System.currentTimeMillis();
-			UtilServerTimer.syncTime(gameState, currentTimeMillis);
-			UtilServerTimer.stopTurnTimer(gameState, currentTimeMillis);
-		}
-		if ((GameStatus.ACTIVE == gameState.getStatus())
-			&& ((sessionManager.getSessionOfHomeCoach(gameState.getId()) == null)
-			|| (sessionManager.getSessionOfAwayCoach(gameState.getId()) == null))) {
-			gameState.setStatus(GameStatus.PAUSED);
-			getServer().getGameCache().queueDbUpdate(gameState, true);
-			gameState.fetchChanges(); // remove all changes from queue
-		}
-
-		Session[] remainingSessions = sessionManager.getSessionsForGameId(gameState.getId());
-		if (!hideLeaveCommand && ArrayTool.isProvided(remainingSessions)) {
-			List<String> spectators = new ArrayList<>();
-			for (Session remainingSession : remainingSessions) {
-				if (sessionManager.getModeForSession(remainingSession) == ClientMode.SPECTATOR
-					&& !sessionManager.isSessionAdmin(remainingSession)) {
-					spectators.add(sessionManager.getCoachForSession(remainingSession));
-				}
-			}
-			communication.sendLeave(remainingSessions, otherCoach, otherMode, spectators);
-		}
+		// the handler for the closed socket will no longer know the session, so its bookkeeping is done here
+		new SessionRemovalService().removeSession(getServer(), otherSession);
+		getServer().getCommunication().close(otherSession);
 		return true;
 	}
 
