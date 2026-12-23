@@ -69,7 +69,8 @@ public class FieldLayerPlayers extends FieldLayer {
 				Dimension maxIconSize = pitchDimensionProvider.unscaledDimension(Component.MAX_ICON);
 				for (Player<?> player : players) {
 					Graphics2D graphics = createSpriteGraphics(pG2d, pCoordinate, maxIconSize, 1.0);
-					playerIconFactory.drawPlayer(getClient(), player, graphics, pitchDimensionProvider);
+					PlayerAppearance appearance = PlayerAppearance.fromPlayer(getClient(), player);
+					playerIconFactory.drawPlayer(graphics, appearance, pitchDimensionProvider);
 					graphics.dispose();
 				}
 			}

@@ -5,35 +5,35 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.SoundId;
-import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
 import com.fumbbl.ffb.client.PitchViewport;
-import com.fumbbl.ffb.client.PlayerIconFactory;
+import com.fumbbl.ffb.client.PlayerAppearance;
+import com.fumbbl.ffb.client.UserInterface;
 import com.fumbbl.ffb.client.layer.FieldLayerRangeRuler;
 import com.fumbbl.ffb.client.sound.SoundEngine;
 import com.fumbbl.ffb.model.Animation;
 import com.fumbbl.ffb.model.AnimationType;
 import com.fumbbl.ffb.model.Player;
 
-import javax.swing.Timer;
 import java.awt.Dimension;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
-import java.util.function.Function;
+
+import javax.swing.Timer;
 
 /**
  * @author Kalimar
  */
 public class AnimationSequenceThrowing implements IAnimationSequence, ActionListener {
 
-	protected AnimationSequenceThrowing(AnimationType pAnimationType, Function<DimensionProvider, BufferedImage> animatedIcon,
+	protected AnimationSequenceThrowing(AnimationType pAnimationType, FrameRenderer frameRenderer,
 																			FieldCoordinate pStartCoordinate, FieldCoordinate pEndCoordinate, FieldCoordinate pInterceptorCoordinate,
 																			SoundId pSound, PitchDimensionProvider dimensionProvider, PitchViewport pitchViewport) {
 		fAnimationType = pAnimationType;
-		this.animatedIcon = animatedIcon;
+		this.frameRenderer = frameRenderer;
 		fSound = pSound;
 		fTimer = new Timer((int) (20 / dimensionProvider.effectiveScale()), this);
 		this.animationProjector = new AnimationProjector(pStartCoordinate, pEndCoordinate, pInterceptorCoordinate, pitchViewport,
@@ -43,8 +43,7 @@ public class AnimationSequenceThrowing implements IAnimationSequence, ActionList
 	public static AnimationSequenceThrowing createAnimationSequencePass(FantasyFootballClient pClient, Animation pAnimation) {
 		PitchDimensionProvider dimensionProvider = pClient.getUserInterface().getPitchDimensionProvider();
 		PitchViewport pitchViewport = pClient.getUserInterface().getPitchViewport();
-		return new AnimationSequenceThrowing(AnimationType.PASS,
-			provider -> pClient.getUserInterface().getIconCache().getIconByProperty(IIconProperty.GAME_BALL, provider),
+		return new AnimationSequenceThrowing(AnimationType.PASS, iconRenderer(IIconProperty.GAME_BALL),
 			pAnimation.getStartCoordinate(), pAnimation.getEndCoordinate(), pAnimation.getInterceptorCoordinate(),
 			SoundId.THROW, dimensionProvider, pitchViewport);
 	}
@@ -53,8 +52,7 @@ public class AnimationSequenceThrowing implements IAnimationSequence, ActionList
 			Animation pAnimation) {
 		PitchDimensionProvider dimensionProvider = pClient.getUserInterface().getPitchDimensionProvider();
 		PitchViewport pitchViewport = pClient.getUserInterface().getPitchViewport();
-		return new AnimationSequenceThrowing(AnimationType.THROW_BOMB,
-			provider -> pClient.getUserInterface().getIconCache().getIconByProperty(IIconProperty.GAME_BOMB, provider),
+		return new AnimationSequenceThrowing(AnimationType.THROW_BOMB, iconRenderer(IIconProperty.GAME_BOMB),
 			pAnimation.getStartCoordinate(), pAnimation.getEndCoordinate(), pAnimation.getInterceptorCoordinate(),
 			SoundId.THROW, dimensionProvider, pitchViewport);
 	}
@@ -63,8 +61,7 @@ public class AnimationSequenceThrowing implements IAnimationSequence, ActionList
 			Animation pAnimation) {
 		PitchDimensionProvider dimensionProvider = pClient.getUserInterface().getPitchDimensionProvider();
 		PitchViewport pitchViewport = pClient.getUserInterface().getPitchViewport();
-		return new AnimationSequenceThrowing(AnimationType.THROW_A_ROCK,
-			provider -> pClient.getUserInterface().getIconCache().getIconByProperty(IIconProperty.GAME_ROCK, provider),
+		return new AnimationSequenceThrowing(AnimationType.THROW_A_ROCK, iconRenderer(IIconProperty.GAME_ROCK),
 			pAnimation.getStartCoordinate(), pAnimation.getEndCoordinate(), pAnimation.getInterceptorCoordinate(),
 			SoundId.THROW, dimensionProvider, pitchViewport);
 	}
@@ -72,8 +69,7 @@ public class AnimationSequenceThrowing implements IAnimationSequence, ActionList
 	public static AnimationSequenceThrowing createAnimationSequenceKick(FantasyFootballClient pClient, Animation pAnimation) {
 		PitchDimensionProvider dimensionProvider = pClient.getUserInterface().getPitchDimensionProvider();
 		PitchViewport pitchViewport = pClient.getUserInterface().getPitchViewport();
-		return new AnimationSequenceThrowing(AnimationType.KICK,
-			provider -> pClient.getUserInterface().getIconCache().getIconByProperty(IIconProperty.GAME_BALL_BIG, provider),
+		return new AnimationSequenceThrowing(AnimationType.KICK, iconRenderer(IIconProperty.GAME_BALL_BIG),
 			pAnimation.getStartCoordinate(), pAnimation.getEndCoordinate(), pAnimation.getInterceptorCoordinate(),
 			SoundId.KICK, dimensionProvider, pitchViewport);
 	}
@@ -83,13 +79,12 @@ public class AnimationSequenceThrowing implements IAnimationSequence, ActionList
 	public static AnimationSequenceThrowing createAnimationSequenceHailMaryPass(FantasyFootballClient pClient, Animation pAnimation) {
 		PitchDimensionProvider dimensionProvider = pClient.getUserInterface().getPitchDimensionProvider();
 		PitchViewport pitchViewport = pClient.getUserInterface().getPitchViewport();
-		return new AnimationSequenceThrowing(AnimationType.HAIL_MARY_PASS,
-			provider -> pClient.getUserInterface().getIconCache().getIconByProperty(IIconProperty.GAME_BALL_BIG, provider),
+		return new AnimationSequenceThrowing(AnimationType.HAIL_MARY_PASS, iconRenderer(IIconProperty.GAME_BALL_BIG),
 			pAnimation.getStartCoordinate(), pAnimation.getEndCoordinate(), pAnimation.getInterceptorCoordinate(),
 			SoundId.THROW, dimensionProvider, pitchViewport);
 	}
 
-	private final Function<DimensionProvider, BufferedImage> animatedIcon;
+	private final FrameRenderer frameRenderer;
 	private final SoundId fSound;
 	private final Timer fTimer;
 
@@ -103,29 +98,32 @@ public class AnimationSequenceThrowing implements IAnimationSequence, ActionList
 	public static AnimationSequenceThrowing createAnimationSequenceHailMaryBomb(FantasyFootballClient pClient, Animation pAnimation) {
 		PitchDimensionProvider dimensionProvider = pClient.getUserInterface().getPitchDimensionProvider();
 		PitchViewport pitchViewport = pClient.getUserInterface().getPitchViewport();
-		return new AnimationSequenceThrowing(AnimationType.HAIL_MARY_BOMB,
-			provider -> pClient.getUserInterface().getIconCache().getIconByProperty(IIconProperty.GAME_BOMB_BIG, provider),
+		return new AnimationSequenceThrowing(AnimationType.HAIL_MARY_BOMB, iconRenderer(IIconProperty.GAME_BOMB_BIG),
 			pAnimation.getStartCoordinate(), pAnimation.getEndCoordinate(), pAnimation.getInterceptorCoordinate(),
 			SoundId.THROW, dimensionProvider, pitchViewport);
 	}
 
-	public static AnimationSequenceThrowing createAnimationSequenceThrowTeamMate(FantasyFootballClient pClient, Animation pAnimation) {
+	public static AnimationSequenceThrowing createAnimationSequenceThrowTeamMate(FantasyFootballClient pClient,
+			Animation pAnimation) {
 		Player<?> thrownPlayer = pClient.getGame().getPlayerById(pAnimation.getThrownPlayerId());
 		boolean homePlayer = pClient.getGame().getTeamHome().hasPlayer(thrownPlayer);
-		PlayerIconFactory playerIconFactory = pClient.getUserInterface().getPlayerIconFactory();
+		PlayerAppearance appearance = PlayerAppearance.basic(pClient, thrownPlayer, homePlayer, false,
+				pAnimation.isWithBall(), false);
+
 		PitchDimensionProvider dimensionProvider = pClient.getUserInterface().getPitchDimensionProvider();
 		PitchViewport pitchViewport = pClient.getUserInterface().getPitchViewport();
-		Function<DimensionProvider, BufferedImage> playerIcon = provider -> playerIconFactory.getBasicIcon(
-			pClient, thrownPlayer, homePlayer, false, pAnimation.isWithBall(), false, provider);
-		return new AnimationSequenceThrowing(AnimationType.THROW_TEAM_MATE, playerIcon, pAnimation.getStartCoordinate(),
-			pAnimation.getEndCoordinate(), null, SoundId.WOOOAAAH, dimensionProvider, pitchViewport);
+
+		FrameRenderer playerRenderer = (layer, projector, scale) -> layer.drawPlayer(appearance,
+				projector.getCurrentWorldPosition(), scale);
+
+		return new AnimationSequenceThrowing(AnimationType.THROW_TEAM_MATE, playerRenderer, pAnimation.getStartCoordinate(),
+				pAnimation.getEndCoordinate(), null, SoundId.WOOOAAAH, dimensionProvider, pitchViewport);
 	}
 
 	public static AnimationSequenceThrowing createAnimationSequenceThrowKeg(FantasyFootballClient pClient, Animation pAnimation) {
 		PitchDimensionProvider dimensionProvider = pClient.getUserInterface().getPitchDimensionProvider();
 		PitchViewport pitchViewport = pClient.getUserInterface().getPitchViewport();
-		return new AnimationSequenceThrowing(pAnimation.getAnimationType(),
-			provider -> pClient.getUserInterface().getIconCache().getIconByProperty(IIconProperty.ACTION_BEER_BARREL_BASH, provider),
+		return new AnimationSequenceThrowing(pAnimation.getAnimationType(), iconRenderer(IIconProperty.ACTION_BEER_BARREL_BASH),
 			pAnimation.getStartCoordinate(), pAnimation.getEndCoordinate(), pAnimation.getInterceptorCoordinate(),
 			SoundId.THROW, dimensionProvider, pitchViewport);
 	}
@@ -164,12 +162,24 @@ public class AnimationSequenceThrowing implements IAnimationSequence, ActionList
 		}
 	}
 
+	private static FrameRenderer iconRenderer(String iconProperty) {
+		return (layer, projector, scale) -> {
+			UserInterface userInterface = layer.getClient().getUserInterface();
+			BufferedImage icon = userInterface.getIconCache().getIconByProperty(
+					iconProperty, userInterface.getPitchDimensionProvider());
+			Dimension position = projector.getCurrentDimension();
+			return layer.drawCenteredAndScaled(icon, position.width, position.height, 1.0f, scale, scale);
+		};
+	}
+
 	@Override
 	public void drawCurrentFrame() {
-		DimensionProvider dimensionProvider = fFieldLayer.getClient().getUserInterface().getPitchDimensionProvider();
-		BufferedImage icon = animatedIcon.apply(dimensionProvider);
-		Dimension position = animationProjector.getCurrentDimension();
 		double scale = animationProjector.findScale(fAnimationType);
-		fLastIconBounds = fFieldLayer.drawCenteredAndScaled(icon, position.width, position.height, 1.0f, scale, scale);
+		fLastIconBounds = frameRenderer.draw(fFieldLayer, animationProjector, scale);
+	}
+
+	@FunctionalInterface
+	private interface FrameRenderer {
+		Rectangle draw(FieldLayerRangeRuler layer, AnimationProjector projector, double scale);
 	}
 }

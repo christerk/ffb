@@ -124,14 +124,13 @@ public class BoxComponent extends JPanel implements MouseListener, MouseMotionLi
 			FieldModel fieldModel = getSideBar().getClient().getGame().getFieldModel();
 			FieldCoordinate playerCoordinate = fieldModel.getPlayerCoordinate(pBoxSlot.getPlayer());
 			if (playerCoordinate != null) {
-				BufferedImage icon = playerIconFactory.getIcon(getSideBar().getClient(), pBoxSlot.getPlayer(), dugoutDimensionProvider);
-				if (icon != null) {
-					Graphics2D g2d = fImage.createGraphics();
-					int x = pBoxSlot.getLocation().x + ((pBoxSlot.getLocation().width - icon.getWidth()) / 2);
-					int y = pBoxSlot.getLocation().y + ((pBoxSlot.getLocation().height - icon.getHeight()) / 2);
-					g2d.drawImage(icon, x, y, null);
-					g2d.dispose();
-				}
+				PlayerAppearance appearance = PlayerAppearance.fromPlayer(getSideBar().getClient(), pBoxSlot.getPlayer());
+				BufferedImage icon = playerIconFactory.getIcon(appearance, dugoutDimensionProvider);
+				Graphics2D g2d = fImage.createGraphics();
+				int x = pBoxSlot.getLocation().x + ((pBoxSlot.getLocation().width - icon.getWidth()) / 2);
+				int y = pBoxSlot.getLocation().y + ((pBoxSlot.getLocation().height - icon.getHeight()) / 2);
+				g2d.drawImage(icon, x, y, null);
+				g2d.dispose();
 			}
 		}
 	}

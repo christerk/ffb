@@ -59,7 +59,10 @@ public class PitchViewport {
 		return runtimePitchScale * layout.getPitchScale();
 	}
 
-	/** Rounded display length for decorations; use worldSquare/localSquare for tile coverage. */
+	/**
+	 * Rounded display length for decorations; use worldSquare/localSquare for tile
+	 * coverage.
+	 */
 	public int squareSize() {
 		return squareSize(1);
 	}
@@ -73,8 +76,10 @@ public class PitchViewport {
 	}
 
 	/**
-	 * Maps pitch geometry (30 world units per square) into the field's image buffers.
-	 * The grid is centered within the existing field allowance. Bounds are only used
+	 * Maps pitch geometry (30 world units per square) into the field's image
+	 * buffers.
+	 * The grid is centered within the existing field allowance. Bounds are only
+	 * used
 	 * for its origin; the exact scale still comes from layout, not rounded bounds.
 	 * Returns a new transform so callers cannot mutate viewport state.
 	 */
@@ -84,7 +89,7 @@ public class PitchViewport {
 		double width = (portrait ? WORLD_HEIGHT : WORLD_WIDTH) * scale;
 		double height = (portrait ? WORLD_WIDTH : WORLD_HEIGHT) * scale;
 		AffineTransform transform = AffineTransform.getTranslateInstance(
-			(viewportBounds.width - width) / 2, (viewportBounds.height - height) / 2);
+				(viewportBounds.width - width) / 2, (viewportBounds.height - height) / 2);
 		transform.scale(scale, scale);
 		if (portrait) {
 			transform.translate(0, WORLD_WIDTH);
@@ -93,12 +98,22 @@ public class PitchViewport {
 		return transform;
 	}
 
+	public Point2D worldCenter(FieldCoordinate coordinate) {
+		Rectangle2D square = worldSquare(coordinate);
+		return new Point2D.Double(square.getCenterX(), square.getCenterY());
+	}
+
 	public AffineTransform uprightToLocalTransform(FieldCoordinate coordinate,
 			double width, double height, double scaleFactor) {
-		Rectangle2D square = localSquare(coordinate);
+		return uprightToLocalTransform(worldCenter(coordinate), width, height, scaleFactor);
+	}
+
+	public AffineTransform uprightToLocalTransform(Point2D worldPosition,
+			double width, double height, double scaleFactor) {
+		Point2D localPosition = worldToLocalTransform().transform(worldPosition, null);
 		double scale = effectiveScale() * scaleFactor;
 		AffineTransform transform = AffineTransform.getTranslateInstance(
-				square.getCenterX(), square.getCenterY());
+				localPosition.getX(), localPosition.getY());
 		transform.scale(scale, scale);
 		transform.translate(-width / 2.0, -height / 2.0);
 		return transform;
@@ -106,10 +121,12 @@ public class PitchViewport {
 
 	public Rectangle2D worldSquare(FieldCoordinate coordinate) {
 		return new Rectangle2D.Double(coordinate.getX() * BASE_SQUARE_SIZE,
-			coordinate.getY() * BASE_SQUARE_SIZE, BASE_SQUARE_SIZE, BASE_SQUARE_SIZE);
+				coordinate.getY() * BASE_SQUARE_SIZE, BASE_SQUARE_SIZE, BASE_SQUARE_SIZE);
 	}
 
-	/** Exact projected edges, for screen-facing decorations and pixel-width insets. */
+	/**
+	 * Exact projected edges, for screen-facing decorations and pixel-width insets.
+	 */
 	public Rectangle2D localSquare(FieldCoordinate coordinate) {
 		return worldToLocalTransform().createTransformedShape(worldSquare(coordinate)).getBounds2D();
 	}
@@ -125,7 +142,7 @@ public class PitchViewport {
 	public Dimension toLocal(int x, int y, boolean center) {
 		Rectangle2D bounds = localSquare(new FieldCoordinate(x, y));
 		return new Dimension((int) Math.floor(center ? bounds.getCenterX() : bounds.getMinX()),
-			(int) Math.floor(center ? bounds.getCenterY() : bounds.getMinY()));
+				(int) Math.floor(center ? bounds.getCenterY() : bounds.getMinY()));
 	}
 
 	public Point worldToScreen(FieldCoordinate coordinate) {
@@ -143,22 +160,24 @@ public class PitchViewport {
 
 	public FieldCoordinate toFieldCoordinate(Point localPoint) {
 		if (localPoint.x < 0 || localPoint.y < 0
-			|| localPoint.x >= viewportBounds.width || localPoint.y >= viewportBounds.height) {
+				|| localPoint.x >= viewportBounds.width || localPoint.y >= viewportBounds.height) {
 			return null;
 		}
 		try {
 			// Mouse coordinates identify pixels; test their centers against world geometry.
 			Point2D world = worldToLocalTransform().inverseTransform(
-				new Point2D.Double(localPoint.x + 0.5, localPoint.y + 0.5), null);
+					new Point2D.Double(localPoint.x + 0.5, localPoint.y + 0.5), null);
 			// Raster coverage includes the top/left edge and excludes bottom/right.
-			// Portrait reverses world X: its intervals are (left, right], not [left, right).
+			// Portrait reverses world X: its intervals are (left, right], not [left,
+			// right).
 			double column = squareIndex(world.getX());
 			double row = squareIndex(world.getY());
 			int x = layout.isPortrait()
-				? (int) Math.ceil(column) - 1 : (int) Math.floor(column);
+					? (int) Math.ceil(column) - 1
+					: (int) Math.floor(column);
 			int y = (int) Math.floor(row);
 			if (x < 0 || y < 0 || x >= FieldCoordinate.FIELD_WIDTH
-				|| y >= FieldCoordinate.FIELD_HEIGHT) {
+					|| y >= FieldCoordinate.FIELD_HEIGHT) {
 				return null;
 			}
 			return new FieldCoordinate(x, y);
@@ -170,11 +189,13 @@ public class PitchViewport {
 	private double squareIndex(double worldPosition) {
 		double index = worldPosition / BASE_SQUARE_SIZE;
 		double boundary = Math.rint(index);
-		// Inverting a fractional transform can put an exact boundary a few ulps on the wrong side.
+		// Inverting a fractional transform can put an exact boundary a few ulps on the
+		// wrong side.
 		return Math.abs(index - boundary) < 1e-12 ? boundary : index;
 	}
 
-	// Screen coordinates are currently client content coordinates, not OS/global monitor coordinates.
+	// Screen coordinates are currently client content coordinates, not OS/global
+	// monitor coordinates.
 	public FieldCoordinate screenToWorld(Point screenPoint) {
 		Point localPoint = new Point(screenPoint.x - viewportBounds.x, screenPoint.y - viewportBounds.y);
 		return toFieldCoordinate(localPoint);

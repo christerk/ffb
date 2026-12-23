@@ -8,6 +8,7 @@ import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
+import com.fumbbl.ffb.client.PlayerAppearance;
 import com.fumbbl.ffb.client.PlayerIconFactory;
 import com.fumbbl.ffb.client.layer.FieldLayerRangeRuler;
 import com.fumbbl.ffb.client.sound.SoundEngine;
@@ -29,7 +30,8 @@ public class AnimationSequenceChained implements IAnimationSequence, ActionListe
 		PlayerIconFactory playerIconFactory = client.getUserInterface().getPlayerIconFactory();
 		Player<?> player = client.getGame().getPlayerById(animation.getThrownPlayerId());
 		Function<DimensionProvider, BufferedImage> icon = dimensionProvider ->
-			playerIconFactory.getIcon(client, player, animation.getOldPlayerState(), dimensionProvider);
+		playerIconFactory.getIcon(PlayerAppearance.fromPlayer(client, player, animation.getOldPlayerState()),
+				dimensionProvider);
 
 		return new AnimationSequenceChained(
 			new AnimationData(animation.getStartCoordinate(),

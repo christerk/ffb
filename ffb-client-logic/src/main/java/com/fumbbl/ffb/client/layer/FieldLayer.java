@@ -2,10 +2,12 @@ package com.fumbbl.ffb.client.layer;
 
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.FieldCoordinateBounds;
+import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
 import com.fumbbl.ffb.client.PitchViewport;
+import com.fumbbl.ffb.client.PlayerAppearance;
 
 import java.awt.AlphaComposite;
 import java.awt.Dimension;
@@ -14,6 +16,7 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Path2D;
+import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 
@@ -67,6 +70,29 @@ public abstract class FieldLayer {
 		sprite.transform(pitchViewport.uprightToLocalTransform(
 				coordinate, size.width, size.height, scaleFactor));
 		return sprite;
+	}
+
+	protected Graphics2D createSpriteGraphics(Graphics2D graphics, Point2D worldPosition,
+			Dimension size, double scaleFactor) {
+		Graphics2D sprite = (Graphics2D) graphics.create();
+		sprite.transform(pitchViewport.uprightToLocalTransform(
+				worldPosition, size.width, size.height, scaleFactor));
+		return sprite;
+	}
+
+	public Rectangle drawPlayer(PlayerAppearance appearance, Point2D worldPosition, double scaleFactor) {
+		Dimension maxIconSize = pitchDimensionProvider.unscaledDimension(Component.MAX_ICON);
+
+		Graphics2D g2d = getImage().createGraphics();
+		Graphics2D graphics = createSpriteGraphics(g2d, worldPosition, maxIconSize, scaleFactor);
+		getClient().getUserInterface().getPlayerIconFactory().drawPlayer(graphics, appearance, pitchDimensionProvider);
+
+		Rectangle bounds = graphics.getTransform().createTransformedShape(new Rectangle(maxIconSize)).getBounds();
+		graphics.dispose();
+		g2d.dispose();
+
+		addUpdatedArea(new Rectangle(bounds));
+		return bounds;
 	}
 
 	/** Uses the same shape path for opaque fills, translucent fills and clearing. */

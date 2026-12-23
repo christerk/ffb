@@ -1,13 +1,21 @@
 package com.fumbbl.ffb.client;
 
-import com.fumbbl.ffb.*;
 import com.fumbbl.ffb.client.ui.GraphicsEnhancer;
 import com.fumbbl.ffb.client.ui.swing.ScalableIcon;
-import com.fumbbl.ffb.model.*;
+import com.fumbbl.ffb.model.Player;
+import com.fumbbl.ffb.model.Position;
+import com.fumbbl.ffb.model.Roster;
+import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilUrl;
 
-import java.awt.*;
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.font.LineMetrics;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
@@ -19,6 +27,12 @@ import java.awt.image.BufferedImage;
 public class PlayerIconFactory {
 
 	private static final Font MARKER_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 12);
+
+	private final IconCache iconCache;
+
+	public PlayerIconFactory(IconCache iconCache) {
+		this.iconCache = iconCache;
+	}
 
 	public static BufferedImage decorateIcon(FantasyFootballClient client, BufferedImage icon, String iconProperty,
 			DimensionProvider dimensionProvider) {
@@ -100,8 +114,7 @@ public class PlayerIconFactory {
 		}
 	}
 
-	private void drawAbstractIcon(Graphics2D graphics, PlayerAppearance appearance,
-			IconCache iconCache, Dimension maxIconSize) {
+	private void drawAbstractIcon(Graphics2D graphics, PlayerAppearance appearance, Dimension maxIconSize) {
 
 		BufferedImage playerIcon = iconCache.getUnscaledIconByProperty(appearance.abstractIconProperty);
 
@@ -134,28 +147,7 @@ public class PlayerIconFactory {
 		}
 	}
 
-	public BufferedImage getBasicIcon(FantasyFootballClient pClient, Player<?> pPlayer, boolean pHomePlayer,
-			boolean pMoving,
-			boolean pWithBall, boolean pWithBomb, DimensionProvider dimensionProvider) {
-
-		if ((pClient == null) || (pPlayer == null)) {
-			return null;
-		}
-
-		Dimension size = dimensionProvider.dimension(Component.MAX_ICON);
-		BufferedImage icon = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D graphics = icon.createGraphics();
-		double scale = dimensionProvider.effectiveScale();
-		graphics.scale(scale, scale);
-		PlayerAppearance appearance = PlayerAppearance.basic(pClient, pPlayer, pHomePlayer, pMoving, pWithBall, pWithBomb);
-		IconCache iconCache = pClient.getUserInterface().getIconCache();
-		drawBasicPlayer(graphics, appearance, iconCache, dimensionProvider.unscaledDimension(Component.MAX_ICON));
-		graphics.dispose();
-		return icon;
-	}
-
-	private void drawBasicPlayer(Graphics2D graphics, PlayerAppearance appearance, IconCache iconCache,
-			Dimension maxIconSize) {
+	private void drawBasicPlayer(Graphics2D graphics, PlayerAppearance appearance, Dimension maxIconSize) {
 
 		graphics.clipRect(0, 0, maxIconSize.width, maxIconSize.height);
 		graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -168,7 +160,7 @@ public class PlayerIconFactory {
 		if (iconSet != null) {
 			drawPlayerSprite(graphics, iconSet, appearance, maxIconSize);
 		} else {
-			drawAbstractIcon(graphics, appearance, iconCache, maxIconSize);
+			drawAbstractIcon(graphics, appearance, maxIconSize);
 		}
 
 		if (appearance.possessionDecoration != null) {
@@ -177,84 +169,24 @@ public class PlayerIconFactory {
 		}
 	}
 
-	public ScalableIcon getScalableBasicIcon(FantasyFootballClient client, Player<?> player,
-			boolean homePlayer, boolean moving, boolean withBall, boolean withBomb,
+	public void drawPlayer(Graphics2D graphics, PlayerAppearance appearance,
 			DimensionProvider dimensionProvider) {
-		return new ScalableIcon(() -> getBasicIcon(client, player, homePlayer, moving, withBall, withBomb,
-				dimensionProvider));
-	}
-
-	public ScalableIcon getScalableIcon(FantasyFootballClient client, Player<?> player,
-			boolean ignorePlayerState, DimensionProvider dimensionProvider) {
-		return new ScalableIcon(() -> {
-			BufferedImage icon = getIcon(client, player, ignorePlayerState, dimensionProvider);
-			if (icon != null) {
-				return icon;
-			}
-			// A suppressed player still occupies a Swing icon slot.
-			Dimension size = dimensionProvider.dimension(Component.MAX_ICON);
-			return new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
-		});
-	}
-
-	public BufferedImage getIcon(FantasyFootballClient pClient, Player<?> pPlayer, DimensionProvider dimensionProvider) {
-		return getIcon(pClient, pPlayer, false, dimensionProvider);
-	}
-
-	public BufferedImage getIcon(FantasyFootballClient pClient, Player<?> pPlayer, boolean ignorePlayerState,
-			DimensionProvider dimensionProvider) {
-		PlayerState playerState = pClient.getGame().getFieldModel().getPlayerState(pPlayer);
-		return getIcon(pClient, pPlayer, playerState, ignorePlayerState, dimensionProvider);
-	}
-
-	public BufferedImage getIcon(FantasyFootballClient client, Player<?> player, PlayerState playerState,
-			DimensionProvider dimensionProvider) {
-		return getIcon(client, player, playerState, false, dimensionProvider);
-	}
-
-	private BufferedImage getIcon(FantasyFootballClient client, Player<?> player, PlayerState playerState,
-			boolean ignorePlayerState, DimensionProvider dimensionProvider) {
-		Dimension size = dimensionProvider.dimension(Component.MAX_ICON);
-		BufferedImage icon = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D graphics = icon.createGraphics();
-		double scale = dimensionProvider.effectiveScale();
-		graphics.scale(scale, scale);
-		boolean visible = drawPlayer(client, player, playerState, ignorePlayerState, graphics, dimensionProvider);
-		graphics.dispose();
-		return visible ? icon : null;
-	}
-
-	/**
-	 * Draws the current player into a caller-owned sprite context, including
-	 * markings.
-	 */
-	public void drawPlayer(FantasyFootballClient client, Player<?> player, Graphics2D graphics,
-			DimensionProvider dimensionProvider) {
-		PlayerState playerState = client.getGame().getFieldModel().getPlayerState(player);
-		drawPlayer(client, player, playerState, false, graphics, dimensionProvider);
-	}
-
-	private boolean drawPlayer(FantasyFootballClient client, Player<?> player, PlayerState playerState,
-			boolean ignorePlayerState, Graphics2D graphics, DimensionProvider dimensionProvider) {
-
-		PlayerAppearance appearance = PlayerAppearance.fromPlayer(client, player, playerState, ignorePlayerState);
 
 		if (!appearance.isVisible()) {
-			return false;
+			return;
 		}
 
-		IconCache iconCache = client.getUserInterface().getIconCache();
 		Dimension maxIconSize = dimensionProvider.unscaledDimension(Component.MAX_ICON);
 
 		graphics.clipRect(0, 0, maxIconSize.width, maxIconSize.height);
 
 		if (appearance.faded) {
-			drawFadedPlayer(graphics, appearance, iconCache, maxIconSize);
+			drawFadedPlayer(graphics, appearance, maxIconSize);
 		} else {
 			if (appearance.drawBody) {
-				drawBasicPlayer(graphics, appearance, iconCache, maxIconSize);
+				drawBasicPlayer(graphics, appearance, maxIconSize);
 			}
-			drawDecorations(graphics, appearance, iconCache, maxIconSize);
+			drawDecorations(graphics, appearance, maxIconSize);
 		}
 
 		if (appearance.checkDecoration != null) {
@@ -263,11 +195,9 @@ public class PlayerIconFactory {
 		}
 
 		drawPlayerMarkings(graphics, appearance, maxIconSize);
-		return true;
 	}
 
-	private void drawFadedPlayer(Graphics2D graphics, PlayerAppearance appearance,
-			IconCache iconCache, Dimension maxIconSize) {
+	private void drawFadedPlayer(Graphics2D graphics, PlayerAppearance appearance, Dimension maxIconSize) {
 
 		AffineTransform transform = graphics.getTransform();
 		Rectangle bounds = transform.createTransformedShape(new Rectangle(maxIconSize)).getBounds();
@@ -276,8 +206,8 @@ public class PlayerIconFactory {
 		Graphics2D artwork = group.createGraphics();
 		artwork.translate(-bounds.x, -bounds.y);
 		artwork.transform(transform);
-		drawBasicPlayer(artwork, appearance, iconCache, maxIconSize);
-		drawDecorations(artwork, appearance, iconCache, maxIconSize);
+		drawBasicPlayer(artwork, appearance, maxIconSize);
+		drawDecorations(artwork, appearance, maxIconSize);
 		artwork.dispose();
 
 		Graphics2D faded = (Graphics2D) graphics.create();
@@ -301,8 +231,7 @@ public class PlayerIconFactory {
 		}
 	}
 
-	private void drawDecorations(Graphics2D graphics, PlayerAppearance appearance,
-			IconCache iconCache, Dimension maxIconSize) {
+	private void drawDecorations(Graphics2D graphics, PlayerAppearance appearance, Dimension maxIconSize) {
 
 		graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
@@ -313,6 +242,35 @@ public class PlayerIconFactory {
 		if (appearance.actionDecoration != null) {
 			drawTopRight(graphics, iconCache.getUnscaledIconByProperty(appearance.actionDecoration), maxIconSize);
 		}
+	}
+
+	public BufferedImage getIcon(PlayerAppearance appearance, DimensionProvider dimensionProvider) {
+		Dimension size = dimensionProvider.dimension(Component.MAX_ICON);
+		BufferedImage icon = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D graphics = icon.createGraphics();
+		double scale = dimensionProvider.effectiveScale();
+		graphics.scale(scale, scale);
+		drawPlayer(graphics, appearance, dimensionProvider);
+		graphics.dispose();
+		return icon;
+	}
+
+
+	// Keeps Swing consumers independent of appearance construction and regeneration on rescale.
+	public ScalableIcon getScalableIcon(FantasyFootballClient client, Player<?> player,
+			boolean ignorePlayerState, DimensionProvider dimensionProvider) {
+
+		return new ScalableIcon(() -> getIcon(
+				PlayerAppearance.fromPlayer(client, player, ignorePlayerState), dimensionProvider));
+	}
+
+	//  Keeps Swing consumers independent of basic appearance construction and regeneration on rescale.
+	public ScalableIcon getScalableBasicIcon(FantasyFootballClient client, Player<?> player,
+			boolean homePlayer, boolean moving, boolean withBall, boolean withBomb,
+			DimensionProvider dimensionProvider) {
+
+		return new ScalableIcon(() -> getIcon(
+				PlayerAppearance.basic(client, player, homePlayer, moving, withBall, withBomb), dimensionProvider));
 	}
 
 	public static String getPortraitUrl(Player<?> pPlayer) {

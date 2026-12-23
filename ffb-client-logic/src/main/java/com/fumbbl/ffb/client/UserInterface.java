@@ -110,7 +110,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		setGameMenuBar(new GameMenuBar(getClient(), menuDimensionProvider, styleProvider, fontCache, sketchManager,
 				clickStrategyRegistry));
 		setGameTitle(new GameTitle());
-		fPlayerIconFactory = new PlayerIconFactory();
+		fPlayerIconFactory = new PlayerIconFactory(fIconCache);
 		fStatusReport = new StatusReport(getClient());
 		fMouseEntropySource = new MouseEntropySource(this);
 		resizeRelayoutTimer = new Timer(100, e -> {
