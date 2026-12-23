@@ -13,9 +13,6 @@ public class ChangeList {
 			.addBugfix("Multiple Block: When the attacker and a defender were both knocked down by the same block the defender stayed on their feet and their injury was ignored")
 			.addBugfix("Joining a game: When a coach rejoined while their previous connection was still open they could get the view of the other team, e.g. buying inducements for their opponent")
 			.addBugfix("Inducements: The server accepted purchases sent by the other coach")
-		);
-
-		versions.add(new VersionChangeList("3.6.1")
 			.addBehaviorChange("Trickster: Can also be used when targeted by Hypnotic Gaze, Black Ink, \"Excuse Me, Are You a Zoat?\" or Look Into My Eyes")
 			.addBehaviorChange("Predefined inducements: Are no longer paid from the treasury, they only count towards the team value")
 			.addBugfix("Chomp: Using Trickster or Furious Outburst now ends all chomps the player is involved in, both the ones held by them and the ones on them, regardless of where the player is placed")
