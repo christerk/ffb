@@ -36,7 +36,11 @@ public abstract class AbstractClientStateBlitz<T extends BlitzLogicModule> exten
 	}
 
 	public boolean actionKeyPressed(ActionKey pActionKey, int menuIndex) {
-		return extension.actionKeyPressed(this, pActionKey) || super.actionKeyPressed(pActionKey, menuIndex);
+		return blockExtensionKeyPressed(pActionKey) || super.actionKeyPressed(pActionKey, menuIndex);
+	}
+
+	protected boolean blockExtensionKeyPressed(ActionKey actionKey) {
+		return extension.actionKeyPressed(this, actionKey, logicModule::blitzTargetFor);
 	}
 
 	@Override

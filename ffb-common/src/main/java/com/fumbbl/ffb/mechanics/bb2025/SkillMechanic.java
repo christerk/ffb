@@ -91,7 +91,7 @@ public class SkillMechanic extends com.fumbbl.ffb.mechanics.SkillMechanic {
 			.collect(Collectors.toSet());
 
 		// Team Captain is excluded via doesNotCountAsAdvancement, but it also grants Pro which must not count either
-		if (gainedSkills.stream().anyMatch(skill -> skill.hasSkillProperty(NamedProperties.canSaveReRolls))) {
+		if (gainedSkills.stream().anyMatch(skill -> skill.hasSkillProperty(NamedProperties.includesProWithoutAdvancement))) {
 			offset = 1;
 		}
 

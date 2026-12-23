@@ -20,6 +20,7 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStep;
+import com.fumbbl.ffb.server.step.BlockCommandValidator;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepException;
@@ -128,7 +129,7 @@ public class StepInitBlocking extends AbstractStep {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_BLOCK:
 					ClientCommandBlock blockCommand = (ClientCommandBlock) pReceivedCommand.getCommand();
-					if (UtilServerSteps.checkCommandWithActingPlayer(getGameState(), blockCommand)) {
+					if (new BlockCommandValidator().isValid(getGameState(), blockCommand)) {
 						if ((fMultiBlockDefenderId == null) || !fMultiBlockDefenderId.equals(blockCommand.getDefenderId())) {
 							fBlockDefenderId = blockCommand.getDefenderId();
 							fUsingStab = blockCommand.isUsingStab();

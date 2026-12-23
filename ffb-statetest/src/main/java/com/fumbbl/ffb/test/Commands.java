@@ -37,6 +37,10 @@ public class Commands {
 		return new ClientCommandBlock(attackerId, defenderId, false, false, false, false, false);
 	}
 
+	public static ClientCommandBlock chomp(String attackerId, String defenderId) {
+		return new ClientCommandBlock(attackerId, defenderId, false, false, false, false, true);
+	}
+
 	public static ClientCommandBlockChoice blockChoice(int index) {
 		return new ClientCommandBlockChoice(index);
 	}

@@ -26,7 +26,6 @@ import com.fumbbl.ffb.server.InjuryResult;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeThrowARockStalling;
 import com.fumbbl.ffb.server.model.DropPlayerContext;
 import com.fumbbl.ffb.server.model.DropPlayerContextBuilder;
-import com.fumbbl.ffb.server.model.SteadyFootingContext;
 import com.fumbbl.ffb.server.step.AbstractStep;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepId;
@@ -125,7 +124,8 @@ public class StepThrowARock extends AbstractStep {
 			InjuryResult injuryResult = UtilServerInjury.handleInjury(this,
 				new InjuryTypeThrowARockStalling(), null, player, playerCoordinate, null, null, ApothecaryMode.DEFENDER);
 			DropPlayerContext dropPlayerContext = DropPlayerContextBuilder.builder().injuryResult(injuryResult).playerId(player.getId()).apothecaryMode(ApothecaryMode.DEFENDER).eligibleForSafePairOfHands(true).build();
-			publishParameter(new StepParameter(StepParameterKey.STEADY_FOOTING_CONTEXT, new SteadyFootingContext(dropPlayerContext)));
+			// bypass Steady Footing, getting hit by the rock is not part of the player's activation
+			publishParameter(new StepParameter(StepParameterKey.DROP_PLAYER_CONTEXT, dropPlayerContext));
 		}
 
 	}

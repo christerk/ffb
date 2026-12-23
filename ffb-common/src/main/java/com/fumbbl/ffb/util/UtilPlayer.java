@@ -211,6 +211,17 @@ public class UtilPlayer {
 		return players.toArray(new Player[0]);
 	}
 
+	/**
+	 * Players of the given team within the given distance that are standing (including moving or blocked players).
+	 */
+	public static Player<?>[] findStandingPlayers(Game game, Team team, FieldCoordinate coordinate, int distance) {
+		FieldModel fieldModel = game.getFieldModel();
+		return Arrays.stream(fieldModel.findAdjacentCoordinates(coordinate, FieldCoordinateBounds.FIELD, distance, false))
+			.map(fieldModel::getPlayer)
+			.filter(player -> player != null && player.getTeam() == team && fieldModel.getPlayerState(player).isStanding())
+			.toArray(Player<?>[]::new);
+	}
+
 	public static Player<?>[] findAdjacentPlayers(Game pGame, Team pTeam, FieldCoordinate pCoordinate) {
 		List<Player<?>> adjacentPlayers = new ArrayList<>();
 		FieldModel fieldModel = pGame.getFieldModel();
@@ -666,6 +677,13 @@ public class UtilPlayer {
 	public static Player<?>[] findEligibleDivingTacklers(Game game, FieldCoordinate from, FieldCoordinate to, ISkillProperty property) {
 		Player<?>[] divingTacklers = findAdjacentOpposingPlayersWithProperty(game, from, property, false);
 		divingTacklers = filterThrower(game, divingTacklers);
+		// chomped or rooted players cannot move into the vacated square and therefore cannot use Diving Tackle
+		divingTacklers = Arrays.stream(divingTacklers)
+			.filter(player -> {
+				PlayerState playerState = game.getFieldModel().getPlayerState(player);
+				return playerState == null || !playerState.isPinned();
+			})
+			.toArray(Player[]::new);
 		if (game.getTurnMode() == TurnMode.DUMP_OFF) {
 			divingTacklers = filterAttackerAndDefender(game, divingTacklers);
 		}

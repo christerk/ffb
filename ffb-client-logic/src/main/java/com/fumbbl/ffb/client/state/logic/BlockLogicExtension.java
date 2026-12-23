@@ -83,7 +83,11 @@ public class BlockLogicExtension extends LogicModule {
 		return plugin.actionContext(actingPlayer, actionContext, this);
 	}
 
-	public ActionContext blockActionContext(ActingPlayer actingPlayer, boolean multiBlock) {
+	/**
+	 * @param defender the opponent the block is aimed at, null if there is no specific one: actions that depend on the
+	 *                 defender, like Chomp, are only offered for a specific one
+	 */
+	public ActionContext blockActionContext(ActingPlayer actingPlayer, Player<?> defender, boolean multiBlock) {
 		Player<?> attacker = actingPlayer.getPlayer();
 		ActionContext actionContext = new ActionContext();
 		if (attacker.hasSkillProperty(NamedProperties.providesStabBlockAlternative)) {
@@ -110,7 +114,7 @@ public class BlockLogicExtension extends LogicModule {
 		}
 		actionContext.add(ClientAction.BLOCK);
 
-		return plugin.blockActionContext(actingPlayer, multiBlock, actionContext, this);
+		return plugin.blockActionContext(actingPlayer, defender, multiBlock, actionContext, this);
 	}
 
 	public void performAvailableAction(Player<?> player, ClientAction action) {
@@ -184,12 +188,10 @@ public class BlockLogicExtension extends LogicModule {
 		Game game = client.getGame();
 		ActingPlayer actingPlayer = game.getActingPlayer();
 
-		PlayerState playerState = game.getFieldModel().getPlayerState(actingPlayer.getPlayer());
-		// rooted players can not move but still spend movement for the blitz action
-		if (isBlockable(game, pDefender) && (!pDoBlitz || plugin.playerCanNotMove(playerState) || UtilPlayer.isNextMovePossible(game, false))) {
+		if (canBlock(pDefender, pDoBlitz)) {
 			FieldCoordinate defenderCoordinate = game.getFieldModel().getPlayerCoordinate(pDefender);
 			if (UtilCards.hasUnusedSkillWithProperty(actingPlayer.getPlayer(), NamedProperties.providesBlockAlternative) || (isGoredAvailable() && pDoBlitz)) {
-				return InteractionResult.selectAction(blockActionContext(actingPlayer, multiBlock));
+				return InteractionResult.selectAction(blockActionContext(actingPlayer, pDefender, multiBlock));
 			} else if (game.getFieldModel().getDiceDecoration(defenderCoordinate) != null) {
 				block(actingPlayer.getPlayerId(), pDefender, false, false, false, false, false);
 				return InteractionResult.handled();
@@ -198,6 +200,18 @@ public class BlockLogicExtension extends LogicModule {
 		return InteractionResult.ignore();
 	}
 
+	/**
+	 * Whether the acting player can block the given defender right now, i.e. clicking on the defender starts the block.
+	 *
+	 * @param doBlitz whether the block is part of a blitz, which requires the acting player to have movement left
+	 */
+	public boolean canBlock(Player<?> defender, boolean doBlitz) {
+		Game game = client.getGame();
+		PlayerState playerState = game.getFieldModel().getPlayerState(game.getActingPlayer().getPlayer());
+		// rooted players can not move but still spend movement for the blitz action
+		return isBlockable(game, defender)
+			&& (!doBlitz || plugin.playerCanNotMove(playerState) || UtilPlayer.isNextMovePossible(game, false));
+	}
 
 	public boolean isBlockable(Game game, Player<?> pPlayer) {
 		ActingPlayer actingPlayer = game.getActingPlayer();

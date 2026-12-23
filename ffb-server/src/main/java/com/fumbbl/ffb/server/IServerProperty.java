@@ -26,6 +26,9 @@ public interface IServerProperty {
 	String FUMBBL_BASE = "fumbbl.base";
 	String FUMBBL_PORT = "fumbbl.port";
 	String FUMBBL_HEADER_PREFIX = "fumbbl.header.";
+	String FUMBBL_AUTH_MODE = "fumbbl.auth.mode";
+	String FUMBBL_OAUTH_CLIENT_ID = "fumbbl.oauth.clientId";
+	String FUMBBL_OAUTH_CLIENT_SECRET = "fumbbl.oauth.clientSecret";
 
 	String ADMIN_SALT = "admin.salt";
 	String ADMIN_PASSWORD = "admin.password";

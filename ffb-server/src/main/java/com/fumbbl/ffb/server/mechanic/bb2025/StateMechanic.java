@@ -129,7 +129,9 @@ public class StateMechanic extends com.fumbbl.ffb.server.mechanic.StateMechanic 
 			if (modification == InjuryModification.INJURY) {
 				skip = injuryResult.isPreRegeneration() ? SkipInjuryParts.ARMOUR_AND_CAS : SkipInjuryParts.EVERYTHING_BUT_CAS;
 			}
-		} else if (injuryContext.getModifiedInjuryContext() != null) {
+		} else if (injuryContext.getModifiedInjuryContext() != null && injuryResult.isPreRegeneration()) {
+			// a declined modification only needs special handling while armour and injury are reported,
+			// after regeneration only the cas part is reported like for any other injury
 			InjuryModification modification = injuryContext.getModifiedInjuryContext().getModification();
 			if (injuryResult.isAlreadyReported()) {
 				switch (modification) {

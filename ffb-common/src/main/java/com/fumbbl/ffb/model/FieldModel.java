@@ -1044,6 +1044,27 @@ public class FieldModel implements IJsonSerializable {
 		return result;
 	}
 
+	/**
+	 * Removes all chomps the given player is involved in, both the ones they hold on other players
+	 * and the ones other players hold on them.
+	 *
+	 * @return map of released player ids to whether the player is completely free again
+	 */
+	public Map<String, Boolean> releaseAllChomps(Player<?> player) {
+		Map<String, Boolean> result = new HashMap<>(removeChomps(player));
+		List<String> chomperIds = chomped.entrySet().stream()
+			.filter(entry -> entry.getValue().contains(player.getId()))
+			.map(Map.Entry::getKey)
+			.collect(Collectors.toList());
+		for (String chomperId : chomperIds) {
+			Boolean released = removeChomp(getGame().getPlayerById(chomperId), player);
+			if (released != null) {
+				result.put(player.getId(), released);
+			}
+		}
+		return result;
+	}
+
 	public Map<String, Boolean> updateChomps(Player<?> chomper) {
 		FieldCoordinate chomperCoordinate = getPlayerCoordinate(chomper);
 		List<String> chompees = chomped.get(chomper.getId());

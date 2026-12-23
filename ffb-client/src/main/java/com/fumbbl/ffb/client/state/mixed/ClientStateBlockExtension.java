@@ -16,9 +16,44 @@ import com.fumbbl.ffb.model.Player;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 
 public class ClientStateBlockExtension {
-  
+
+  /**
+   * Like {@link #actionKeyPressed(ClientStateAwt, ActionKey)}, but block actions are aimed at the opponent resolved by
+   * blockTarget and are not performed when it resolves none. They must never be aimed at the acting player, as the
+   * server would let the player block themselves.
+   *
+   * @param blockTarget resolves the opponent a block action applies to, empty if the action is not possible right now
+   */
+  public boolean actionKeyPressed(ClientStateAwt<?> clientState, ActionKey actionKey,
+    Function<ClientAction, Optional<Player<?>>> blockTarget) {
+    switch (actionKey) {
+      case PLAYER_ACTION_BLOCK:
+        return selectForBlockTarget(clientState, blockTarget, ClientAction.BLOCK, IPlayerPopupMenuKeys.KEY_BLOCK);
+      case PLAYER_ACTION_STAB:
+        return selectForBlockTarget(clientState, blockTarget, ClientAction.STAB, IPlayerPopupMenuKeys.KEY_STAB);
+      case PLAYER_ACTION_CHAINSAW:
+        return selectForBlockTarget(clientState, blockTarget, ClientAction.CHAINSAW, IPlayerPopupMenuKeys.KEY_CHAINSAW);
+      case PLAYER_ACTION_PROJECTILE_VOMIT:
+        return selectForBlockTarget(clientState, blockTarget, ClientAction.PROJECTILE_VOMIT,
+          IPlayerPopupMenuKeys.KEY_PROJECTILE_VOMIT);
+      case PLAYER_ACTION_BREATHE_FIRE:
+        return selectForBlockTarget(clientState, blockTarget, ClientAction.BREATHE_FIRE,
+          IPlayerPopupMenuKeys.KEY_BREATHE_FIRE);
+      default:
+        return actionKeyPressed(clientState, actionKey);
+    }
+  }
+
+  private boolean selectForBlockTarget(ClientStateAwt<?> clientState,
+    Function<ClientAction, Optional<Player<?>>> blockTarget, ClientAction action, int menuKey) {
+    blockTarget.apply(action).ifPresent(target -> clientState.menuItemSelected(target, menuKey));
+    return true;
+  }
+
   public boolean actionKeyPressed(ClientStateAwt<?> clientState, ActionKey pActionKey) {
     Game game = clientState.getClient().getGame();
     ActingPlayer actingPlayer = game.getActingPlayer();

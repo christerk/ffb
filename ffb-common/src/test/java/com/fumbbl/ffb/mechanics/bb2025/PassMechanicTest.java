@@ -2,15 +2,22 @@ package com.fumbbl.ffb.mechanics.bb2025;
 
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.FieldCoordinateBounds;
+import com.fumbbl.ffb.PassingDistance;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.TurnMode;
+import com.fumbbl.ffb.mechanics.PassResult;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.Team;
+import com.fumbbl.ffb.model.property.NamedProperties;
+import com.fumbbl.ffb.modifiers.PassModifier;
+import com.fumbbl.ffb.modifiers.StatBasedRollModifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -74,6 +81,55 @@ class PassMechanicTest {
 		when(actingPlayer.isStandingUp()).thenReturn(false);
 
 		assertEquals(2, mechanic.passModifiers(game, thrower));
+	}
+
+	@Test
+	void modifiedOneIsInaccurate() {
+		assertEquals(PassResult.INACCURATE, evaluate(4, PassingDistance.LONG_BOMB, 0, false));
+		assertEquals(PassResult.INACCURATE, evaluate(2, PassingDistance.QUICK_PASS, 1, false));
+	}
+
+	@Test
+	void modifiedOneIsInaccurateForBombs() {
+		assertEquals(PassResult.INACCURATE, evaluate(2, PassingDistance.SHORT_PASS, 0, true));
+	}
+
+	@Test
+	void modifiedZeroOrLowerIsFumble() {
+		assertEquals(PassResult.FUMBLE, evaluate(3, PassingDistance.LONG_BOMB, 0, false));
+		assertEquals(PassResult.FUMBLE, evaluate(2, PassingDistance.LONG_BOMB, 0, false));
+		assertEquals(PassResult.FUMBLE, evaluate(2, PassingDistance.SHORT_PASS, 1, true));
+	}
+
+	@Test
+	void naturalOneIsFumbleRegardlessOfModifiers() {
+		assertEquals(PassResult.FUMBLE, evaluate(1, PassingDistance.QUICK_PASS, 0, false));
+		assertEquals(PassResult.FUMBLE, evaluate(1, PassingDistance.QUICK_PASS, 0, true));
+		assertEquals(PassResult.FUMBLE, evaluate(1, PassingDistance.QUICK_PASS, -1, false));
+	}
+
+	@Test
+	void naturalOneIsSavedFumbleWithSafePass() {
+		when(thrower.hasSkillProperty(NamedProperties.dontDropFumbles)).thenReturn(true);
+
+		assertEquals(PassResult.SAVED_FUMBLE, evaluate(1, PassingDistance.QUICK_PASS, 0, false));
+	}
+
+	@Test
+	void statBasedModifierRaisingResultToOneIsInaccurate() {
+		when(thrower.getPassingWithModifiers()).thenReturn(4);
+		StatBasedRollModifier statBasedRollModifier = mock(StatBasedRollModifier.class);
+		when(statBasedRollModifier.getModifier()).thenReturn(1);
+
+		assertEquals(PassResult.INACCURATE, mechanic.evaluatePass(thrower, 3, PassingDistance.LONG_BOMB,
+			Collections.emptyList(), false, statBasedRollModifier));
+	}
+
+	private PassResult evaluate(int roll, PassingDistance distance, int modifier, boolean bomb) {
+		when(thrower.getPassingWithModifiers()).thenReturn(4);
+		PassModifier passModifier = mock(PassModifier.class);
+		when(passModifier.getModifier()).thenReturn(modifier);
+		return mechanic.evaluatePass(thrower, roll, distance, Collections.singletonList(passModifier), bomb);
 	}
 
 	private Player<?> mockPlayer(String id, Team team) {

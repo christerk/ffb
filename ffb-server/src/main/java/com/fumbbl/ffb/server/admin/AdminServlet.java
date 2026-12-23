@@ -6,6 +6,7 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.server.DebugLog;
 import com.fumbbl.ffb.server.FantasyFootballServer;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.IServerLogLevel;
 import com.fumbbl.ffb.server.IServerProperty;
 import com.fumbbl.ffb.server.db.DbStatementId;
 import com.fumbbl.ffb.server.db.query.DbAdminListByIdQuery;
@@ -19,6 +20,7 @@ import com.fumbbl.ffb.server.net.commands.InternalServerCommandDeleteGame;
 import com.fumbbl.ffb.server.net.commands.InternalServerCommandScheduleGame;
 import com.fumbbl.ffb.server.net.commands.InternalServerCommandUploadGame;
 import com.fumbbl.ffb.server.request.ServerRequestSaveReplay;
+import com.fumbbl.ffb.server.request.fumbbl.FumbblAuthMode;
 import com.fumbbl.ffb.server.util.rng.Fortuna;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.DateTool;
@@ -50,6 +52,7 @@ import java.util.zip.GZIPOutputStream;
  */
 public class AdminServlet extends HttpServlet {
 
+	public static final String AUTHMODE = "authmode";
 	public static final String BACKUP = "backup";
 	public static final String BLOCK = "block";
 	public static final String CACHE = "cache";
@@ -107,6 +110,7 @@ public class AdminServlet extends HttpServlet {
 	private static final String _XML_TAG_UNBLOCK = "unblock";
 	private static final String _XML_TAG_STATUS = "status";
 	private static final String _XML_TAG_LOGLEVEL = "loglevel";
+	private static final String _XML_TAG_AUTHMODE = "authmode";
 	private static final String _XML_TAG_FORCE_LOG = "forcelog";
 	private static final String _XML_TAG_DELETED = "deleted";
 	private static final String _XML_TAG_GAME = "game";
@@ -187,6 +191,8 @@ public class AdminServlet extends HttpServlet {
 					isOk = handleBlock(handler, false);
 				} else if (LOGLEVEL.equals(command)) {
 					isOk = handleLogLevel(handler, parameters);
+				} else if (AUTHMODE.equals(command)) {
+					isOk = handleAuthMode(handler, parameters);
 				} else if (CLOSE.equals(command)) {
 					isOk = handleClose(handler, parameters);
 				} else if (CONCEDE.equals(command)) {
@@ -453,6 +459,23 @@ public class AdminServlet extends HttpServlet {
 		UtilXml.addAttribute(attributes, _XML_ATTRIBUTE_VALUE, valueString);
 		UtilXml.addEmptyElement(pHandler, _XML_TAG_LOGLEVEL, attributes);
 		getServer().getDebugLog().setLogLevel(logLevel);
+		return true;
+	}
+
+	private boolean handleAuthMode(TransformerHandler handler, Map<String, String[]> parameters) {
+		String value = ArrayTool.firstElement(parameters.get(_PARAMETER_VALUE));
+		if (StringTool.isProvided(value)) {
+			FumbblAuthMode mode = FumbblAuthMode.forName(value);
+			if (mode == null) {
+				UtilXml.addValueElement(handler, _XML_TAG_ERROR, "Invalid parameter " + _PARAMETER_VALUE);
+				return false;
+			}
+			getServer().getProperties().setProperty(IServerProperty.FUMBBL_AUTH_MODE, mode.getName());
+			getServer().getDebugLog().logWithOutGameId(IServerLogLevel.WARN, "Fumbbl auth mode set to " + mode.getName());
+		}
+		AttributesImpl attributes = new AttributesImpl();
+		UtilXml.addAttribute(attributes, _XML_ATTRIBUTE_VALUE, FumbblAuthMode.from(getServer().getProperties()).getName());
+		UtilXml.addEmptyElement(handler, _XML_TAG_AUTHMODE, attributes);
 		return true;
 	}
 

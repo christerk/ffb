@@ -107,6 +107,7 @@ public class ActionKeyBindings {
 		addActionBinding(IClientProperty.KEY_PLAYER_ACTION_THE_FLASHING_BLADE, playerActions, ActionKey.PLAYER_ACTION_THE_FLASHING_BLADE);
 		addActionBinding(IClientProperty.KEY_PLAYER_ACTION_VICIOUS_VINES, playerActions, ActionKey.PLAYER_ACTION_VICIOUS_VINES);
 		addActionBinding(IClientProperty.KEY_PLAYER_ACTION_FURIOUS_OUTBURST, playerActions, ActionKey.PLAYER_ACTION_FURIOUS_OUTBURST);
+		addActionBinding(IClientProperty.KEY_PLAYER_ACTION_CHOMP, playerActions, ActionKey.PLAYER_ACTION_CHOMP);
 		addActionBinding(IClientProperty.KEY_PLAYER_ACTION_MORE_ACTIONS, playerActions, ActionKey.PLAYER_ACTION_MORE_ACTIONS);
 
 		fActionsByGroup.put(ActionKeyGroup.PLAYER_ACTIONS, playerActions);

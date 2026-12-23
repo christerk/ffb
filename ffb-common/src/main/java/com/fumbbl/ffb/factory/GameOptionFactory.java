@@ -113,6 +113,12 @@ public class GameOptionFactory {
 			case INDUCEMENT_APOS_MAX:
 				return new GameOptionInt(pOptionId).setDefault(2)
 					.setMessage("Coaches may purchase up to $1 wandering apothecarie(s).");
+			case INDUCEMENT_BRETONNIAN_PASTRIES_COST:
+				return new GameOptionInt(pOptionId).setDefault(15000)
+					.setMessage("Bretonnian Pastries can be purchased for $1 gps.");
+			case INDUCEMENT_BRETONNIAN_PASTRIES_MAX:
+				return new GameOptionInt(pOptionId).setDefault(0)
+					.setMessage("Coaches may purchase up to $1 Bretonnian Pastries.");
 			case INDUCEMENT_BRIBES_COST:
 				return new GameOptionInt(pOptionId).setDefault(100000).setMessage("Bribes can be purchased for $1 gps each.");
 			case INDUCEMENT_BRIBES_REDUCED_COST:
@@ -421,7 +427,7 @@ public class GameOptionFactory {
 					.setMessageTrue("Kick use is decided after the roll")
 					.setMessageFalse("Kick use has to be decided before the roll");
 			case GRAB_CANCELS_SIDESTEP_DURING_BLITZ:
-				return new GameOptionBoolean(pOptionId).setDefault(false)
+				return new GameOptionBoolean(pOptionId).setDefault(true)
 					.setMessageTrue("Grab can cancel Sidestep during Blitz actions")
 					.setMessageFalse("Grab cannot be used during Blitz actions");
 			case BOMB_TEAM_MATE_KNOCK_DOWN_CAUSES_TURNOVER:

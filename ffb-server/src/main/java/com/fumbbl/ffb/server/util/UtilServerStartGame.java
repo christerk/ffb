@@ -324,6 +324,12 @@ public class UtilServerStartGame {
 			GameOptionBoolean bombBounce = (GameOptionBoolean) optionFactory.createGameOption(GameOptionId.BOMB_BOUNCES_ON_EMPTY_SQUARES);
 			bombBounce.setValue(false);
 			game.getOptions().addOption(bombBounce);
+			GameOptionInt pastries = (GameOptionInt) optionFactory.createGameOption(GameOptionId.INDUCEMENT_BRETONNIAN_PASTRIES_MAX);
+			pastries.setValue(5);
+			game.getOptions().addOption(pastries);
+			GameOptionBoolean preDefined = (GameOptionBoolean) optionFactory.createGameOption(GameOptionId.USE_PREDEFINED_INDUCEMENTS);
+			preDefined.setValue(true);
+		//	game.getOptions().addOption(preDefined);
 		}
 	}
 

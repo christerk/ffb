@@ -5,6 +5,7 @@ import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.util.ArrayTool;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -24,11 +25,11 @@ public class JsonStringListMapOption extends JsonAbstractOption {
 				JsonObject wrappedObject = (JsonObject) jsonValue;
 				for (String name : wrappedObject.names()) {
 					String[] value = new JsonStringArrayOption(name).getFrom(source, wrappedObject);
+					List<String> list = new ArrayList<>();
 					if (ArrayTool.isProvided(value)) {
-						map.put(name, Arrays.asList(value));
-					} else {
-						map.put(name, null);
+						list.addAll(Arrays.asList(value));
 					}
+					map.put(name, list);
 				}
 			}
 

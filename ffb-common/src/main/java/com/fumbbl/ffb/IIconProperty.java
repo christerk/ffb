@@ -106,6 +106,7 @@ public interface IIconProperty {
 	String RESOURCE_COUNTER_SPRITE = "resource.counter.sprite";
 	String RESOURCE_RE_ROLL_ARGUE = "resource.reRoll.argue";
 	String RESOURCE_BIASED_REF = "resource.biased.ref";
+	String RESOURCE_PASTRIES = "resource.pastries";
 
 	// Dice
 	String DICE_BLOCK_1 = "dice.block.1";
@@ -204,6 +205,8 @@ public interface IIconProperty {
 	String ACTION_CHOMP = "action.chomp";
 	String ACTION_PUNT = "action.punt";
 	String ACTION_ILL_CARRY_YOU = "action.illCarryYou";
+	String ACTION_SQUIG_RAGE = "action.squigRage";
+	String ACTION_CHANGE_ACTION = "action.changeAction";
 
 	// Overlays
 	String SKETCH_DELETE = "overlays.trash";
