@@ -62,7 +62,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -82,8 +81,9 @@ public final class StepBuyInducements extends AbstractStep {
 	private Integer availableInducementGoldAway;
 	private Integer usedInducementGoldHome = 0;
 	private Integer usedInducementGoldAway = 0;
-	private transient int pettyCash, treasury;
+	private int pettyCash, treasury;
 	private boolean parallel;
+	private transient boolean predefined;
 	private Phase phase = Phase.INIT;
 	private int prayersBoughtHome, prayersBoughtAway;
 
@@ -174,20 +174,7 @@ public final class StepBuyInducements extends AbstractStep {
 		InducementSet inducementSet = buyInducementsCommand.getInducementSet();
 		int inducementCost = inducementCosts(team, inducementSet);
 
-		InducementTypeFactory factory = getGameState().getGame().getFactory(FactoryType.Factory.INDUCEMENT_TYPE);
-		factory.allTypes().stream().filter(type -> type.getUsages().contains(Usage.GAME_MODIFICATION)).findFirst()
-			.ifPresent(type -> {
-				if (inducementSet.getInducementTypes().contains(type)) {
-					Inducement prayers = inducementSet.get(type);
-					inducementSet.removeInducement(prayers);
-					if (team == getGameState().getGame().getTeamHome()) {
-						prayersBoughtHome = prayers.getValue();
-					} else {
-						prayersBoughtAway = prayers.getValue();
-					}
-				}
-			}
-		);
+		extractPrayers(team, inducementSet);
 
 		turnData.getInducementSet().add(inducementSet);
 		int starCost = addStarPlayers(team, buyInducementsCommand.getStarPlayerPositionIds());
@@ -202,6 +189,48 @@ public final class StepBuyInducements extends AbstractStep {
 					(usedInducementGold) + " vs available " + (availableInducementGold));
 		}
 		return usedInducementGold;
+	}
+
+	/**
+	 * Prayers are rolled in a separate step, so they are only counted here and do not stay in the inducement set.
+	 */
+	private void extractPrayers(Team team, InducementSet inducementSet) {
+		InducementTypeFactory factory = getGameState().getGame().getFactory(FactoryType.Factory.INDUCEMENT_TYPE);
+		factory.allTypes().stream().filter(type -> type.getUsages().contains(Usage.GAME_MODIFICATION)).findFirst()
+			.ifPresent(type -> {
+				if (inducementSet.getInducementTypes().contains(type)) {
+					Inducement prayers = inducementSet.get(type);
+					inducementSet.removeInducement(prayers);
+					if (team == getGameState().getGame().getTeamHome()) {
+						prayersBoughtHome = prayers.getValue();
+					} else {
+						prayersBoughtAway = prayers.getValue();
+					}
+				}
+			}
+		);
+	}
+
+	private int addPredefinedInducements(TurnData turnData, Team team) {
+		InducementSet predefinedSet = team.getInducementSet();
+		if (predefinedSet == null) {
+			return 0;
+		}
+
+		InducementSet inducementSet = new InducementSet();
+		inducementSet.add(predefinedSet);
+		extractPrayers(team, inducementSet);
+
+		turnData.getInducementSet().add(inducementSet);
+		int starCost = 0;
+		String[] starPlayerPositionIds = predefinedSet.getStarPlayerPositionIds();
+		if (ArrayTool.isProvided(starPlayerPositionIds)) {
+			InducementTypeFactory factory = getGameState().getGame().getFactory(FactoryType.Factory.INDUCEMENT_TYPE);
+			factory.allTypes().stream().filter(type -> type.hasUsage(Usage.STAR)).findFirst().ifPresent(
+				type -> turnData.getInducementSet().addInducement(new Inducement(type, starPlayerPositionIds.length)));
+			starCost = addStarPlayers(team, starPlayerPositionIds);
+		}
+		return starCost + inducementCosts(team, predefinedSet);
 	}
 
 	private void executeStep() {
@@ -227,39 +256,14 @@ public final class StepBuyInducements extends AbstractStep {
 	private void init(Game game) {
 		if (!UtilGameOption.isOptionEnabled(game, GameOptionId.INDUCEMENTS)) {
 			phase = Phase.DONE;
-		} else if (UtilGameOption.isOptionEnabled(game, GameOptionId.USE_PREDEFINED_INDUCEMENTS)) {
-			// Default the gold fields: a team without an inducement set never enters its block below,
-			// and leaveStep() unboxes these unconditionally.
-			usedInducementGoldHome = 0;
 			availableInducementGoldHome = 0;
-			usedInducementGoldAway = 0;
 			availableInducementGoldAway = 0;
-			Optional<InducementType> starType =
-				((InducementTypeFactory) game.getFactory(FactoryType.Factory.INDUCEMENT_TYPE)).allTypes().stream()
-					.filter(type -> type.hasUsage(Usage.STAR)).findFirst();
-			if (starType.isPresent() && game.getTeamHome().getInducementSet() != null) {
-				game.getTurnDataHome().getInducementSet().add(game.getTeamHome().getInducementSet());
-				String[] starPlayerPositionIds = game.getTeamHome().getInducementSet().getStarPlayerPositionIds();
-				if (ArrayTool.isProvided(starPlayerPositionIds)) {
-					game.getTurnDataHome().getInducementSet()
-						.addInducement(new Inducement(starType.get(), starPlayerPositionIds.length));
-					addStarPlayers(game.getTeamHome(), starPlayerPositionIds);
-				}
-				// availableInducementGoldHome was never assigned on this path; use the predefined set's actual cost so TV and unspent gold stay correct.
-				usedInducementGoldHome = inducementCosts(game.getTeamHome(), game.getTeamHome().getInducementSet());
-				availableInducementGoldHome = usedInducementGoldHome;
-			}
-			if (starType.isPresent() && game.getTeamAway().getInducementSet() != null) {
-				game.getTurnDataAway().getInducementSet().add(game.getTeamAway().getInducementSet());
-				String[] starPlayerPositionIds = game.getTeamAway().getInducementSet().getStarPlayerPositionIds();
-				if (ArrayTool.isProvided(starPlayerPositionIds)) {
-					game.getTurnDataAway().getInducementSet()
-						.addInducement(new Inducement(starType.get(), starPlayerPositionIds.length));
-					addStarPlayers(game.getTeamAway(), starPlayerPositionIds);
-				}
-				usedInducementGoldAway = inducementCosts(game.getTeamAway(), game.getTeamAway().getInducementSet());
-				availableInducementGoldAway = usedInducementGoldAway;
-			}
+		} else if (UtilGameOption.isOptionEnabled(game, GameOptionId.USE_PREDEFINED_INDUCEMENTS)) {
+			usedInducementGoldHome = addPredefinedInducements(game.getTurnDataHome(), game.getTeamHome());
+			availableInducementGoldHome = usedInducementGoldHome;
+			usedInducementGoldAway = addPredefinedInducements(game.getTurnDataAway(), game.getTeamAway());
+			availableInducementGoldAway = usedInducementGoldAway;
+			predefined = true;
 			phase = Phase.DONE;
 
 		} else {
@@ -605,7 +609,7 @@ public final class StepBuyInducements extends AbstractStep {
 		Team teamAway = getGameState().getGame().getTeamAway();
 		int newTvAway = getNewTv(usedInducementGoldAway, teamAway);
 
-		if (parallel) {
+		if (parallel || predefined) {
 			getResult().addReport(generateReport(teamHome, usedInducementGoldHome, newTvHome, prayersBoughtHome));
 			getResult().addReport(generateReport(teamAway, usedInducementGoldAway, newTvAway, prayersBoughtAway));
 		}
@@ -646,14 +650,14 @@ public final class StepBuyInducements extends AbstractStep {
 
 		TeamResult teamResultHome = game.getGameResult().getTeamResultHome();
 		if (teamResultHome.getPettyCashFromTvDiff() == 0 || alwaysUseTreasury) {
-			teamResultHome.setTreasurySpentOnInducements(Math.max(0, usedInducementGoldHome - freeCash));
+			teamResultHome.setTreasurySpentOnInducements(treasurySpent(usedInducementGoldHome, freeCash));
 		} else {
 			setUnderDogCashValues(teamResultHome, usedInducementGoldHome, availableInducementGoldHome, freeCash);
 		}
 
 		TeamResult teamResultAway = game.getGameResult().getTeamResultAway();
 		if (teamResultAway.getPettyCashFromTvDiff() == 0 || alwaysUseTreasury) {
-			teamResultAway.setTreasurySpentOnInducements(Math.max(0, usedInducementGoldAway - freeCash));
+			teamResultAway.setTreasurySpentOnInducements(treasurySpent(usedInducementGoldAway, freeCash));
 		} else {
 			setUnderDogCashValues(teamResultAway, usedInducementGoldAway, availableInducementGoldAway, freeCash);
 		}
@@ -688,6 +692,13 @@ public final class StepBuyInducements extends AbstractStep {
 		getResult().setNextAction(StepAction.NEXT_STEP);
 	}
 
+	/**
+	 * Predefined inducements only count towards the team value, they are not paid from the treasury.
+	 */
+	private int treasurySpent(int usedInducementGold, int freeCash) {
+		return predefined ? 0 : Math.max(0, usedInducementGold - freeCash);
+	}
+
 	private int getNewTv(Integer usedInducementGoldHome, Team teamHome) {
 		return teamHome.getTeamValue() + usedInducementGoldHome;
 	}
@@ -701,7 +712,7 @@ public final class StepBuyInducements extends AbstractStep {
 
 		int usedPettyCash = usedInducementGold - treasurySpentOnInducements - freeCash;
 
-		teamResult.setPettyCashUsed(Math.min(usedPettyCash, availableInducementGold - freeCash));
+		teamResult.setPettyCashUsed(Math.max(0, Math.min(usedPettyCash, availableInducementGold - freeCash)));
 
 
 	}
@@ -765,6 +776,12 @@ public final class StepBuyInducements extends AbstractStep {
 
 		IServerJsonOption.STEP_PHASE.addTo(jsonObject, phase.name());
 		IServerJsonOption.INDUCEMENTS_SELECTED_PARALLEL.addTo(jsonObject, parallel);
+		IServerJsonOption.GOLD_USED_AWAY.addTo(jsonObject, usedInducementGoldAway);
+		IServerJsonOption.GOLD_USED_HOME.addTo(jsonObject, usedInducementGoldHome);
+		IServerJsonOption.PRAYERS_BOUGHT_AWAY.addTo(jsonObject, prayersBoughtAway);
+		IServerJsonOption.PRAYERS_BOUGHT_HOME.addTo(jsonObject, prayersBoughtHome);
+		IServerJsonOption.PETTY_CASH.addTo(jsonObject, pettyCash);
+		IServerJsonOption.TREASURY.addTo(jsonObject, treasury);
 		return jsonObject;
 	}
 
@@ -772,8 +789,13 @@ public final class StepBuyInducements extends AbstractStep {
 	public StepBuyInducements initFrom(IFactorySource source, JsonValue jsonValue) {
 		super.initFrom(source, jsonValue);
 		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
-		availableInducementGoldAway = IServerJsonOption.INDUCEMENT_GOLD_AWAY.getFrom(source, jsonObject);
-		availableInducementGoldHome = IServerJsonOption.INDUCEMENT_GOLD_HOME.getFrom(source, jsonObject);
+		// a missing value means the team has not been asked yet, see swapTeam()
+		availableInducementGoldAway = IServerJsonOption.INDUCEMENT_GOLD_AWAY.isDefinedIn(jsonObject)
+			? IServerJsonOption.INDUCEMENT_GOLD_AWAY.getFrom(source, jsonObject) : null;
+		availableInducementGoldHome = IServerJsonOption.INDUCEMENT_GOLD_HOME.isDefinedIn(jsonObject)
+			? IServerJsonOption.INDUCEMENT_GOLD_HOME.getFrom(source, jsonObject) : null;
+		usedInducementGoldAway = IServerJsonOption.GOLD_USED_AWAY.getFrom(source, jsonObject);
+		usedInducementGoldHome = IServerJsonOption.GOLD_USED_HOME.getFrom(source, jsonObject);
 
 		JsonArray commandArray = IServerJsonOption.INDUCEMENT_COMMANDS.getFrom(source, jsonObject);
 
@@ -785,6 +807,10 @@ public final class StepBuyInducements extends AbstractStep {
 		phase = Phase.valueOf(IServerJsonOption.STEP_PHASE.getFrom(source, jsonObject));
 
 		parallel = toPrimitive(IServerJsonOption.INDUCEMENTS_SELECTED_PARALLEL.getFrom(source, jsonObject));
+		pettyCash = IServerJsonOption.PETTY_CASH.getFrom(source, jsonObject);
+		treasury = IServerJsonOption.TREASURY.getFrom(source, jsonObject);
+		prayersBoughtAway = IServerJsonOption.PRAYERS_BOUGHT_AWAY.getFrom(source, jsonObject);
+		prayersBoughtHome = IServerJsonOption.PRAYERS_BOUGHT_HOME.getFrom(source, jsonObject);
 
 		return this;
 	}
