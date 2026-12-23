@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
 import java.util.Collections;
+import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -50,16 +51,20 @@ class ServerCommandHandlerJoinApprovedTest {
 	private final Session newSession = openSession();
 
 	private ServerCommunication communication;
+	private GameCache gameCache;
+	private GameState gameState;
+	private Game game;
+	private Team awayTeam;
 	private ServerCommandHandlerJoinApproved handler;
 
 	@BeforeEach
 	void setUp() {
 		FantasyFootballServer server = mock(FantasyFootballServer.class);
-		GameCache gameCache = mock(GameCache.class);
-		GameState gameState = mock(GameState.class);
-		Game game = mock(Game.class);
+		gameCache = mock(GameCache.class);
+		gameState = mock(GameState.class);
+		game = mock(Game.class);
 		Team homeTeam = mock(Team.class);
-		Team awayTeam = mock(Team.class);
+		awayTeam = mock(Team.class);
 		DbQueryFactory queryFactory = mock(DbQueryFactory.class);
 		DbUserSettingsQuery settingsQuery = mock(DbUserSettingsQuery.class);
 		communication = mock(ServerCommunication.class);
@@ -139,6 +144,40 @@ class ServerCommandHandlerJoinApprovedTest {
 		// the handler needs the session to pause the game
 		assertSame(oldSession, sessionManager.getSessionOfAwayCoach(GAME_ID));
 		verify(communication).close(oldSession);
+	}
+
+	@Test
+	void droppingPlayerSessionStopsTurnTimerAndPausesActiveGame() {
+		when(gameState.getStatus()).thenReturn(GameStatus.ACTIVE);
+		when(game.getStarted()).thenReturn(new Date());
+		addSession(oldSession, HOME_COACH, ClientMode.PLAYER, true);
+
+		join(HOME_COACH, ClientMode.PLAYER);
+
+		verify(gameState).setTurnTimeStarted(0);
+		verify(gameState).setStatus(GameStatus.PAUSED);
+		verify(gameCache).queueDbUpdate(gameState, true);
+	}
+
+	@Test
+	void gameIsKeptWhenRejoiningSessionReplacesDroppedSession() {
+		addSession(oldSession, HOME_COACH, ClientMode.PLAYER, true);
+
+		join(HOME_COACH, ClientMode.PLAYER);
+
+		verify(gameState, never()).setStatus(any());
+		verify(gameCache, never()).closeGame(GAME_ID);
+	}
+
+	@Test
+	void gameIsClosedWhenRejoiningSessionCannotReplaceDroppedSession() {
+		// same team on both sides, so the join is refused
+		when(awayTeam.getId()).thenReturn("home");
+		addSession(oldSession, HOME_COACH, ClientMode.PLAYER, true);
+
+		join(HOME_COACH, ClientMode.PLAYER);
+
+		verify(gameCache).closeGame(GAME_ID);
 	}
 
 	private void addSession(Session session, String coach, ClientMode mode, boolean homeCoach) {

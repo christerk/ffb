@@ -154,9 +154,8 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 				|| pJoinApprovedCommand.getCoach().equalsIgnoreCase(game.getTeamAway().getCoach())) {
 			getServer().getDebugLog().log(IServerLogLevel.WARN, pGameState.getId(),
 				"Joining without team");
-			if (!game.isTesting()) {
-				dropOtherSessionWithThisCoach(pGameState, pJoinApprovedCommand.getCoach(), pSession);
-			}
+			boolean dropped = !game.isTesting()
+				&& dropOtherSessionWithThisCoach(pGameState, pJoinApprovedCommand.getCoach(), pSession);
 			boolean homeTeam = pJoinApprovedCommand.getCoach().equalsIgnoreCase(game.getTeamHome().getCoach());
 			if (UtilServerStartGame.joinGameAsPlayerAndCheckIfReadyToStart(pGameState, pSession,
 				pJoinApprovedCommand.getCoach(), homeTeam, pJoinApprovedCommand.getAccountProperties())) {
@@ -182,6 +181,9 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 					UtilServerStartGame.startGame(pGameState);
 				}
 			}
+			if (dropped) {
+				closeGameIfAbandoned(pGameState, pSession);
+			}
 		}
 	}
 
@@ -189,10 +191,10 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 			Session pSession) {
 		if ((pGameState != null) && StringTool.isProvided(pJoinApprovedCommand.getTeamId())) {
 			Game game = pGameState.getGame();
-			if (!game.isTesting()) {
-				dropOtherSessionWithThisCoach(pGameState, pJoinApprovedCommand.getCoach(), pSession);
-			}
+			boolean dropped = !game.isTesting()
+				&& dropOtherSessionWithThisCoach(pGameState, pJoinApprovedCommand.getCoach(), pSession);
 			if (getServer().getMode() == ServerMode.FUMBBL) {
+				// a failing team request closes the game itself
 				getServer().getRequestProcessor().add(new FumbblRequestLoadTeam(pGameState, pJoinApprovedCommand.getCoach(),
 					pJoinApprovedCommand.getTeamId(), null, pSession, pJoinApprovedCommand.getAccountProperties()));
 			} else {
@@ -212,6 +214,9 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 					getServer().getGameCache().addTeamToGame(pGameState, teamAway, false);
 					UtilServerStartGame.startGame(pGameState);
 				}
+				if (dropped) {
+					closeGameIfAbandoned(pGameState, pSession);
+				}
 			}
 		}
 	}
@@ -228,10 +233,10 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 	 * the removal, so the previous session would still be found as the session of the home or away coach while the game
 	 * is started. The new session would then be treated as a spectator and receive the game from the wrong perspective.
 	 */
-	private void dropOtherSessionWithThisCoach(GameState gameState, String coach, Session session) {
+	private boolean dropOtherSessionWithThisCoach(GameState gameState, String coach, Session session) {
 		Session otherSession = findOtherSessionWithThisCoach(gameState, coach, session);
 		if (otherSession == null) {
-			return;
+			return false;
 		}
 
 		SessionManager sessionManager = getServer().getSessionManager();
@@ -243,7 +248,20 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 		sessionManager.removeSession(otherSession);
 		communication.close(otherSession);
 
-		// the handler for the closed socket no longer knows the session, so the other clients have to be informed here
+		// the handler for the closed socket no longer knows the session, so its bookkeeping has to be done here
+		if (otherMode == ClientMode.PLAYER) {
+			long currentTimeMillis = System.currentTimeMillis();
+			UtilServerTimer.syncTime(gameState, currentTimeMillis);
+			UtilServerTimer.stopTurnTimer(gameState, currentTimeMillis);
+		}
+		if ((GameStatus.ACTIVE == gameState.getStatus())
+			&& ((sessionManager.getSessionOfHomeCoach(gameState.getId()) == null)
+			|| (sessionManager.getSessionOfAwayCoach(gameState.getId()) == null))) {
+			gameState.setStatus(GameStatus.PAUSED);
+			getServer().getGameCache().queueDbUpdate(gameState, true);
+			gameState.fetchChanges(); // remove all changes from queue
+		}
+
 		Session[] remainingSessions = sessionManager.getSessionsForGameId(gameState.getId());
 		if (!hideLeaveCommand && ArrayTool.isProvided(remainingSessions)) {
 			List<String> spectators = new ArrayList<>();
@@ -254,6 +272,19 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 				}
 			}
 			communication.sendLeave(remainingSessions, otherCoach, otherMode, spectators);
+		}
+		return true;
+	}
+
+	/**
+	 * Closes the game if the joining session could not replace the dropped one and no other session is left, as the
+	 * handler for the closed socket of the dropped session would have done.
+	 */
+	private void closeGameIfAbandoned(GameState gameState, Session session) {
+		SessionManager sessionManager = getServer().getSessionManager();
+		if ((sessionManager.getGameIdForSession(session) != gameState.getId())
+			&& !ArrayTool.isProvided(sessionManager.getSessionsForGameId(gameState.getId()))) {
+			getServer().getGameCache().closeGame(gameState.getId());
 		}
 	}
 
