@@ -65,15 +65,12 @@ public class FieldLayerPlayers extends FieldLayer {
 		if (pCoordinate != null) {
 			List<Player<?>> players = getClient().getGame().getFieldModel().getPlayers(pCoordinate);
 			if (players != null) {
+				PlayerIconFactory playerIconFactory = getClient().getUserInterface().getPlayerIconFactory();
+				Dimension maxIconSize = pitchDimensionProvider.unscaledDimension(Component.MAX_ICON);
 				for (Player<?> player : players) {
-					PlayerIconFactory playerIconFactory = getClient().getUserInterface().getPlayerIconFactory();
-					BufferedImage icon = playerIconFactory.getIcon(getClient(), player, pitchDimensionProvider);
-					if (icon != null) {
-						Graphics2D graphics = createSpriteGraphics(pG2d, pCoordinate, icon, 1.0);
-						graphics.drawImage(icon, 0, 0, null);
-						playerIconFactory.drawPlayerMarkings(getClient(), player, graphics, icon.getWidth(), icon.getHeight());
-						graphics.dispose();
-					}
+					Graphics2D graphics = createSpriteGraphics(pG2d, pCoordinate, maxIconSize, 1.0);
+					playerIconFactory.drawPlayer(getClient(), player, graphics, pitchDimensionProvider);
+					graphics.dispose();
 				}
 			}
 		}

@@ -62,10 +62,10 @@ public abstract class FieldLayer {
 	}
 	
 	protected Graphics2D createSpriteGraphics(Graphics2D graphics, FieldCoordinate coordinate,
-			BufferedImage image, double scaleFactor) {
+			Dimension size, double scaleFactor) {
 		Graphics2D sprite = (Graphics2D) graphics.create();
 		sprite.transform(pitchViewport.uprightToLocalTransform(
-				coordinate, image.getWidth(), image.getHeight(), scaleFactor));
+				coordinate, size.width, size.height, scaleFactor));
 		return sprite;
 	}
 
