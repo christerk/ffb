@@ -23,6 +23,13 @@
 		<rule>Masters of Undeath</rule>
 	</specialRules>
 
+	<inducementSet>
+		<inducement type="bribes" value="2" uses="0"/>
+		<starPlayerSet>
+			<starPlayer positionId="goblin.Fungus"/>
+		</starPlayerSet>
+	</inducementSet>
+
 	<player nr="1" id="teamGoblinKalimar1">
 		<name>Troll1</name>
 		<gender>male</gender>
