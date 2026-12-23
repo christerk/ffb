@@ -24,10 +24,13 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.ServerMode;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.net.ServerCommunication;
+import com.fumbbl.ffb.server.net.SessionManager;
 import com.fumbbl.ffb.server.step.IStep;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.xml.XmlHandler;
+
+import org.eclipse.jetty.websocket.api.Session;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.xml.sax.InputSource;
@@ -41,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.when;
 
 /**
  * Reloads the step while the coaches select their inducements, the overdog (away) chooses before the underdog (home).
@@ -51,6 +55,9 @@ class StepBuyInducementsTest {
 	private static final int TV_DIFFERENCE = 100000;
 	private static final int WIZARD_COST = 150000;
 
+	private final Session homeSession = mock(Session.class);
+	private final Session awaySession = mock(Session.class);
+
 	private GameState gameState;
 	private Game game;
 
@@ -60,6 +67,8 @@ class StepBuyInducementsTest {
 		doReturn(mock(ServerCommunication.class)).when(server).getCommunication();
 		server.setDebugLog(mock(DebugLog.class));
 		doReturn(mock(DbUpdater.class)).when(server).getDbUpdater();
+		SessionManager sessionManager = mock(SessionManager.class);
+		doReturn(sessionManager).when(server).getSessionManager();
 
 		gameState = new GameState(server);
 		game = gameState.getGame();
@@ -69,6 +78,8 @@ class StepBuyInducementsTest {
 		game.initializeRules();
 		game.setTeamHome(createTeam("home", TV));
 		game.setTeamAway(createTeam("away", TV + TV_DIFFERENCE));
+		when(sessionManager.getSessionOfHomeCoach(gameState.getId())).thenReturn(homeSession);
+		when(sessionManager.getSessionOfAwayCoach(gameState.getId())).thenReturn(awaySession);
 	}
 
 	@Test
@@ -144,7 +155,7 @@ class StepBuyInducementsTest {
 
 	private ReceivedCommand buy(Team team, InducementSet inducementSet) {
 		return new ReceivedCommand(new ClientCommandBuyInducements(team.getId(), 0, inducementSet, new String[0],
-			new String[0], new Skill[0], new String[0]), null);
+			new String[0], new Skill[0], new String[0]), team == game.getTeamHome() ? homeSession : awaySession);
 	}
 
 	private void addOption(GameOptionId id, String value) {

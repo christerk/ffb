@@ -110,6 +110,10 @@ public final class StepBuyInducements extends AbstractStep {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_BUY_INDUCEMENTS:
 					ClientCommandBuyInducements command = (ClientCommandBuyInducements) pReceivedCommand.getCommand();
+					if (!isFromBuyingCoach(pReceivedCommand, command)) {
+						commandStatus = StepCommandStatus.SKIP_STEP;
+						break;
+					}
 					if (parallel) {
 						buyInducementCommands.add(command);
 					} else {
@@ -135,6 +139,23 @@ public final class StepBuyInducements extends AbstractStep {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	/**
+	 * Only the coach the dialog is currently shown to may buy inducements and only for their own team.
+	 */
+	private boolean isFromBuyingCoach(ReceivedCommand receivedCommand, ClientCommandBuyInducements command) {
+		Game game = getGameState().getGame();
+		switch (phase) {
+			case HOME:
+				return game.getTeamHome().getId().equals(command.getTeamId())
+					&& UtilServerSteps.checkCommandIsFromHomePlayer(getGameState(), receivedCommand);
+			case AWAY:
+				return game.getTeamAway().getId().equals(command.getTeamId())
+					&& UtilServerSteps.checkCommandIsFromAwayPlayer(getGameState(), receivedCommand);
+			default:
+				return false;
+		}
 	}
 
 	private void handleBuyInducements(Game game, ClientCommandBuyInducements buyInducementsCommand) {
