@@ -21,9 +21,11 @@ import com.fumbbl.ffb.server.net.commands.InternalServerCommandJoinApproved;
 import com.fumbbl.ffb.server.request.fumbbl.FumbblRequestCheckGamestate;
 import com.fumbbl.ffb.server.request.fumbbl.FumbblRequestLoadTeam;
 import com.fumbbl.ffb.server.request.fumbbl.FumbblRequestLoadTeamList;
+import com.fumbbl.ffb.server.util.SessionRemovalService;
 import com.fumbbl.ffb.server.util.UtilServerStartGame;
 import com.fumbbl.ffb.server.util.UtilServerTimer;
 import com.fumbbl.ffb.server.util.UtilSkillBehaviours;
+import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.StringTool;
 import org.eclipse.jetty.websocket.api.Session;
 
@@ -150,9 +152,8 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 				|| pJoinApprovedCommand.getCoach().equalsIgnoreCase(game.getTeamAway().getCoach())) {
 			getServer().getDebugLog().log(IServerLogLevel.WARN, pGameState.getId(),
 				"Joining without team");
-			if (!game.isTesting()) {
-				closeOtherSessionWithThisCoach(pGameState, pJoinApprovedCommand.getCoach(), pSession);
-			}
+			boolean dropped = !game.isTesting()
+				&& dropOtherSessionWithThisCoach(pGameState, pJoinApprovedCommand.getCoach(), pSession);
 			boolean homeTeam = pJoinApprovedCommand.getCoach().equalsIgnoreCase(game.getTeamHome().getCoach());
 			if (UtilServerStartGame.joinGameAsPlayerAndCheckIfReadyToStart(pGameState, pSession,
 				pJoinApprovedCommand.getCoach(), homeTeam, pJoinApprovedCommand.getAccountProperties())) {
@@ -178,6 +179,9 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 					UtilServerStartGame.startGame(pGameState);
 				}
 			}
+			if (dropped) {
+				closeGameIfAbandoned(pGameState, pSession);
+			}
 		}
 	}
 
@@ -185,10 +189,10 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 			Session pSession) {
 		if ((pGameState != null) && StringTool.isProvided(pJoinApprovedCommand.getTeamId())) {
 			Game game = pGameState.getGame();
-			if (!game.isTesting()) {
-				closeOtherSessionWithThisCoach(pGameState, pJoinApprovedCommand.getCoach(), pSession);
-			}
+			boolean dropped = !game.isTesting()
+				&& dropOtherSessionWithThisCoach(pGameState, pJoinApprovedCommand.getCoach(), pSession);
 			if (getServer().getMode() == ServerMode.FUMBBL) {
+				// a failing team request closes the game itself
 				getServer().getRequestProcessor().add(new FumbblRequestLoadTeam(pGameState, pJoinApprovedCommand.getCoach(),
 					pJoinApprovedCommand.getTeamId(), null, pSession, pJoinApprovedCommand.getAccountProperties()));
 			} else {
@@ -208,19 +212,57 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 					getServer().getGameCache().addTeamToGame(pGameState, teamAway, false);
 					UtilServerStartGame.startGame(pGameState);
 				}
+				if (dropped) {
+					closeGameIfAbandoned(pGameState, pSession);
+				}
 			}
 		}
 	}
 
 	private void closeOtherSessionWithThisCoach(GameState gameState, String coach, Session session) {
+		Session otherSession = findOtherSessionWithThisCoach(gameState, coach, session);
+		if (otherSession != null) {
+			getServer().getCommunication().close(otherSession);
+		}
+	}
+
+	/**
+	 * Closes the previous session of a coach joining as player and unregisters it right away. Closing alone only queues
+	 * the removal, so the previous session would still be found as the session of the home or away coach while the game
+	 * is started. The new session would then be treated as a spectator and receive the game from the wrong perspective.
+	 */
+	private boolean dropOtherSessionWithThisCoach(GameState gameState, String coach, Session session) {
+		Session otherSession = findOtherSessionWithThisCoach(gameState, coach, session);
+		if (otherSession == null) {
+			return false;
+		}
+
+		// the handler for the closed socket will no longer know the session, so its bookkeeping is done here
+		new SessionRemovalService().removeSession(getServer(), otherSession);
+		getServer().getCommunication().close(otherSession);
+		return true;
+	}
+
+	/**
+	 * Closes the game if the joining session could not replace the dropped one and no other session is left, as the
+	 * handler for the closed socket of the dropped session would have done.
+	 */
+	private void closeGameIfAbandoned(GameState gameState, Session session) {
 		SessionManager sessionManager = getServer().getSessionManager();
-		Session[] allSessions = sessionManager.getSessionsForGameId(gameState.getId());
-		for (Session existingSession : allSessions) {
+		if ((sessionManager.getGameIdForSession(session) != gameState.getId())
+			&& !ArrayTool.isProvided(sessionManager.getSessionsForGameId(gameState.getId()))) {
+			getServer().getGameCache().closeGame(gameState.getId());
+		}
+	}
+
+	private Session findOtherSessionWithThisCoach(GameState gameState, String coach, Session session) {
+		SessionManager sessionManager = getServer().getSessionManager();
+		for (Session existingSession : sessionManager.getSessionsForGameId(gameState.getId())) {
 			if ((session != existingSession) && coach.equalsIgnoreCase(sessionManager.getCoachForSession(existingSession))) {
-				getServer().getCommunication().close(existingSession);
-				break;
+				return existingSession;
 			}
 		}
+		return null;
 	}
 
 	private GameState loadGameStateById(InternalServerCommandJoinApproved pJoinApprovedCommand) {

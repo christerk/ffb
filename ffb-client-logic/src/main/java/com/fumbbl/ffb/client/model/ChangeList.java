@@ -20,10 +20,11 @@ public class ChangeList {
 			.addBugfix("Mighty Blow: A bombardier with Violent Innovator added Mighty Blow to the injury roll of bombs hitting opponents")
 			.addBugfix("Old Pro (2020): After an armour re-roll broke the armour of a player hit by Projectile Vomit or Piling On, the injury roll was not evaluated for the new result")
 			.addBugfix("Game could not be restored (e.g. after a server restart) while a player was falling down after a failed dodge, jump, rush or Ball & Chain move, and Diving Tackle or Arm Bar effects on that fall were lost")
-		);
-
-		versions.add(new VersionChangeList("3.6.1")
+			.addBugfix("Joining a game: When a coach rejoined while their previous connection was still open they could get the view of the other team, e.g. buying inducements for their opponent")
+			.addBugfix("Inducements: The server accepted purchases sent by the other coach")
+			.addBugfix("Games interrupted during the pre-match sequence could not be resumed, they are now recoverable once fans and weather are rolled")
 			.addBehaviorChange("Trickster: Can also be used when targeted by Hypnotic Gaze, Black Ink, \"Excuse Me, Are You a Zoat?\" or Look Into My Eyes")
+			.addBehaviorChange("Predefined inducements: Are no longer paid from the treasury, they only count towards the team value")
 			.addBugfix("Chomp: Using Trickster or Furious Outburst now ends all chomps the player is involved in, both the ones held by them and the ones on them, regardless of where the player is placed")
 			.addBugfix("Diving Tackle: Could be used by players that were chomped or rooted")
 			.addBugfix("Chomp: A blitzing player who had stood up without a roll (MA 3+ or Jump Up) made a regular block instead")
@@ -37,6 +38,17 @@ public class ChangeList {
 			.addBugfix("Diving Catch: Catching an accurate pass in an adjacent square wrongly applied a -1 modifier")
 			.addBugfix("Cheering Fans: The tooltip and kick-off description now state that the extra assist applies to the first block in the team's next turn instead of their next block")
 			.addBugfix("Dodge (2016/2020): A failed dodge away from a player with Tackle still offered a Dodge re-roll, choosing it stalled the game")
+			.addBugfix("Predefined inducements: The cost of star players was not added to the team value and the gold spent")
+			.addBugfix("Predefined inducements: Prayers to Nuffle were charged but never rolled")
+			.addBugfix("Predefined inducements: Were lost when the game was reloaded before the inducements had been applied")
+			.addBugfix("Predefined inducements: The bought inducements were not reported in the game log")
+			.addBugfix("Predefined inducements (2016): Coaches were still asked to buy inducements, and star players were added several times")
+			.addBugfix("Predefined inducements (2020): The game was shut down when a team had predefined inducements")
+			.addBugfix("Inducements (2016): A star player hired by both teams was not removed on the server")
+			.addBugfix("Inducements: The game was shut down when inducements were disabled and the team values differed")
+			.addBugfix("Inducements: The treasury spent by the underdog was not recorded when the game was reloaded while they were buying inducements")
+			.addBugfix("Inducements: The underdog was not asked to buy inducements when the game was reloaded while the overdog was buying")
+			.addBugfix("Inducements: The overdog's purchases were not charged, not added to the team value and their Prayers to Nuffle were not rolled when the game was reloaded while the underdog was buying")
 		);
 
 		versions.add(new VersionChangeList("3.6.0")

@@ -489,6 +489,10 @@ public class Team implements IXmlSerializable, IJsonSerializable {
 			IJsonOption.ROSTER.addTo(jsonObject, fRoster.toJsonValue());
 		}
 
+		if (fInducementSet != null) {
+			IJsonOption.INDUCEMENT_SET.addTo(jsonObject, fInducementSet.toJsonValue());
+		}
+
 		return jsonObject;
 
 	}
@@ -530,6 +534,9 @@ public class Team implements IXmlSerializable, IJsonSerializable {
 			roster = new Roster().initFrom(source, rosterObject);
 		}
 		updateRoster(roster, false, source);
+
+		JsonObject inducementSetObject = IJsonOption.INDUCEMENT_SET.getFrom(source, jsonObject);
+		fInducementSet = (inducementSetObject != null) ? new InducementSet().initFrom(source, inducementSetObject) : null;
 
 		return this;
 
