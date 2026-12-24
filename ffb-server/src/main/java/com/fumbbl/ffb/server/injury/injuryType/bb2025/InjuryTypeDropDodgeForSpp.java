@@ -1,0 +1,126 @@
+package com.fumbbl.ffb.server.injury.injuryType.bb2025;
+
+import com.fumbbl.ffb.FactoryType;
+import com.fumbbl.ffb.FieldCoordinate;
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.factory.IFactorySource;
+import com.fumbbl.ffb.factory.InjuryModifierFactory;
+import com.fumbbl.ffb.injury.bb2025.DropDodgeForSpp;
+import com.fumbbl.ffb.injury.context.InjuryContext;
+import com.fumbbl.ffb.json.UtilJson;
+import com.fumbbl.ffb.model.Game;
+import com.fumbbl.ffb.model.Player;
+import com.fumbbl.ffb.model.property.NamedProperties;
+import com.fumbbl.ffb.model.skill.Skill;
+import com.fumbbl.ffb.server.DiceInterpreter;
+import com.fumbbl.ffb.server.DiceRoller;
+import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.IServerJsonOption;
+import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
+import com.fumbbl.ffb.util.UtilCards;
+
+import com.eclipsesource.json.JsonObject;
+import com.eclipsesource.json.JsonValue;
+
+import java.util.Optional;
+
+
+@RulesCollection(Rules.BB2025)
+public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer<DropDodgeForSpp> {
+
+	private String armBarPlayerId;
+
+	/**
+	 * Only used when restoring from json, the Arm Bar player is restored by {@link #initFrom(IFactorySource, JsonValue)}.
+	 */
+	public InjuryTypeDropDodgeForSpp() {
+		this(null);
+	}
+
+	public InjuryTypeDropDodgeForSpp(Player<?> armBarPlayer) {
+		super(new DropDodgeForSpp());
+		this.armBarPlayerId = armBarPlayer != null ? armBarPlayer.getId() : null;
+	}
+
+	@Override
+	public JsonObject toJsonValue() {
+		JsonObject jsonObject = super.toJsonValue();
+		IServerJsonOption.ARM_BAR_PLAYER_ID.addTo(jsonObject, armBarPlayerId);
+		return jsonObject;
+	}
+
+	@Override
+	public InjuryTypeDropDodgeForSpp initFrom(IFactorySource source, JsonValue jsonValue) {
+		super.initFrom(source, jsonValue);
+		armBarPlayerId = IServerJsonOption.ARM_BAR_PLAYER_ID.getFrom(source, UtilJson.toJsonObject(jsonValue));
+		return this;
+	}
+
+	@Override
+	protected void armourRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
+		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate,
+		DiceInterpreter diceInterpreter, InjuryContext injuryContext, boolean roll) {
+
+		Player<?> armBarPlayer = game.getPlayerById(armBarPlayerId);
+		if (armBarPlayer != null) {
+			injuryContext.setAttackerId(armBarPlayer.getId());
+		}
+
+		if (!injuryContext.isArmorBroken()) {
+			if (roll) {
+				injuryContext.setArmorRoll(diceRoller.rollArmour());
+			}
+			if (UtilCards.hasUnusedSkillWithProperty(defender, NamedProperties.ignoresArmourModifiersFromSkills)) {
+				injuryContext.addArmorModifiers(defender.getSkillWithProperty(NamedProperties.ignoresArmourModifiersFromSkills).getArmorModifiers());
+			} else {
+				Optional.ofNullable(defender.getSkillWithProperty(NamedProperties.blocksLikeChainsaw))
+					.ifPresent(skill -> skill.getArmorModifiers().forEach(injuryContext::addArmorModifier));
+			}
+			injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
+		}
+
+		Skill avOrInjModifierSkill = avOrInjModifierSkill(armBarPlayer, defender);
+
+		if (!injuryContext.isArmorBroken() && avOrInjModifierSkill != null) {
+			avOrInjModifierSkill.getArmorModifiers().forEach(injuryContext::addArmorModifier);
+			injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
+		}
+	}
+
+	@Override
+	protected void injuryRoll(Game game, GameState gameState, DiceRoller diceRoller, Player<?> attacker,
+		Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate,
+		InjuryContext injuryContext) {
+
+		Player<?> armBarPlayer = game.getPlayerById(armBarPlayerId);
+		if (armBarPlayer != null) {
+			injuryContext.setAttackerId(armBarPlayer.getId());
+		}
+
+		Skill avOrInjModifierSkill = avOrInjModifierSkill(armBarPlayer, defender);
+
+		if (avOrInjModifierSkill != null
+			&& avOrInjModifierSkill.getArmorModifiers().stream().anyMatch(injuryContext::hasArmorModifier)) {
+			avOrInjModifierSkill = null;
+		}
+
+		injuryContext.setInjuryRoll(diceRoller.rollInjury());
+		InjuryModifierFactory factory = game.getFactory(FactoryType.Factory.INJURY_MODIFIER);
+		factory.findInjuryModifiers(game, injuryContext, attacker,
+			defender, isStab(), isFoul(), isVomitLike()).forEach(injuryModifier -> injuryContext.addInjuryModifier(injuryModifier));
+		if (avOrInjModifierSkill != null) {
+			avOrInjModifierSkill.getInjuryModifiers().forEach(injuryContext::addInjuryModifier);
+		}
+
+		setInjury(defender, gameState, diceRoller, injuryContext);
+	}
+
+	private Skill avOrInjModifierSkill(Player<?> armBarPlayer, Player<?> defender) {
+		if (armBarPlayer != null && !UtilCards.hasUnusedSkillWithProperty(defender, NamedProperties.ignoresArmourModifiersFromSkills)) {
+			return armBarPlayer.getSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnDodge);
+		}
+
+		return null;
+	}
+}

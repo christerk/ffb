@@ -610,6 +610,7 @@ public interface IJsonOption {
 	JsonBooleanOption TIMEOUT_ENFORCED = new JsonBooleanOption("timeoutEnforced");
 	JsonBooleanOption TIMEOUT_POSSIBLE = new JsonBooleanOption("timeoutPossible");
 	JsonLongOption TIMESTAMP = new JsonLongOption("timestamp");
+	JsonStringOption TITLE = new JsonStringOption("title");
 	JsonFieldCoordinateOption TOP_LEFT = new JsonFieldCoordinateOption("topLeft");
 	JsonIntOption TOTAL_NR_OF_COMMANDS = new JsonIntOption("totalNrOfCommands");
 	JsonIntOption TOUCHDOWNS = new JsonIntOption("touchdowns");

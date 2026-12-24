@@ -19,8 +19,9 @@ import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeChainsaw;
-import com.fumbbl.ffb.server.model.DropPlayerContext;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeChainsaw;
+import com.fumbbl.ffb.server.model.DropPlayerContextBuilder;
+import com.fumbbl.ffb.server.model.InjuryTurnoverRule;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStepWithReRoll;
 import com.fumbbl.ffb.server.step.StepAction;
@@ -34,7 +35,6 @@ import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
-import com.fumbbl.ffb.util.UtilPlayer;
 
 /**
  * Step in foul sequence to handle skill CHAINSAW.
@@ -137,18 +137,14 @@ public class StepFoulChainsaw extends AbstractStepWithReRoll {
 				InjuryResult injuryResultAttacker = UtilServerInjury.handleInjury(this, new InjuryTypeChainsaw(), null,
 					actingPlayer.getPlayer(), attackerCoordinate, null, null, ApothecaryMode.ATTACKER);
 
-				boolean causesTurnOver = UtilPlayer.hasBall(game, actingPlayer.getPlayer());
-				if (injuryResultAttacker.injuryContext().isArmorBroken()) {
-					if (!GameOptionString.CHAINSAW_TURNOVER_NEVER.equalsIgnoreCase(chainsawOption)) {
-						causesTurnOver = true;
-					}
-				} else if (GameOptionString.CHAINSAW_TURNOVER_KICKBACK.equals(chainsawOption)) {
-					publishParameter(new StepParameter(StepParameterKey.END_TURN, true));
-				}
+				boolean kickBack = GameOptionString.CHAINSAW_TURNOVER_KICKBACK.equals(chainsawOption);
 
+				// the turnover is decided by the drop step on the final result of the injury chain
 				publishParameter(StepParameter.from(StepParameterKey.DROP_PLAYER_CONTEXT,
-					new DropPlayerContext(injuryResultAttacker, causesTurnOver, true, fGotoLabelOnFailure,
-						actingPlayer.getPlayerId(), ApothecaryMode.ATTACKER, false)));
+					DropPlayerContextBuilder.builder().injuryResult(injuryResultAttacker)
+						.eligibleForSafePairOfHands(true).label(fGotoLabelOnFailure).playerId(actingPlayer.getPlayerId())
+						.apothecaryMode(ApothecaryMode.ATTACKER).endTurnWithoutKnockdown(kickBack)
+						.injuryTurnoverRule(InjuryTurnoverRule.CHAINSAW_FOUL).build()));
 				getResult().setNextAction(StepAction.NEXT_STEP);
 			}
 		} else {

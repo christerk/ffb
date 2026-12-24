@@ -23,6 +23,7 @@ public class CarriedPlayerScatter extends com.fumbbl.ffb.server.step.generator.C
 
 		Sequence parentSequence = new Sequence(gameState);
 		parentSequence.add(StepId.STEADY_FOOTING, from(StepParameterKey.APOTHECARY_MODE, ApothecaryMode.HIT_PLAYER));
+		parentSequence.add(StepId.HANDLE_DROP_PLAYER_CONTEXT);
 		parentSequence.add(StepId.PLACE_BALL);
 		parentSequence.add(StepId.APOTHECARY, from(StepParameterKey.APOTHECARY_MODE, ApothecaryMode.HIT_PLAYER));
 		parentSequence.add(StepId.CATCH_SCATTER_THROW_IN);

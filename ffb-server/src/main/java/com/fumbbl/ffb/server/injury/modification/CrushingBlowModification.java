@@ -1,8 +1,8 @@
 package com.fumbbl.ffb.server.injury.modification;
 
 import com.fumbbl.ffb.SkillUse;
-import com.fumbbl.ffb.injury.Block;
 import com.fumbbl.ffb.injury.InjuryType;
+import com.fumbbl.ffb.injury.common.Block;
 import com.fumbbl.ffb.injury.context.ModifiedInjuryContext;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.property.NamedProperties;

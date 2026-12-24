@@ -11,6 +11,7 @@ import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServer;
+import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServerSerializer;
 import com.fumbbl.ffb.server.step.DeferredCommand;
 import com.fumbbl.ffb.server.factory.bb2025.DeferredCommandFactory;
 
@@ -104,7 +105,7 @@ public class SteadyFootingContext implements IJsonSerializable {
 		}
 
 		if (IServerJsonOption.INJURY_TYPE_SERVER.isDefinedIn(jsonObject)) {
-			injuryType = (InjuryTypeServer<?>) IServerJsonOption.INJURY_TYPE_SERVER.getFrom(source, jsonObject);
+			injuryType = new InjuryTypeServerSerializer().getFrom(source, jsonObject);
 		}
 		return this;
 	}
@@ -122,7 +123,7 @@ public class SteadyFootingContext implements IJsonSerializable {
 			IServerJsonOption.INJURY_RESULT.addTo(jsonObject, injuryResult.toJsonValue());
 		}
 		if (injuryType != null) {
-			IServerJsonOption.INJURY_TYPE_SERVER.addTo(jsonObject, injuryType);
+			new InjuryTypeServerSerializer().addTo(jsonObject, injuryType);
 		}
 		return jsonObject;
 	}

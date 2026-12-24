@@ -25,7 +25,7 @@ import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBlock;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeBlock;
 import com.fumbbl.ffb.server.model.DropPlayerContext;
 import com.fumbbl.ffb.server.model.DropPlayerContextBuilder;
 import com.fumbbl.ffb.server.model.SteadyFootingContext;

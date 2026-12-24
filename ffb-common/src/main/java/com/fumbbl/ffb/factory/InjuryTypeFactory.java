@@ -1,20 +1,19 @@
 package com.fumbbl.ffb.factory;
 
 import com.fumbbl.ffb.FactoryType;
-import com.fumbbl.ffb.FantasyFootballException;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.injury.InjuryType;
 import com.fumbbl.ffb.model.Game;
-import com.fumbbl.ffb.model.InjuryTypeConstants;
+import com.fumbbl.ffb.util.Scanner;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
+ * Provides the injury types valid for the rules version of the game, as given by their {@link RulesCollection}
+ * annotations.
  *
  * @author Kalimar
  */
@@ -22,25 +21,8 @@ import java.util.Map;
 @RulesCollection(Rules.COMMON)
 public class InjuryTypeFactory implements INamedObjectFactory {
 
-	private final Map<String, InjuryType> injuryTypes;
-	private final Map<Class<? extends InjuryType>, InjuryType> injuryTypeMap;
-
-	public InjuryTypeFactory() {
-		injuryTypes = new HashMap<>();
-		injuryTypeMap = new HashMap<>();
-
-		try {
-			Field[] fields = InjuryTypeConstants.class.getFields();
-			for (Field field : fields) {
-				int modifiers = field.getModifiers();
-				if (Modifier.isStatic(modifiers) && InjuryType.class.isAssignableFrom(field.getType())) {
-					addInjuryType((InjuryType) field.get(null));
-				}
-			}
-		} catch (IllegalArgumentException | IllegalAccessException e) {
-			throw new FantasyFootballException("Could not initialize injury type factory", e);
-		}
-	}
+	private final Map<String, InjuryType> injuryTypes = new HashMap<>();
+	private final Map<Class<? extends InjuryType>, InjuryType> injuryTypeMap = new HashMap<>();
 
 	public Collection<InjuryType> getInjuryTypes() {
 		return injuryTypes.values();
@@ -65,5 +47,8 @@ public class InjuryTypeFactory implements INamedObjectFactory {
 
 	@Override
 	public void initialize(Game game) {
+		injuryTypes.clear();
+		injuryTypeMap.clear();
+		new Scanner<>(InjuryType.class).getSubclassInstances(game.getOptions()).forEach(this::addInjuryType);
 	}
 }

@@ -38,7 +38,7 @@ import com.fumbbl.ffb.report.bb2016.ReportKickoffThrowARock;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeThrowARock;
+import com.fumbbl.ffb.server.injury.injuryType.bb2016.InjuryTypeThrowARock;
 import com.fumbbl.ffb.server.mechanic.SetupMechanic;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
