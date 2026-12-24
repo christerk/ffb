@@ -3,6 +3,8 @@ package com.fumbbl.ffb.test.start;
 import com.eclipsesource.json.JsonObject;
 import com.fumbbl.ffb.dialog.DialogId;
 import com.fumbbl.ffb.dialog.DialogStartGameParameter;
+import com.fumbbl.ffb.net.commands.ServerCommandModelSync;
+import com.fumbbl.ffb.report.ReportId;
 import com.fumbbl.ffb.server.GameCache;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.step.StepAction;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -65,6 +68,21 @@ public class PreMatchWeatherRestoreTest {
 
 		assertEquals(StepId.COIN_CHOICE, restored.getCurrentStep().getId());
 		assertEquals(DialogId.COIN_CHOICE, restored.getGame().getDialogParameter().getId());
+	}
+
+	@Test
+	public void snapshotGameLogContainsWeatherRoll() {
+		GameState gameState = gameStateBeforeWeather();
+
+		StepEngine.start(gameState);
+
+		GameState restored = restore(snapshots.get(0));
+
+		boolean weatherLogged = Arrays.stream(restored.getGameLog().getServerCommands())
+			.filter(command -> command instanceof ServerCommandModelSync)
+			.map(command -> (ServerCommandModelSync) command)
+			.anyMatch(sync -> sync.getReportList().hasReport(ReportId.WEATHER));
+		assertTrue(weatherLogged);
 	}
 
 	@Test

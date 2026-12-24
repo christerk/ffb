@@ -19,9 +19,9 @@ import com.fumbbl.ffb.server.step.StepId;
 /**
  * Step in start game sequence to roll weather.
  * <p>
- * Fans and weather are rolled at this point, so the game state is persisted as a recovery point. The next action is
- * set before the game state is persisted, so a game restored from this snapshot resumes with the following step
- * (see {@link GameState#resumeFinishedStep()}). Persisting therefore has to remain the last thing this step does.
+ * Fans and weather are rolled at this point, so the step marks itself as a recovery point. The step executor persists
+ * the game state once the weather roll has been synchronized, and a game restored from that snapshot resumes with the
+ * following step (see {@link GameState#resumeFinishedStep()}).
  */
 @RulesCollection(RulesCollection.Rules.BB2025)
 public final class StepWeather extends AbstractStep {
@@ -51,8 +51,9 @@ public final class StepWeather extends AbstractStep {
 
 	private void executeStep() {
 		getResult().addReport(rollWeather());
+		clearStartGameDialog();
 		getResult().setNextAction(StepAction.NEXT_STEP);
-		persistRecoveryPoint();
+		getResult().setCheckpoint(true);
 	}
 
 	private ReportWeather rollWeather() {
@@ -62,13 +63,12 @@ public final class StepWeather extends AbstractStep {
 		return new ReportWeather(weather, roll);
 	}
 
-	private void persistRecoveryPoint() {
+	private void clearStartGameDialog() {
 		Game game = getGameState().getGame();
 		// both coaches have already started the game, a restored game must not ask them again
 		if ((game.getDialogParameter() != null) && (game.getDialogParameter().getId() == DialogId.START_GAME)) {
 			game.setDialogParameter(null);
 		}
-		getGameState().getServer().getGameCache().queueDbUpdate(getGameState(), true);
 	}
 
 	// JSON serialization

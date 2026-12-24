@@ -5,6 +5,7 @@ import com.fumbbl.ffb.dialog.DialogBuyPrayersAndInducementsParameter;
 import com.fumbbl.ffb.dialog.DialogStartGameParameter;
 import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
+import com.fumbbl.ffb.report.ReportId;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.FantasyFootballServer;
 import com.fumbbl.ffb.server.GameCache;
@@ -13,12 +14,11 @@ import com.fumbbl.ffb.server.step.StepAction;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.inOrder;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -48,32 +48,31 @@ class StepWeatherTest {
 	}
 
 	@Test
-	void persistsGameStateAfterRollingWeatherAndMarkingStepAsFinished() {
+	void rollsWeatherAndMarksFinishedStepAsCheckpoint() {
 		StepWeather step = new StepWeather(gameState);
-		StepAction[] actionWhenPersisted = new StepAction[1];
-		doAnswer(invocation -> {
-			actionWhenPersisted[0] = step.getResult().getNextAction();
-			return null;
-		}).when(gameCache).queueDbUpdate(gameState, true);
 
 		step.start();
 
-		InOrder order = inOrder(fieldModel, gameCache);
-		order.verify(fieldModel).setWeather(Weather.NICE);
-		order.verify(gameCache).queueDbUpdate(gameState, true);
-		assertEquals(StepAction.NEXT_STEP, actionWhenPersisted[0]);
+		verify(fieldModel).setWeather(Weather.NICE);
+		assertTrue(step.getResult().getReportList().hasReport(ReportId.WEATHER));
 		assertEquals(StepAction.NEXT_STEP, step.getResult().getNextAction());
+		assertTrue(step.getResult().isCheckpoint());
 	}
 
 	@Test
-	void clearsStartGameDialogBeforePersisting() {
+	void leavesPersistingToTheStepExecutor() {
+		new StepWeather(gameState).start();
+
+		verify(gameCache, never()).queueDbUpdate(any(), anyBoolean());
+	}
+
+	@Test
+	void clearsStartGameDialog() {
 		when(game.getDialogParameter()).thenReturn(new DialogStartGameParameter());
 
 		new StepWeather(gameState).start();
 
-		InOrder order = inOrder(game, gameCache);
-		order.verify(game).setDialogParameter(null);
-		order.verify(gameCache).queueDbUpdate(gameState, true);
+		verify(game).setDialogParameter(null);
 	}
 
 	@Test
