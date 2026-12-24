@@ -441,5 +441,72 @@
         </skillList>
         <skillCategoryList/>
     </position>
-
+    <position id="65830">
+        <race>Special</race>
+        <quantity>1</quantity>
+        <name>Dribl</name>
+        <shorthand>Di</shorthand>
+        <type>Star</type>
+        <gender>male</gender>
+        <cost>0</cost>
+        <movement>8</movement>
+        <strength>2</strength>
+        <agility>3</agility>
+        <passing>4</passing>
+        <armour>8</armour>
+        <teamWithPositionId>65831</teamWithPositionId>
+        <undead>false</undead>
+        <thrall>false</thrall>
+        <replacesPosition/>
+        <portrait>i/705130</portrait>
+        <iconSet size="1" mimeType="image/png">i/705131.png</iconSet>
+        <skillList>
+            <skill>A Sneaky Pair</skill>
+            <skill>Dirty Player</skill>
+            <skill>Dodge</skill>
+            <skill value="4">Loner</skill>
+            <skill>Quick Foul</skill>
+            <skill>Sidestep</skill>
+            <skill>Sneaky Git</skill>
+            <skill>Stunty</skill>
+        </skillList>
+        <skillCategoryList/>
+        <keywords>
+            <keyword>skink</keyword>
+            <keyword>special</keyword>
+        </keywords>
+    </position>
+    <position id="65831">
+        <race>Special</race>
+        <quantity>1</quantity>
+        <name>Drull</name>
+        <shorthand>Du</shorthand>
+        <type>Star</type>
+        <gender>male</gender>
+        <cost>230000</cost>
+        <movement>8</movement>
+        <strength>2</strength>
+        <agility>3</agility>
+        <passing>4</passing>
+        <armour>8</armour>
+        <teamWithPositionId>65830</teamWithPositionId>
+        <undead>false</undead>
+        <thrall>false</thrall>
+        <replacesPosition/>
+        <portrait>i/705133</portrait>
+        <iconSet size="1" mimeType="image/png">i/705132.png</iconSet>
+        <skillList>
+            <skill>A Sneaky Pair</skill>
+            <skill>Dodge</skill>
+            <skill value="4">Loner</skill>
+            <skill>Sidestep</skill>
+            <skill>Stab</skill>
+            <skill>Stunty</skill>
+        </skillList>
+        <skillCategoryList/>
+        <keywords>
+            <keyword>skink</keyword>
+            <keyword>special</keyword>
+        </keywords>
+    </position>
 </roster>

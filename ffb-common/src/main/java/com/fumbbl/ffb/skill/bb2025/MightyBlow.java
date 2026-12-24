@@ -4,6 +4,7 @@ import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
 import com.fumbbl.ffb.SkillCategory;
+import com.fumbbl.ffb.injury.InjuryType;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.model.skill.SkillValueEvaluator;
@@ -50,12 +51,18 @@ public class MightyBlow extends Skill {
 					&& !context.isStab()
 					&& !context.isVomitLike()
 					&& !context.isChainsaw()
+					&& !isBomb(context.getInjuryContext().getInjuryType())
 					&& playerState != null && !playerState.isDistracted()
 					&& Arrays.stream(context.getInjuryContext().getArmorModifiers())
 					.noneMatch(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.affectsEitherArmourOrInjuryOnBlock));
 			}
 		});
 		registerProperty(NamedProperties.affectsEitherArmourOrInjuryOnBlock);
+	}
+
+	// bombs are no block, Mighty Blow does not modify their injury roll
+	private boolean isBomb(InjuryType injuryType) {
+		return injuryType != null && injuryType.isBomb();
 	}
 
 	@Override

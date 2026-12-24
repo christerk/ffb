@@ -10,7 +10,16 @@ public class ChangeList {
 
 	public ChangeList() {
 		versions.add(new VersionChangeList("3.7.0")
+			.addFeature("Skill settings: New Modifier Settings section to choose whether Mighty Blow, Claws, Dirty Player and A Sneaky Pair on fouls, A Sneaky Pair on stabs and Lethal Flight are used automatically or offered only when they change the result. Dirty Player and A Sneaky Pair on fouls can also be asked for only when they would break armour. Automatic Mighty Blow on blocks and automatic Dirty Player and A Sneaky Pair on fouls are still offered on the armour roll while a skill usable once per drive, half or game could be used on it instead")
+			.addImprovement("Injury: Skills modifying armour or injury rolls (e.g. Crushing Blow, Dwarfen Grit, Savage Mauling) are now offered one after another as long as they can change the result, with a selection dialog when several can be combined")
+			.addBehaviorChange("Chainsaw: With chainsaw turnovers on all armour breaks, breaking the armour of a prone or stunned player with a chainsaw now also ends the turn")
+			.addBehaviorChange("Foul: With chainsaw turnovers on all armour breaks, a foul without a chainsaw (including Pile Driver) no longer ends the turn when it breaks the armour")
 			.addBugfix("Multiple Block: When the attacker and a defender were both knocked down by the same block the defender stayed on their feet and their injury was ignored")
+			.addBugfix("Chainsaw: When Mighty Blow may be used against chainsaw players, the +3 armour modifier was missing for a player with a chainsaw knocked down by a player with Claws")
+			.addBugfix("Throw Team-Mate: Stunty was ignored on the injury roll of a player landed upon by a thrown or kicked player whose landing can earn SPP (Lethal Flight, Violent Innovator)")
+			.addBugfix("Mighty Blow: A bombardier with Violent Innovator added Mighty Blow to the injury roll of bombs hitting opponents")
+			.addBugfix("Old Pro (2020): After an armour re-roll broke the armour of a player hit by Projectile Vomit or Piling On, the injury roll was not evaluated for the new result")
+			.addBugfix("Game could not be restored (e.g. after a server restart) while a player was falling down after a failed dodge, jump, rush or Ball & Chain move, and Diving Tackle or Arm Bar effects on that fall were lost")
 			.addBugfix("Joining a game: When a coach rejoined while their previous connection was still open they could get the view of the other team, e.g. buying inducements for their opponent")
 			.addBugfix("Inducements: The server accepted purchases sent by the other coach")
 			.addBugfix("Games interrupted during the pre-match sequence could not be resumed, they are now recoverable once fans and weather are rolled")

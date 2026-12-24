@@ -17,6 +17,9 @@ import com.fumbbl.ffb.option.GameOptionBoolean;
 import com.fumbbl.ffb.option.GameOptionId;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -47,6 +50,17 @@ class GamePlayMenuRulesTest {
 		assertEquals("Sideline & Chainpush",
 			menu.menuEntries(CommonProperty.SETTING_DODGE_BLOCK)
 				.get(IClientPropertyValue.SETTING_DODGE_BLOCK_SITUATIONAL));
+		for (CommonProperty property : CommonProperty.OPTIONAL_MODIFIER_SETTINGS) {
+			assertEquals(property.getValue(), menu.menuName(property));
+			assertEquals("Always use", menu.menuEntries(property).get(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS));
+			assertEquals("Ask when it changes the result",
+				menu.menuEntries(property).get(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK));
+			boolean foulSetting = property == CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER;
+			assertEquals(foulSetting ? "Ask when it would break armour" : null,
+				menu.menuEntries(property).get(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK));
+		}
+		assertEquals(Arrays.asList("Always use", "Ask when it would break armour", "Ask when it changes the result"),
+			new ArrayList<>(menu.menuEntries(CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER).values()));
 	}
 
 	@Test
@@ -58,6 +72,9 @@ class GamePlayMenuRulesTest {
 		assertTrue(hasItem(menu, CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN.getValue()));
 		assertFalse(hasItem(menu, "Skill settings"));
 		assertTrue(menu.menuEntries(CommonProperty.SETTING_DODGE_BLOCK).isEmpty());
+		for (CommonProperty property : CommonProperty.OPTIONAL_MODIFIER_SETTINGS) {
+			assertTrue(menu.menuEntries(property).isEmpty());
+		}
 		assertEquals(CommonProperty.SETTING_DODGE_BLOCK.getValue(), menu.menuName(CommonProperty.SETTING_DODGE_BLOCK));
 
 		JMenu ballAndChainMenu = findMenu(menu, CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN.getValue());

@@ -11,7 +11,6 @@ import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.factory.IFactorySource;
-import com.fumbbl.ffb.injury.context.InjuryContext;
 import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.Game;
@@ -25,9 +24,10 @@ import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeChainsaw;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeChainsawForSpp;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeChainsawForSpp;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeChainsaw;
 import com.fumbbl.ffb.server.model.DropPlayerContext;
+import com.fumbbl.ffb.server.model.InjuryTurnoverRule;
 import com.fumbbl.ffb.server.model.SteadyFootingContext;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStepWithReRoll;
@@ -42,7 +42,6 @@ import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
-import com.fumbbl.ffb.util.UtilPlayer;
 
 import java.util.Optional;
 
@@ -159,10 +158,11 @@ public class StepBlockChainsaw extends AbstractStepWithReRoll {
 					InjuryResult injuryResultDefender = UtilServerInjury.handleInjury(this, 
 						grantsSpp ? new InjuryTypeChainsawForSpp() : new InjuryTypeChainsaw(),
 						actingPlayer.getPlayer(), game.getDefender(), defenderCoordinate, null, null, ApothecaryMode.DEFENDER);
-					publishParameter(new StepParameter(StepParameterKey.DROP_PLAYER_CONTEXT,
-						new DropPlayerContext(injuryResultDefender, GameOptionString.CHAINSAW_TURNOVER_ALL_AV_BREAKS.equalsIgnoreCase(chainsawOption),
-							true, fGotoLabelOnSuccess, game.getDefenderId(),
-							ApothecaryMode.DEFENDER, true, defenderState.isProneOrStunned())));
+					// the turnover is decided by the drop step on the final result of the injury chain
+					DropPlayerContext defenderContext = new DropPlayerContext(injuryResultDefender, false, true,
+						fGotoLabelOnSuccess, game.getDefenderId(), ApothecaryMode.DEFENDER, true, defenderState.isProneOrStunned());
+					defenderContext.setInjuryTurnoverRule(InjuryTurnoverRule.ARMOUR_BREAK);
+					publishParameter(new StepParameter(StepParameterKey.DROP_PLAYER_CONTEXT, defenderContext));
 					// we usually do not need that but in case the player can continue after a chainsaw blitz we remove the state
 					// as this can be confusing on the UI side, e.g. with Maximum Carnage
 					game.getFieldModel().setPlayerState(game.getDefender(), defenderState.removeSelectedBlitzTarget());
@@ -179,16 +179,12 @@ public class StepBlockChainsaw extends AbstractStepWithReRoll {
 				InjuryResult injuryResultAttacker = UtilServerInjury.handleInjury(this, new InjuryTypeChainsaw(), actingPlayer.getPlayer(),
 					actingPlayer.getPlayer(), attackerCoordinate, null, null, ApothecaryMode.ATTACKER);
 
-				boolean causesTurnOver = causesTurnOver(UtilPlayer.hasBall(game, actingPlayer.getPlayer()), chainsawOption, injuryResultAttacker.injuryContext());
-				boolean modifiedInjuryCausesTurnover = false;
-				if (injuryResultAttacker.injuryContext().getModifiedInjuryContext() != null) {
-					modifiedInjuryCausesTurnover = causesTurnOver(UtilPlayer.hasBall(game, actingPlayer.getPlayer()), chainsawOption, injuryResultAttacker.injuryContext().getModifiedInjuryContext());
-				}
-
+				// the turnover is decided by the drop step on the final result of the injury chain
 				DropPlayerContext dropPlayerContext =
-					new DropPlayerContext(injuryResultAttacker, causesTurnOver, true, fGotoLabelOnFailure,
-						actingPlayer.getPlayer().getId(), ApothecaryMode.ATTACKER, false, false, null, modifiedInjuryCausesTurnover,
+					new DropPlayerContext(injuryResultAttacker, false, true, fGotoLabelOnFailure,
+						actingPlayer.getPlayer().getId(), ApothecaryMode.ATTACKER, false, false, null, false,
 						GameOptionString.CHAINSAW_TURNOVER_KICKBACK.equals(chainsawOption), null);
+				dropPlayerContext.setInjuryTurnoverRule(InjuryTurnoverRule.CHAINSAW_BLOCK);
 				publishParameter(new StepParameter(StepParameterKey.STEADY_FOOTING_CONTEXT, new SteadyFootingContext(dropPlayerContext)));
 				getResult().setNextAction(StepAction.NEXT_STEP);
 			}
@@ -197,19 +193,6 @@ public class StepBlockChainsaw extends AbstractStepWithReRoll {
 		}
 	}
 
-	private boolean causesTurnOver(boolean playerHasBall, String chainsawOption, InjuryContext injuryContext) {
-		boolean causesTurnOver = false;
-		if (injuryContext.isArmorBroken()) {
-			causesTurnOver = playerHasBall;
-			if (!GameOptionString.CHAINSAW_TURNOVER_NEVER.equalsIgnoreCase(chainsawOption)) {
-				causesTurnOver = true;
-			}
-		} else if (GameOptionString.CHAINSAW_TURNOVER_KICKBACK.equals(chainsawOption)) {
-			causesTurnOver = true;
-		}
-
-		return causesTurnOver;
-	}
 
 	// JSON serialization
 
