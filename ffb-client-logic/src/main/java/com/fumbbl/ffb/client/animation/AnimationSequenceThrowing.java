@@ -29,7 +29,7 @@ import javax.swing.Timer;
  */
 public class AnimationSequenceThrowing implements IAnimationSequence, ActionListener {
 
-	protected AnimationSequenceThrowing(AnimationType pAnimationType, FrameRenderer frameRenderer,
+	private AnimationSequenceThrowing(AnimationType pAnimationType, FrameRenderer frameRenderer,
 																			FieldCoordinate pStartCoordinate, FieldCoordinate pEndCoordinate, FieldCoordinate pInterceptorCoordinate,
 																			SoundId pSound, PitchDimensionProvider dimensionProvider, PitchViewport pitchViewport) {
 		fAnimationType = pAnimationType;
