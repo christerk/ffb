@@ -9,7 +9,7 @@ public class ChangeList {
 	private final List<VersionChangeList> versions = new ArrayList<>();
 
 	public ChangeList() {
-		versions.add(new VersionChangeList("3.7.1")
+		versions.add(new VersionChangeList("3.8.0")
 		);
 
 		versions.add(new VersionChangeList("3.7.0")
