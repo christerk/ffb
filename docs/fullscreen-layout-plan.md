@@ -24,18 +24,18 @@ The change set is substantial. The earlier review checkpoint called for discussi
 
 ## Current Architecture
 
-| Class | Responsibility |
-| --- | --- |
-| `UserInterface` | Owns the desktop and active layout. Replaces the layout root, updates dimension providers and viewports, and refreshes components and dialogs. |
-| `ClientLayoutManager` | Creates the selected layout, manages its root and overlays, calculates scales and preferred sizes, and applies settings and resize events. |
-| `LandscapeLayout`, `PortraitLayout`, `SquareLayout` | Declare rows, columns, expansion and sizing policies. Wide currently uses Landscape with its own dimensions and divider preference. |
-| `LayoutSettings` | Loads the layout, GUI scale and flexible resize preferences. |
-| `Component` and `LayoutPanel` | Supply reference dimensions for each layout. A panel can represent a single component or a nested group. |
-| `LayoutComposition` | Measures nested rows and columns and builds Swing `GroupLayout` groups for positioning and space distribution. |
-| `PitchDivider` | Positions the handle, handles dragging, limits the requested pitch factor and saves or resets it. |
-| `WindowSizing` | Applies native window sizes, handles grow and shrink actions, and restores window dimensions. |
-| `PitchViewport`, `ReserveBoxViewport` | Convert coordinates for rendering and input. Animations use the live pitch viewport. |
-| `AnimationProjector`, `AnimationFrame`, `FieldLayerRangeRuler` | Project animation progress, draw frames at the current pitch scale and restore active frames after a layer rebuild. |
+| Class                                                          | Responsibility                                                                                                                                 |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UserInterface`                                                | Owns the desktop and active layout. Replaces the layout root, updates dimension providers and viewports, and refreshes components and dialogs. |
+| `ClientLayoutManager`                                          | Creates the selected layout, manages its root and overlays, calculates scales and preferred sizes, and applies settings and resize events.     |
+| `LandscapeLayout`, `PortraitLayout`, `SquareLayout`            | Declare rows, columns, expansion and sizing policies. Wide currently uses Landscape with its own dimensions and divider preference.            |
+| `LayoutSettings`                                               | Loads the layout, GUI scale and flexible resize preferences.                                                                                   |
+| `Component` and `LayoutPanel`                                  | Supply reference dimensions for each layout. A panel can represent a single component or a nested group.                                       |
+| `LayoutComposition`                                            | Measures nested rows and columns and builds Swing `GroupLayout` groups for positioning and space distribution.                                 |
+| `PitchDivider`                                                 | Positions the handle, handles dragging, limits the requested pitch factor and saves or resets it.                                              |
+| `WindowSizing`                                                 | Applies native window sizes, handles grow and shrink actions, and restores window dimensions.                                                  |
+| `PitchViewport`, `ReserveBoxViewport`                          | Convert coordinates for rendering and input. Animations use the live pitch viewport.                                                           |
+| `AnimationProjector`, `AnimationFrame`, `FieldLayerRangeRuler` | Project animation progress, draw frames at the current pitch scale and restore active frames after a layer rebuild.                            |
 
 ### Composition and lifecycle
 
@@ -70,11 +70,11 @@ The four windowed layouts now share the same composition and sizing pipeline. Th
 
 ### Windowed arrangements
 
-| Layout | Arrangement and resize behavior |
-| --- | --- |
+| Layout           | Arrangement and resize behavior                                                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Landscape / Wide | Sidebars flank a column containing the pitch, score and a log/chat row. The row takes the remaining height. Log and chat split its width. |
-| Portrait | The pitch and sidebars form a row above the score and log/chat row. Flexible resizing uses the full desktop height. |
-| Square | The pitch and sidebars sit beside an expanding column with the score between log and chat. Flexible resizing uses the full desktop width. |
+| Portrait         | The pitch and sidebars form a row above the score and log/chat row. Flexible resizing uses the full desktop height.                       |
+| Square           | The pitch and sidebars sit beside an expanding column with the score between log and chat. Flexible resizing uses the full desktop width. |
 
 Flexible resizing changes the space available to the composition. Log and chat can show more text at the same runtime GUI scale. The manager centers the root horizontally when space remains.
 
@@ -150,7 +150,7 @@ The checked-in `DbInitializer` defines `ffb_user_settings.value` as `VARCHAR(40)
 
 ## Phase 20: Visual Polish And Final Validation
 
-**Next phase.** Start with the sidebar and divider checks below.
+**In progress.** Pitch and player rendering completed. Resume validation with the sidebar and divider checks below.
 
 Complete presentation and release validation without unnecessarily reopening the geometry architecture.
 
@@ -161,6 +161,26 @@ Complete presentation and release validation without unnecessarily reopening the
 - Validate all included layouts and resize policies at GUI 100% and reduced preferences in narrow, wide, tall, minimum-sized and maximized windows. Cover maximize/restore, switching layouts, dialogs, input, setup dragging, overlays, resources, log/chat scrolling and replay controls. Include the animation and temporary field marking checks from Phases 17 and 18 for the features in scope.
 - Test settings preview, confirm, cancel, reset and reconnect. Cover invalid preferences, late server settings and monitor changes. Update regression tests for the current layout and settings APIs, prepare the PR and run `mvn clean install` before release.
 - Finalize change list entries and user documentation, including the intended resize, divider and GUI-scale behaviors. Retest every documented behavior.
+
+### Phase 20.1: Pitch And Player Rendering
+
+Status: Complete.
+
+Visual validation during continuous resizing exposed player sprites moving relative to the pitch. The investigation identified inconsistencies between viewport-based positioning and independently scaled artwork, leading to a broader rendering refactor.
+
+- Align pitch artwork, team logos, markings and player sprites with the viewport transformation.
+- Preserve fractional positioning and upright sprite orientation across layouts.
+- Separate player appearance selection from rendering through PlayerAppearance and PlayerIconFactory.
+- Centralize player rendering across pitch layers, dugouts, animations and Swing consumers.
+- Preserve pixel-art sharpness, decoration interpolation, opacity composition and destination-resolution text rendering.
+- Migrate thrown and scattered players to viewport-based rendering.
+- Update regression tests to account for fractional positioning and rasterization.
+
+Manual visual checks passed, including player stability during resizing. All 138 client-logic tests passed at this checkpoint.
+
+Rendering responsibilities, design decisions and accepted trade-offs are documented in PLAYER_RENDERING.md.
+
+Comparative performance measurements remain outstanding.
 
 ### Known issues to revisit
 
