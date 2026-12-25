@@ -19,12 +19,10 @@ public class UtilClientPlayerDrag {
 	public static FieldCoordinate getFieldCoordinate(FantasyFootballClient pClient, MouseEvent pMouseEvent) {
 		UserInterface userInterface = pClient.getUserInterface();
 		Point contentPoint = userInterface.toClientContentPoint(
-			(java.awt.Component) pMouseEvent.getSource(),
-			pMouseEvent.getPoint()
-		);
-		int boxTitleOffset = userInterface.getSideBarHome().getBoxComponent().getMaxTitleOffset();
+				(java.awt.Component) pMouseEvent.getSource(),
+				pMouseEvent.getPoint());
 
-		return userInterface.getSetupDragHitTester().toFieldCoordinate(contentPoint, boxTitleOffset);
+		return userInterface.getSetupDragHitTester().toFieldCoordinate(contentPoint);
 	}
 
 	public static void mousePressed(FantasyFootballClient pClient, MouseEvent pMouseEvent, boolean pBoxMode) {
@@ -89,7 +87,7 @@ public class UtilClientPlayerDrag {
 		Game game = pClient.getGame();
 		ClientData clientData = pClient.getClientData();
 		if ((clientData.getSelectedPlayer() != null) && (clientData.getDragStartPosition() != null)
-			&& (clientData.getDragEndPosition() != null)) {
+				&& (clientData.getDragEndPosition() != null)) {
 			if (pClient.getClientState().isDropAllowed(clientData.getDragEndPosition())) {
 				pClient.getCommunication().sendSetupPlayer(clientData.getSelectedPlayer(), clientData.getDragEndPosition());
 			} else {

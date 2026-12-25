@@ -1,15 +1,12 @@
 package com.fumbbl.ffb.client.util;
 
 import com.fumbbl.ffb.FieldCoordinate;
+import com.fumbbl.ffb.client.BoxViewport;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.PitchViewport;
-import com.fumbbl.ffb.client.ReserveBoxViewport;
 import com.fumbbl.ffb.client.SetupDragHitTester;
-import com.fumbbl.ffb.client.UiDimensionProvider;
 import com.fumbbl.ffb.client.UserInterface;
-import com.fumbbl.ffb.client.ui.BoxComponent;
-import com.fumbbl.ffb.client.ui.SideBarComponent;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JPanel;
@@ -25,6 +22,8 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 class UtilClientPlayerDragTest {
+
+	private static final int TITLE_HEIGHT = 10;
 
 	private final JPanel field = new JPanel();
 	private final JPanel box = new JPanel();
@@ -44,17 +43,13 @@ class UtilClientPlayerDragTest {
 
 		pitch.configure(orientation, 1.0, field.getBounds());
 
-		ReserveBoxViewport reserves = new ReserveBoxViewport(
-				new UiDimensionProvider(orientation, 0.75));
+		BoxViewport reserves = new BoxViewport();
+		reserves.configure(orientation, 0.75, TITLE_HEIGHT);
 		reserves.setViewportBounds(box.getBounds());
 
 		UserInterface window = mock(UserInterface.class);
-		SideBarComponent sidebar = mock(SideBarComponent.class);
-		BoxComponent boxComponent = mock(BoxComponent.class);
 		given(client.getUserInterface()).willReturn(window);
 		given(window.getSetupDragHitTester()).willReturn(new SetupDragHitTester(pitch, reserves));
-		given(window.getSideBarHome()).willReturn(sidebar);
-		given(sidebar.getBoxComponent()).willReturn(boxComponent);
 		given(window.toClientContentPoint(any(Component.class), any(Point.class)))
 				.willAnswer(call -> SwingUtilities.convertPoint(call.getArgument(0), call.getArgument(1), content));
 	}
@@ -70,11 +65,12 @@ class UtilClientPlayerDragTest {
 	void fieldModeCrossesFromFieldToBoxForNegativeX() {
 		int left = box.getX() - field.getX();
 		int right = left + box.getWidth() - 1;
-		int top = box.getY() - field.getY();
+		int top = box.getY() - field.getY() + TITLE_HEIGHT;
 
 		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 2), getFieldCoordinate(field, right, top));
 		assertEquals(new FieldCoordinate(FieldCoordinate.RSV_HOME_X, 0), getFieldCoordinate(field, left, top));
 		assertNull(getFieldCoordinate(field, left - 1, top));
+		assertNull(getFieldCoordinate(field, left, top - 1));
 	}
 
 	private FieldCoordinate getFieldCoordinate(Component source, int x, int y) {
