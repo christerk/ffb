@@ -87,6 +87,8 @@ public class WrestleBehaviour extends SkillBehaviour<Wrestle> {
 					}
 					step.publishParameters(UtilServerInjury.dropPlayer(step, game.getDefender(), ApothecaryMode.DEFENDER, true));
 					step.publishParameters(UtilServerInjury.dropPlayer(step, actingPlayer.getPlayer(), ApothecaryMode.ATTACKER, true));
+					// already placed prone (including the injury roll for ball and chain), so there is no additional fall for a failed rush
+					actingPlayer.setFellFromRush(false);
 
 
 					if (game.getDefender().hasSkillProperty(NamedProperties.placedProneCausesInjuryRoll)) {

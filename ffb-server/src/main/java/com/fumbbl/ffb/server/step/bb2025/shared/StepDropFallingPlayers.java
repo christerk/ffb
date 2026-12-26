@@ -129,6 +129,14 @@ public class StepDropFallingPlayers extends AbstractStep {
 		FieldCoordinate defenderCoordinate = game.getFieldModel().getPlayerCoordinate(game.getDefender());
 		PlayerState attackerState = game.getFieldModel().getPlayerState(actingPlayer.getPlayer());
 		FieldCoordinate attackerCoordinate = game.getFieldModel().getPlayerCoordinate(actingPlayer.getPlayer());
+		// a failed rush into an occupied square does not prevent the block, so the attacker only falls over now
+		// unless they already went down due to the block itself
+		boolean fallsFromRush = actingPlayer.isFellFromRush() && (attackerState != null) && (attackerCoordinate != null)
+			&& (attackerState.getBase() != PlayerState.FALLING) && !attackerState.isProneOrStunned();
+		if (fallsFromRush) {
+			attackerState = attackerState.changeBase(PlayerState.FALLING);
+			game.getFieldModel().setPlayerState(actingPlayer.getPlayer(), attackerState);
+		}
 		if ((attackerState != null) && (attackerState.getBase() == PlayerState.FALLING) && attackerState.isRooted()) {
 			attackerState = attackerState.changeRooted(false);
 		}
@@ -196,7 +204,7 @@ public class StepDropFallingPlayers extends AbstractStep {
 				publishParameter(new StepParameter(StepParameterKey.END_TURN, true));
 			}
 			InjuryResult injuryResultAttacker;
-			if (actingPlayer.isFellFromRush()) {
+			if (fallsFromRush) {
 				injuryResultAttacker =
 					UtilServerInjury.handleInjury(this, new InjuryTypeDropGFI(), game.getDefender(), actingPlayer.getPlayer(),
 						attackerCoordinate, null, null, ApothecaryMode.ATTACKER);
