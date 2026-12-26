@@ -16,7 +16,8 @@ public class ChangeList {
 			.addBugfix("Arm Bar: Was ignored on failed dodges when the player was rooted or otherwise unable to move")
 			.addBugfix("Nerves of Steel: Tackle zones were ignored when intercepting, the skill now only applies to passing and catching")
 			.addBugfix("Ball & Chain: When failing a rush into an occupied square the block was skipped and the other player only pushed back, now the block is rolled and resolved before the player falls over")
-	);
+			.addBugfix("Skill settings: \"Ask for Dodge on Stumble\" was ignored in new games until the settings were saved again or the coach reconnected")
+);
 
 		versions.add(new VersionChangeList("3.7.0")
 			.addFeature("Skill settings: New Modifier Settings section to choose whether Mighty Blow, Claws, Dirty Player and A Sneaky Pair on fouls, A Sneaky Pair on stabs and Lethal Flight are used automatically or offered only when they change the result. Dirty Player and A Sneaky Pair on fouls can also be asked for only when they would break armour. Automatic Mighty Blow on blocks and automatic Dirty Player and A Sneaky Pair on fouls are still offered on the armour roll while a skill usable once per drive, half or game could be used on it instead")
