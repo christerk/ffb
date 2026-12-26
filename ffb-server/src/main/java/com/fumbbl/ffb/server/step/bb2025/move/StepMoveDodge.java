@@ -42,9 +42,9 @@ import com.fumbbl.ffb.server.ActionStatus;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeDropDodge;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeDropDodgeForSpp;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeDropDodge;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServer;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropDodgeForSpp;
 import com.fumbbl.ffb.server.model.SteadyFootingContext;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStepWithReRoll;
@@ -325,7 +325,7 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 		Game game = getGameState().getGame();
 		if (!ArrayTool.isProvided(armBarPlayers)) {
 			armBarPlayers = UtilPlayer.findAdjacentOpposingPlayersWithProperty(game, fCoordinateFrom,
-				NamedProperties.affectsEitherArmourOrInjuryOnDodge, true);
+				NamedProperties.affectsEitherArmourOrInjuryOnDodge, false);
 			armBarPlayers = UtilPlayer.filterThrower(game, armBarPlayers);
 		}
 
@@ -345,7 +345,7 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 		}
 
 		InjuryTypeServer<?> injuryType = (armBarPlayer != null)
-			? new InjuryTypeDropDodgeForSpp(armBarPlayer)
+			? new InjuryTypeDropDodgeForSpp(armBarPlayer, armBarChoice)
 			: new InjuryTypeDropDodge(false);
 
 		publishParameter(new StepParameter(StepParameterKey.STEADY_FOOTING_CONTEXT, new SteadyFootingContext(injuryType)));

@@ -31,9 +31,10 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
 import com.fumbbl.ffb.server.factory.SequenceGeneratorFactory;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeCrowdPush;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeTTMHitPlayer;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeCrowdPush;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeTTMHitPlayer;
 import com.fumbbl.ffb.server.model.CarriedPlayer;
+import com.fumbbl.ffb.server.model.DropPlayerContext;
 import com.fumbbl.ffb.server.model.SteadyFootingContext;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStep;
@@ -44,7 +45,6 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.step.bb2025.command.DropPlayerCommand;
 import com.fumbbl.ffb.server.step.bb2025.command.HitPlayerTurnOverCommand;
 import com.fumbbl.ffb.server.step.generator.CarriedPlayerScatter;
 import com.fumbbl.ffb.server.step.generator.ScatterPlayer;
@@ -232,13 +232,15 @@ public class StepPlaceCarriedPlayer extends AbstractStep {
 			|| (!game.isHomePlaying() && game.getTeamAway().hasPlayer(playerLandedUpon)))) {
 			commands.add(new HitPlayerTurnOverCommand());
 		}
-		commands.add(new DropPlayerCommand(playerLandedUpon.getId(), ApothecaryMode.HIT_PLAYER, true));
+		// dropped once the injury chain is resolved
+		DropPlayerContext dropPlayerContext = new DropPlayerContext(injuryResultHitPlayer, false, true,
+			null, playerLandedUpon.getId(), ApothecaryMode.HIT_PLAYER, false);
 
 		scatterCarriedPlayer(game, carriedPlayer, coordinate);
 
 		getResult().addReport(new ReportPlayerEvent(playerLandedUpon.getId(), "was hit"));
 		publishParameter(new StepParameter(StepParameterKey.STEADY_FOOTING_CONTEXT,
-			new SteadyFootingContext(injuryResultHitPlayer, commands)));
+			new SteadyFootingContext(dropPlayerContext, commands)));
 
 		leave(game, carrier);
 	}

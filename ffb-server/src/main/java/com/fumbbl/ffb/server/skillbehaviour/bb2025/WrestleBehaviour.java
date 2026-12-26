@@ -12,7 +12,7 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.report.ReportSkillUse;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBallAndChain;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeBallAndChain;
 import com.fumbbl.ffb.server.model.SkillBehaviour;
 import com.fumbbl.ffb.server.model.StepModifier;
 import com.fumbbl.ffb.server.step.StepAction;
@@ -87,6 +87,8 @@ public class WrestleBehaviour extends SkillBehaviour<Wrestle> {
 					}
 					step.publishParameters(UtilServerInjury.dropPlayer(step, game.getDefender(), ApothecaryMode.DEFENDER, true));
 					step.publishParameters(UtilServerInjury.dropPlayer(step, actingPlayer.getPlayer(), ApothecaryMode.ATTACKER, true));
+					// already placed prone (including the injury roll for ball and chain), so there is no additional fall for a failed rush
+					actingPlayer.setFellFromRush(false);
 
 
 					if (game.getDefender().hasSkillProperty(NamedProperties.placedProneCausesInjuryRoll)) {

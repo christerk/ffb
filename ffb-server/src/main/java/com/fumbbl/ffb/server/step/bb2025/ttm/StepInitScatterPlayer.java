@@ -14,9 +14,7 @@ import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.UtilJson;
-import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.mechanics.PassResult;
-import com.fumbbl.ffb.mechanics.bb2025.SppMechanic;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.Animation;
 import com.fumbbl.ffb.model.Game;
@@ -36,9 +34,9 @@ import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeCrowdPush;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeTTMHitPlayer;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeTTMHitPlayerForSpp;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeTTMHitPlayerForSpp;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeCrowdPush;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeTTMHitPlayer;
 import com.fumbbl.ffb.server.model.DropPlayerContext;
 import com.fumbbl.ffb.server.model.SteadyFootingContext;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
@@ -489,11 +487,9 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 					this, new InjuryTypeTTMHitPlayerForSpp(), attacker,
 					playerLandedUpon, endCoordinate, null, null, ApothecaryMode.HIT_PLAYER);
 
-				if (lethalSpp && violentSpp && injuryResultHitPlayer.injuryContext().isCasualty()) {
-					SppMechanic spp = game.getMechanic(Mechanic.Type.SPP);
-					spp.addCasualty(getGameState().getPrayerState().getAdditionalCasSppTeams(),
-						game.getGameResult().getPlayerResult(
-							thrower));
+				if (lethalSpp && violentSpp) {
+					// credited on the final result of the injury chain
+					injuryResultHitPlayer.setAdditionalCasualtySppPlayerId(thrower.getId());
 				}
 			} else {
 				injuryResultHitPlayer = UtilServerInjury.handleInjury(
