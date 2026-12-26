@@ -20,6 +20,7 @@ public class ChangeList {
 			.addImprovement("Re-roll dialog: When optional skills can be used on a roll (e.g. Dodge, Pick Up, Jump, Catch) the dialog now names the roll it is asking about")
 			.addBugfix("Dazzling Catching: Catches from hand-offs wrongly generated SPP")
 			.addBugfix("Kick-off: The server did not verify that the ball was placed by the kicking coach and in the half of the receiving team")
+			.addBugfix("Kick-off (2016/2020): A ball placed far off the pitch made the server hang")
 );
 
 		versions.add(new VersionChangeList("3.7.0")

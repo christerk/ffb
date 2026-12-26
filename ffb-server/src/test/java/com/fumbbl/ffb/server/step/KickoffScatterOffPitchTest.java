@@ -1,4 +1,4 @@
-package com.fumbbl.ffb.server.step.bb2025.kickoff;
+package com.fumbbl.ffb.server.step;
 
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinate;
@@ -12,11 +12,8 @@ import com.fumbbl.ffb.server.DebugLog;
 import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.FantasyFootballServer;
 import com.fumbbl.ffb.server.GameState;
-import com.fumbbl.ffb.server.step.AbstractStep;
-import com.fumbbl.ffb.server.step.StepAction;
-import com.fumbbl.ffb.server.step.StepParameter;
-import com.fumbbl.ffb.server.step.StepParameterKey;
-import com.fumbbl.ffb.server.step.StepStack;
+import com.fumbbl.ffb.server.step.bb2025.kickoff.StepKickoffScatterRoll;
+import com.fumbbl.ffb.server.step.bb2025.kickoff.StepKickoffScatterRollAskAfter;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,6 +69,8 @@ class KickoffScatterOffPitchTest {
 		doReturn(new DirectionFactory()).when(game).getFactory(FactoryType.Factory.DIRECTION);
 		when(game.getFieldModel()).thenReturn(fieldModel);
 		when(game.isHomePlaying()).thenReturn(true);
+		// no master chef rolls in BB2020
+		when(game.getHalf()).thenReturn(3);
 		when(game.getTeamHome()).thenReturn(team);
 		when(team.getPlayers()).thenReturn(new Player[0]);
 	}
@@ -94,6 +93,26 @@ class KickoffScatterOffPitchTest {
 	@Test
 	void scatterRollAskAfterStopsAtTheLastSquareOnThePitch() {
 		assertStopsAtTheEdge(new StepKickoffScatterRollAskAfter(gameState));
+	}
+
+	@Test
+	void scatterRollEndsForStartOffThePitchInBb2016() {
+		assertTouchback(new com.fumbbl.ffb.server.step.bb2016.StepKickoffScatterRoll(gameState));
+	}
+
+	@Test
+	void scatterRollEndsForStartOffThePitchInBb2020() {
+		assertTouchback(new com.fumbbl.ffb.server.step.bb2020.StepKickoffScatterRoll(gameState));
+	}
+
+	@Test
+	void scatterRollStopsAtTheLastSquareOnThePitchInBb2016() {
+		assertStopsAtTheEdge(new com.fumbbl.ffb.server.step.bb2016.StepKickoffScatterRoll(gameState));
+	}
+
+	@Test
+	void scatterRollStopsAtTheLastSquareOnThePitchInBb2020() {
+		assertStopsAtTheEdge(new com.fumbbl.ffb.server.step.bb2020.StepKickoffScatterRoll(gameState));
 	}
 
 	private void assertTouchback(AbstractStep step) {

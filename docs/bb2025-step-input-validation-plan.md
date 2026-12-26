@@ -156,7 +156,8 @@ Update this list in the pull request that implements a row. Entries are in the o
 
 - [x] **WP1** Kickoff coordinate
   - [x] 1.1 `StepKickoff` checks sender and receiving half (`KickoffCoordinateService`)
-  - [x] 1.2 bounded scatter in `StepKickoffScatterRoll` and `StepKickoffScatterRollAskAfter`
+  - [x] 1.2 bounded scatter in `StepKickoffScatterRoll` and `StepKickoffScatterRollAskAfter`, for `bb2016` and `bb2020`
+    as well (`KickoffScatterService`)
 - [ ] **12.1** Handler exceptions shut down the match (**next**)
 - [ ] **WP0** Foundations: 0.1 – 0.8
 - [ ] **WP2** Activation, action declaration and action targets: 2.1 – 2.18
@@ -479,14 +480,14 @@ No rules version in the text.
    - `StepBalefulHex.findPlayers`: real, added to 7.4.
 6. **Corrupted state** (4.13, 6.11, 7.7, 9.9). The fixes prevent the corruption. No repair of running or
    stored games and no further tracing of the downstream effects.
-7. **Other rulesets.** Steps stay BB2025 only; `bb2016` and `bb2020` are not audited or changed.
+7. **Other rulesets.** Steps stay BB2025 only; `bb2016` and `bb2020` are not audited or changed. Exception: the
+   endless kickoff scatter loop (1.2) is fixed there as well, because it hangs the server for all games.
 8. **Command handlers.** Audited; findings are WP12 and apply to all rulesets.
 
 ## 10. Still open
 
-- `bb2016` and `bb2020` still have the kickoff gap of WP1: `step/mixed/kickoff/StepKickoff` and both
-  `StepKickoffScatterRoll` classes are unchanged (decision 7). As all games share one command thread, a game with one of
-  these rulesets can still hang the whole server, BB2025 games included.
+- `step/mixed/kickoff/StepKickoff` (`bb2016`, `bb2020`) still accepts any kickoff target from either coach (1.1). It can no
+  longer hang the server, but an illegal target or a missing one from the away coach is not rejected (decision 7).
 - What FUMBBL checks in the authorisation, team-load and game-check requests was not looked at (WP12).
 - Whether an off-pitch pass target ends in an exception or a lost ball (2.6); the fix rejects it either way.
 - 8.7: whether the Bribery and Corruption re-roll answer is dropped today needs a test.
