@@ -98,9 +98,11 @@ public class DialogReRollModifierChoice extends Dialog implements ActionListener
 			modifierOptions.add(option);
 		}
 
+		String action = dialogParameter.getReRolledAction().getName(pClient.getGame().getRules().getSkillFactory());
+
 		JPanel messagePanel = new JPanel();
 		messagePanel.setLayout(new BoxLayout(messagePanel, BoxLayout.Y_AXIS));
-		messagePanel.add(new JLabel(dimensionProvider(), "You rolled a " + pDialogParameter.getRoll()
+		messagePanel.add(new JLabel(dimensionProvider(), action + ": You rolled a " + pDialogParameter.getRoll()
 			+ " and needed " + pDialogParameter.getMinimumRoll() + "+ to succeed."));
 
 		if (!pDialogParameter.getModifierCombinations().isEmpty()) {
