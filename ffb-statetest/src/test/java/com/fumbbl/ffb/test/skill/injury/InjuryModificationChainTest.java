@@ -679,6 +679,50 @@ public class InjuryModificationChainTest {
 	}
 
 	@Test
+	public void offensiveFoulAssistsAreAppliedUnlessDisabledByTheFoulingCoach() {
+		for (String setting : new String[]{null, CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_YES}) {
+			GameState state = setUpAssistedFoul(false, 9);
+			state.setGameplaySetting(true, CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS, setting);
+			state.setGameplaySetting(false, CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS,
+				CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_NO);
+			// armour 8 +1 assist breaks AV 9
+			TestRolls.on(state).armor(5, 3).injury(2, 1);
+			foul(state);
+
+			assertNull(state.getGame().getDialogParameter());
+			assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase(), String.valueOf(setting));
+		}
+	}
+
+	@Test
+	public void offensiveFoulAssistsAreIgnoredWhenDisabled() {
+		GameState state = setUpAssistedFoul(false, 9);
+		disableOffensiveFoulAssists(state);
+		TestRolls.on(state).armor(5, 3);
+		foul(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void defensiveFoulAssistsStillCountWhenOffensiveOnesAreDisabled() {
+		GameState state = setUpAssistedFoul(true, 8);
+		disableOffensiveFoulAssists(state);
+		// armour 8 -1 defensive assist holds AV 8
+		TestRolls.on(state).armor(5, 3);
+		foul(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
+	}
+
+	private void disableOffensiveFoulAssists(GameState state) {
+		state.setGameplaySetting(true, CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS,
+			CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_NO);
+	}
+
+	@Test
 	public void armBarIsAppliedAutomaticallyOnAFailedDodgeWithoutSetting() {
 		GameState state = setUpArmBar(9, faller -> {
 		});
@@ -921,6 +965,22 @@ public class InjuryModificationChainTest {
 		StepEngine.start(state);
 		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.MOVE));
 		StepEngine.respond(state, Commands.move("home1", new FieldCoordinate(12, 7), new FieldCoordinate(11, 7)));
+	}
+
+	private GameState setUpAssistedFoul(boolean defensiveAssist, int defenderArmour) {
+		return new GameStateBuilder(testServer.getGameState())
+			.withRule("BB2025")
+			.withTeam(true, team -> team
+				.player("home1", player -> player.at(7, 7).stats(6, 3, 3, 5, 8))
+				.player("home2", player -> player.at(9, 7).stats(6, 3, 3, 5, 8)))
+			.withTeam(false, team -> {
+				team.player("away1", player -> player.at(8, 7).stats(6, 3, 3, 5, defenderArmour)
+					.state(new PlayerState(PlayerState.PRONE).changeActive(true)));
+				if (defensiveAssist) {
+					team.player("away2", player -> player.at(6, 7).stats(6, 3, 3, 5, 8));
+				}
+			})
+			.build();
 	}
 
 	private void foulSetting(GameState state, String value) {

@@ -25,8 +25,8 @@ import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
 import com.fumbbl.ffb.server.injury.modification.bb2025.chain.InjuryPhase;
 import com.fumbbl.ffb.server.injury.modification.bb2025.chain.OptionalSkillModifierService;
+import com.fumbbl.ffb.server.util.bb2025.FoulAssistService;
 import com.fumbbl.ffb.util.UtilCards;
-import com.fumbbl.ffb.util.UtilPlayer;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
@@ -105,7 +105,8 @@ public class InjuryTypeFoul extends ModificationAwareInjuryTypeServer<Foul> {
 			}
 
 			ArmorModifierFactory armorModifierFactory = game.getFactory(FactoryType.Factory.ARMOUR_MODIFIER);
-			ArmorModifierContext context = new ArmorModifierContext(game, attacker, defender, false, true, UtilPlayer.findFoulAssists(game, attacker, defender));
+			ArmorModifierContext context = new ArmorModifierContext(game, attacker, defender, false, true,
+				new FoulAssistService().findFoulAssists(gameState, attacker, defender));
 
 			armorModifierFactory.getFoulAssist(context).forEach(injuryContext::addArmorModifier);
 
