@@ -44,6 +44,12 @@ public class ServerCommandHandlerJoinReplay extends ServerCommandHandler {
 		ServerCommunication communication = getServer().getCommunication();
 		ServerSketchManager sketchManager = getServer().getSketchManager();
 
+		if (clientCommandJoinReplay.getReplayName() == null) {
+			getServer().getDebugLog().log(IServerLogLevel.WARN, clientCommandJoinReplay.getGameId(),
+				"Rejected replay join request from coach " + clientCommandJoinReplay.getCoach() + ": replay name is missing");
+			return true;
+		}
+
 		synchronized (sessionManager) {
 			ReplayCache replayCache = getServer().getReplayCache();
 			String plainReplayName = clientCommandJoinReplay.getReplayName();

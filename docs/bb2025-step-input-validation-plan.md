@@ -1,6 +1,6 @@
 # BB2025: Server-Side Validation of Client Input in Steps
 
-Status: **in progress**. WP1 is done, WP2, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
+Status: **in progress**. WP1 and 12.1 are done, WP2, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
 Scope: **BB2025 only** for steps. `bb2016` and `bb2020` keep their current behaviour (see §3.1).
 The command handlers in WP12 are not ruleset specific and are fixed for all rulesets.
 Basis: audit of all server steps that accept client commands, done by code reading at commit `4a0f9d4`,
@@ -158,8 +158,10 @@ Update this list in the pull request that implements a row. Entries are in the o
   - [x] 1.1 `StepKickoff` checks sender and receiving half (`KickoffCoordinateService`)
   - [x] 1.2 bounded scatter in `StepKickoffScatterRoll` and `StepKickoffScatterRollAskAfter`, for `bb2016` and `bb2020`
     as well (`KickoffScatterService`)
-- [ ] **12.1** Handler exceptions shut down the match (**next**)
-- [ ] **WP0** Foundations: 0.1 – 0.8
+- [x] **12.1** A failing client command only disconnects its sender (`ServerCommunication.closeSender`), null guards in
+  `ServerCommandHandlerJoin` and `ServerCommandHandlerJoinReplay`. Failing internal commands and exceptions in steps
+  still shut down the match.
+- [ ] **WP0** Foundations: 0.1 – 0.8 (**next**)
 - [ ] **WP2** Activation, action declaration and action targets: 2.1 – 2.18
   - [ ] 2.4 partly done: `BlockCommandValidator` rejects a block against the acting player, `BlitzTargetValidator` a
     blitz block against another player than the declared target. Open: action, adjacency, team and player state.
@@ -418,7 +420,7 @@ specific, so the fixes apply to all rulesets.
 | 12.2 ✔ | H | `handler/ServerCommandHandlerJoinReplay:47-60`, `net/ReplaySessionManager.addSession`, `transferControl` | No authentication: any socket joins any shared replay under a client-supplied coach name. Names are not unique, so a session can pose as another participant in chat and receive control when it is transferred to that name. Only the displayed replay name is truncated; the map key is the full client string. | Require a session that was authenticated through `CLIENT_JOIN` with mode `REPLAY` and take the coach name from that; reject a second session with the same name in one replay; build the key from the truncated name. |
 | 12.3 ✔ | M | `handler/ServerCommandHandlerReplay:33-57` | No authentication and a client-supplied game id: every command runs a blocking DB read on the single command thread and puts the loaded game into the game cache. | Require a joined (or replay-authenticated) session; move the DB load to the request processor; do not add games loaded only for a replay to the live game cache. |
 | 12.4 ✔ | M | `handler/ServerCommandHandlerLoadAutomaticPlayerMarkings:21-25`, `request/fumbbl/FumbblRequestLoadPlayerMarkingsForGameVersion` | No authentication; the command carries a complete `Game` and a coach name. The server loads that coach's auto-marking configuration from FUMBBL and the settings table and returns markings computed with it. | Require an authenticated session and use its coach, not the command's. |
-| 12.5 | M | `handler/AbstractServerCommandHandlerSketch:26-36`, `ServerSketchManager:17-37`, `ReplayState:53-59` | "Prevent sketching" is stored and broadcast but never checked when a sketch command arrives. Number of sketches and coordinates per session is unlimited and every one is broadcast. A sketch without id makes later `sketch.getId().equals(id)` throw, which with 12.1 open shuts the replay down. | Ignore sketch commands of coaches in `coachesPreventedFromSketching`; cap sketches per session and coordinates per sketch; ignore sketches without id. |
+| 12.5 | M | `handler/AbstractServerCommandHandlerSketch:26-36`, `ServerSketchManager:17-37`, `ReplayState:53-59` | "Prevent sketching" is stored and broadcast but never checked when a sketch command arrives. Number of sketches and coordinates per session is unlimited and every one is broadcast. A sketch without id makes later `sketch.getId().equals(id)` throw, which disconnects the sender since 12.1 is fixed. | Ignore sketch commands of coaches in `coachesPreventedFromSketching`; cap sketches per session and coordinates per sketch; ignore sketches without id. |
 | 12.6 ✔ | L | `ReplayState:19-31`, `handler/ServerCommandHandlerReplayStatus:32-45` | `ReplayState` stores `CLIENT_REPLAY_STATUS` from any replay session; only the push to others checks `hasControl`. A participant without control changes the state new joiners receive and can suppress the controller's next update (it is only pushed if it differs from the stored state). | Store the status only if the session has control. |
 | 12.7 ✔ | M | `handler/ServerCommandHandlerSetMarker:53-85` | Text is truncated and only coaches may set markers, but the coordinate is not required to be on the pitch and the player id is not required to exist. Each new id or coordinate adds a marker to the field model, which is synced to all clients. | Coordinate inside `FieldCoordinateBounds.FIELD`; player id must be a player of the game. |
 | 12.8 | L | `handler/ServerCommandHandlerTalk:42-110`, `ServerCommandHandlerUserSettings:35-49` | Talk and setting values have no length limit of their own (only the 64 KB message limit) and talk has no rate limit; every talk line is broadcast and, in FUMBBL mode, uploaded. | Cap talk length and setting value length; rate-limit talk per session. |

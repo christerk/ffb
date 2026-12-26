@@ -21,6 +21,7 @@ public class ChangeList {
 			.addBugfix("Dazzling Catching: Catches from hand-offs wrongly generated SPP")
 			.addBugfix("Kick-off: The server did not verify that the ball was placed by the kicking coach and in the half of the receiving team")
 			.addBugfix("Kick-off (2016/2020): A ball placed far off the pitch made the server hang")
+			.addBugfix("A command the server failed to handle, e.g. from a spectator, shut down the match or shared replay for everyone. Now only the sender is disconnected")
 );
 
 		versions.add(new VersionChangeList("3.7.0")

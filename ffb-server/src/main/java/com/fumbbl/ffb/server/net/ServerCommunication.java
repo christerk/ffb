@@ -122,28 +122,54 @@ public class ServerCommunication implements Runnable, IReceivedCommandHandler {
 			return;
 		}
 
-		if (getServer().getReplaySessionManager().has(command.getSession())) {
-			getServer().getDebugLog().logReplayCommand(IServerLogLevel.DEBUG, command);
-		} else {
-			getServer().getDebugLog().logClientCommand(IServerLogLevel.DEBUG, command);
-		}
-
-		// fetch entropy payload
-		if (command.isClientCommand()) {
-			ClientCommand clientCommand = (ClientCommand) command.getCommand();
-			if (clientCommand.hasEntropy()) {
-				getServer().getFortuna().addEntropy(clientCommand.getEntropy());
-			}
-		}
-
 		try {
+			logCommand(command);
+
+			// fetch entropy payload
+			if (command.isClientCommand()) {
+				ClientCommand clientCommand = (ClientCommand) command.getCommand();
+				if (clientCommand.hasEntropy()) {
+					getServer().getFortuna().addEntropy(clientCommand.getEntropy());
+				}
+			}
+
 			getServer().getCommandHandlerFactory().handleCommand(command);
 		} catch (Exception any) {
+			if (command.isClientCommand()) {
+				closeSender(command, any);
+				return;
+			}
 			shutdown(command, any);
 		}
 
 		handleByState(command);
 
+	}
+
+	private void logCommand(ReceivedCommand command) {
+		if (getServer().getReplaySessionManager().has(command.getSession())) {
+			getServer().getDebugLog().logReplayCommand(IServerLogLevel.DEBUG, command);
+		} else {
+			getServer().getDebugLog().logClientCommand(IServerLogLevel.DEBUG, command);
+		}
+	}
+
+	/**
+	 * A client command can come from anyone, e.g. a spectator. If it can not be handled only its sender is disconnected,
+	 * the match or replay continues for everyone else.
+	 */
+	private void closeSender(ReceivedCommand command, Exception cause) {
+		Session session = command.getSession();
+		if (getServer().getReplaySessionManager().has(session)) {
+			getServer().getDebugLog().logReplay(getServer().getReplaySessionManager().replayNameForSession(session), cause);
+		} else {
+			getServer().getDebugLog().log(getServer().getSessionManager().getGameIdForSession(session), cause);
+		}
+		try {
+			close(session);
+		} catch (Exception closeException) {
+			getServer().getDebugLog().logWithOutGameId(closeException);
+		}
 	}
 
 	private void handleByState(ReceivedCommand command) {
