@@ -17,6 +17,7 @@ import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.mechanic.RollMechanic;
 import com.fumbbl.ffb.util.UtilPlayer;
+import com.fumbbl.ffb.util.bb2025.SquigRageService;
 
 import java.util.Arrays;
 
@@ -38,7 +39,9 @@ public class ServerUtilBlock {
 		boolean isBlock = playerAction != null && playerAction.isBlockOrSpecialAction();
 		boolean isMultiBlock = (PlayerAction.MULTIPLE_BLOCK == playerAction);
 		boolean blocksDuringMove = actingPlayer.getPlayer().hasSkillProperty(NamedProperties.blocksDuringMove);
-		boolean canBlockSameTeamPlayer = actingPlayer.getPlayer().hasSkillProperty(NamedProperties.canBlockSameTeamPlayer);
+		// a block forced by Squig Rage has to target an opponent, even for players that may block team-mates otherwise
+		boolean canBlockSameTeamPlayer = actingPlayer.getPlayer().hasSkillProperty(NamedProperties.canBlockSameTeamPlayer)
+			&& !new SquigRageService().isBlockActionForcedBySquigRage(actingPlayer);
 		boolean kicksDowned = playerAction != null && playerAction.isKickingDowned();
 		boolean viciousVines = PlayerAction.VICIOUS_VINES == playerAction;
 		boolean chomp = PlayerAction.CHOMP == playerAction;

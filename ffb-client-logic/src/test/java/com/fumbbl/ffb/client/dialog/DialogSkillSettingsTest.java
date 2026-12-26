@@ -23,7 +23,9 @@ import java.awt.GridBagLayout;
 import java.awt.event.MouseEvent;
 import java.lang.reflect.Field;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.JDesktopPane;
@@ -245,6 +247,97 @@ class DialogSkillSettingsTest {
 		org.mockito.Mockito.verify(userInterface, never()).beginBackgroundInteractionBlock();
 	}
 
+	@Test
+	void unsetModifierSettingsHaveNoDefaultAndRequireTheDialog() throws Exception {
+		FantasyFootballClient client = client();
+		when(client.getProperty(CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN))
+			.thenReturn(CommonPropertyValue.SETTING_RE_ROLL_BALL_AND_CHAIN_NEVER);
+		when(client.getProperty(CommonProperty.SETTING_DODGE_BLOCK)).thenReturn(CommonPropertyValue.SETTING_DODGE_BLOCK_NEVER);
+		when(client.getProperty(CommonProperty.SETTING_OPTIONAL_CLAWS)).thenReturn(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK);
+		when(client.getUserInterface().getGameMenuBar().menuName(CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW))
+			.thenReturn("Mighty Blow");
+
+		DialogSkillSettings dialog = new DialogSkillSettings(client, settingsEntriesWithModifierOptions(), true);
+
+		List<JLabel> sectionLabels = field(dialog, "sectionLabels");
+		assertEquals(java.util.Arrays.asList("Re-Roll settings", "Modifier Settings"),
+			sectionLabels.stream().map(JLabel::getText).collect(Collectors.toList()));
+		assertFalse(this.<Boolean>field(dialog, "closeIfConfigured"),
+			"Unset modifier settings must require the dialog");
+
+		Map<CommonProperty, JComboBox<String>> settingBoxes = field(dialog, "settingBoxes");
+		Map<CommonProperty, JLabel> settingLabels = field(dialog, "settingLabels");
+		Map<CommonProperty, JLabel> settingHelpLabels = field(dialog, "settingHelpLabels");
+		JButton saveButton = field(dialog, "saveButton");
+		assertEquals("Mighty Blow", settingLabels.get(CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW).getText());
+		assertEquals("Ask when it changes the result",
+			settingBoxes.get(CommonProperty.SETTING_OPTIONAL_CLAWS).getSelectedItem());
+		assertTrue(settingHelpLabels.get(CommonProperty.SETTING_OPTIONAL_ARM_BAR).getToolTipText()
+			.contains("only if the skill changes the result"));
+		for (CommonProperty property : CommonProperty.OPTIONAL_MODIFIER_SETTINGS) {
+			JComboBox<String> box = settingBoxes.get(property);
+			if (property != CommonProperty.SETTING_OPTIONAL_CLAWS) {
+				assertTrue(box.getSelectedIndex() < 0, property.name());
+				assertTrue(box.getBorder() instanceof LineBorder, property.name());
+			}
+		}
+		assertFalse(saveButton.isEnabled());
+
+		JPanel contentPanel = (JPanel) dialog.getContentPane().getComponent(0);
+		JPanel settingsPanel = (JPanel) contentPanel.getComponent(0);
+		GridBagLayout tableLayout = (GridBagLayout) settingsPanel.getLayout();
+		JComboBox<String> mightyBlowBox = settingBoxes.get(CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
+		assertTrue(tableLayout.getConstraints(sectionLabels.get(1)).gridy
+			> tableLayout.getConstraints(settingBoxes.get(CommonProperty.SETTING_DODGE_BLOCK)).gridy);
+		assertTrue(tableLayout.getConstraints(mightyBlowBox).gridy
+			> tableLayout.getConstraints(sectionLabels.get(1)).gridy);
+
+		mightyBlowBox.setSelectedItem("Ask when it changes the result");
+		for (CommonProperty property : CommonProperty.OPTIONAL_MODIFIER_SETTINGS) {
+			JComboBox<String> box = settingBoxes.get(property);
+			if (box.getSelectedIndex() < 0) {
+				assertFalse(saveButton.isEnabled());
+				box.setSelectedItem("Always use");
+			}
+		}
+		assertTrue(saveButton.isEnabled());
+		saveButton.doClick();
+
+		assertTrue(dialog.isSaved());
+		assertEquals(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK,
+			dialog.getSetting(CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW));
+		assertEquals(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK,
+			dialog.getSetting(CommonProperty.SETTING_OPTIONAL_CLAWS));
+		assertEquals(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS,
+			dialog.getSetting(CommonProperty.SETTING_OPTIONAL_LETHAL_FLIGHT));
+	}
+
+	@Test
+	void requiredDialogClosesImmediatelyWhenModifierSettingsAreConfigured() throws Exception {
+		FantasyFootballClient client = client();
+		when(client.getProperty(CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN))
+			.thenReturn(CommonPropertyValue.SETTING_RE_ROLL_BALL_AND_CHAIN_NEVER);
+		when(client.getProperty(CommonProperty.SETTING_DODGE_BLOCK)).thenReturn(CommonPropertyValue.SETTING_DODGE_BLOCK_NEVER);
+		for (CommonProperty property : CommonProperty.OPTIONAL_MODIFIER_SETTINGS) {
+			when(client.getProperty(property)).thenReturn(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS);
+		}
+
+		DialogSkillSettings dialog = new DialogSkillSettings(client, settingsEntriesWithModifierOptions(), true);
+
+		assertTrue(this.<Boolean>field(dialog, "closeIfConfigured"));
+	}
+
+	@Test
+	void settingsWithoutEntriesAreNotShown() throws Exception {
+		DialogSkillSettings dialog = new DialogSkillSettings(client(), settingsEntriesWithAllOptions());
+
+		Map<CommonProperty, JComboBox<String>> settingBoxes = field(dialog, "settingBoxes");
+		List<JLabel> sectionLabels = field(dialog, "sectionLabels");
+
+		assertFalse(settingBoxes.containsKey(CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW));
+		assertEquals(1, sectionLabels.size());
+	}
+
 	private FantasyFootballClient client() {
 		FantasyFootballClient client = mock(FantasyFootballClient.class, RETURNS_DEEP_STUBS);
 		UserInterface userInterface = mock(UserInterface.class, RETURNS_DEEP_STUBS);
@@ -288,6 +381,17 @@ class DialogSkillSettingsTest {
 		dodgeEntries.put(CommonPropertyValue.SETTING_DODGE_BLOCK_SITUATIONAL, "Sideline & Chainpush");
 		dodgeEntries.put(CommonPropertyValue.SETTING_DODGE_BLOCK_NEVER, "Never");
 		entries.put(CommonProperty.SETTING_DODGE_BLOCK, dodgeEntries);
+		return entries;
+	}
+
+	private Map<CommonProperty, Map<String, String>> settingsEntriesWithModifierOptions() {
+		Map<CommonProperty, Map<String, String>> entries = settingsEntriesWithAllOptions();
+		for (CommonProperty property : CommonProperty.OPTIONAL_MODIFIER_SETTINGS) {
+			Map<String, String> modifierEntries = new LinkedHashMap<>();
+			modifierEntries.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS, "Always use");
+			modifierEntries.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK, "Ask when it changes the result");
+			entries.put(property, modifierEntries);
+		}
 		return entries;
 	}
 

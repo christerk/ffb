@@ -340,7 +340,12 @@ public class InducementSet implements IXmlSerializable, IJsonSerializable {
 		if (Inducement.XML_TAG.equals(pXmlTag)) {
 			Inducement inducement = new Inducement();
 			inducement.startXmlElement(game, pXmlTag, pXmlAttributes);
-			addInducement(inducement);
+			if (inducement.getType() != null) {
+				addInducement(inducement);
+			} else {
+				game.getApplicationSource().logError(game.getId(),
+					"Ignoring inducement of type '" + pXmlAttributes.getValue("type") + "' unknown to the ruleset");
+			}
 			xmlElement = inducement;
 		}
 		if (_XML_TAG_STAR_PLAYER_SET.equals(pXmlTag)) {

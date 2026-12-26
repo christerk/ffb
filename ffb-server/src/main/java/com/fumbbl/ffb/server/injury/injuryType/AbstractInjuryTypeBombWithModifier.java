@@ -19,7 +19,7 @@ import java.util.Arrays;
 
 public abstract class AbstractInjuryTypeBombWithModifier<T extends InjuryType> extends ModificationAwareInjuryTypeServer<T> {
 
-	AbstractInjuryTypeBombWithModifier(T injuryType) {
+	protected AbstractInjuryTypeBombWithModifier(T injuryType) {
 		super(injuryType);
 	}
 

@@ -117,12 +117,5 @@
 		<positionId>halfling.halfling</positionId>
 		<skillList></skillList>
 	</player>
-
-	<player nr="15" id="teamHalflingBattleLore15">
-		<name>Halfling13</name>
-		<gender>male</gender>
-		<positionId>halfling.halfling</positionId>
-		<skillList></skillList>
-	</player>
-
+	
 </team>
