@@ -6,9 +6,11 @@ Use a game-style client layout in which the pitch is fitted proportionally into 
 
 ## Current Status
 
-Updated 2026-12-19.
+Updated 2026-12-25.
 
-**Next task — Phase 20.** Validate the windowed layouts, starting with sidebar sizing, divider limits and scorebar rendering. Verify server persistence separately before release.
+**Phase 20 paused.** Pitch and player rendering are complete. The GUI audit identified limitations that warrant reconsidering the design of several components before continuing visual polish and final validation.
+
+The next objective is GUI modernization research and prototyping on a separate branch. The existing layout architecture remains the foundation for this work.
 
 - Phases 1–14 established viewport scaling, coordinate mapping and pitch geometry.
 - Phase 15 is complete for the current windowed layouts. Window snapping remains open.
@@ -34,7 +36,7 @@ The change set is substantial. The earlier review checkpoint called for discussi
 | `LayoutComposition`                                            | Measures nested rows and columns and builds Swing `GroupLayout` groups for positioning and space distribution.                                 |
 | `PitchDivider`                                                 | Positions the handle, handles dragging, limits the requested pitch factor and saves or resets it.                                              |
 | `WindowSizing`                                                 | Applies native window sizes, handles grow and shrink actions, and restores window dimensions.                                                  |
-| `PitchViewport`, `ReserveBoxViewport`                          | Convert coordinates for rendering and input. Animations use the live pitch viewport.                                                           |
+| `PitchViewport`, `BoxViewport`                                 | Convert coordinates for rendering and input. Animations use the live pitch viewport.                                                           |
 | `AnimationProjector`, `AnimationFrame`, `FieldLayerRangeRuler` | Project animation progress, draw frames at the current pitch scale and restore active frames after a layer rebuild.                            |
 
 ### Composition and lifecycle
@@ -60,7 +62,7 @@ Status: Complete for the current architecture. Additional coverage belongs in Ph
 
 These phases introduced the shared pitch transform (Phases 1–4), layout application and input mapping (5–8), independent GUI and pitch scaling and resizable windows (9–12), and consistent fractional pitch geometry (14). Phase 13's separate overall scale control was superseded by Phase 15.
 
-`PitchViewport` supplies the shared world-to-field transform (30 world units per square) and inverse input mapping. Artwork, fills, clears, overlays and hit testing use consistent world geometry; adjacent squares may occupy different whole-pixel widths. Setup dragging uses `ReserveBoxViewport` and `SetupDragHitTester` alongside the pitch transform. Decorative borders are excluded from playable hit testing. Display-sized field-layer buffers and the compositor are retained.
+`PitchViewport` supplies the shared world-to-field transform (30 world units per square) and inverse input mapping. Artwork, fills, clears, overlays and hit testing use consistent world geometry; adjacent squares may occupy different whole-pixel widths. Setup dragging uses `BoxViewport` and `SetupDragHitTester` alongside the pitch transform. Decorative borders are excluded from playable hit testing. Display-sized field-layer buffers and the compositor are retained.
 
 The intermediate `ClientLayoutResult`, old calculator and rectangle-holder architecture have since been superseded by Phase 15. Their former implementation details are not current requirements.
 
@@ -150,17 +152,13 @@ The checked-in `DbInitializer` defines `ffb_user_settings.value` as `VARCHAR(40)
 
 ## Phase 20: Visual Polish And Final Validation
 
-**In progress.** Pitch and player rendering completed. Resume validation with the sidebar and divider checks below.
+**Status: Paused.**
 
-Complete presentation and release validation without unnecessarily reopening the geometry architecture.
+The component audit exposed interdependencies between sidebar capacity, scorebar composition, minimum component dimensions, divider limits and GUI scaling. Addressing these individually would require significant work accommodating components and artwork that may be replaced during modernization.
 
-- Refine scorebar artwork and relative positions of turn information, scores, weather, spectators and other indicators. Preserve the natural-size appearance where appropriate.
-- Finalize sidebar artwork and flexible background areas in custom-color and image modes. Check reserve-box/player-detail states, resources and the Wide dugout multiplier if retained.
-- Review minimum usable window/component dimensions, divider limits, clipping, overlap, margins, borders and rounding seams. Adjust component expansion/shrinking rules where needed.
-- Evaluate continuous resize performance, including graphics rebuilding, backing image allocation, cache invalidation, redraws and menu/resize events. Make targeted changes when measurements justify them.
-- Validate all included layouts and resize policies at GUI 100% and reduced preferences in narrow, wide, tall, minimum-sized and maximized windows. Cover maximize/restore, switching layouts, dialogs, input, setup dragging, overlays, resources, log/chat scrolling and replay controls. Include the animation and temporary field marking checks from Phases 17 and 18 for the features in scope.
-- Test settings preview, confirm, cancel, reset and reconnect. Cover invalid preferences, late server settings and monitor changes. Update regression tests for the current layout and settings APIs, prepare the PR and run `mvn clean install` before release.
-- Finalize change list entries and user documentation, including the intended resize, divider and GUI-scale behaviors. Retest every documented behavior.
+The remaining tasks below are retained for reassessment once the future GUI design is established. Final regression and release validation remain outstanding.
+
+See [Phase 20 GUI Audit](phase-20-gui-audit.md).
 
 ### Phase 20.1: Pitch And Player Rendering
 
@@ -181,6 +179,18 @@ Manual visual checks passed, including player stability during resizing. All 138
 Rendering responsibilities, design decisions and accepted trade-offs are documented in PLAYER_RENDERING.md.
 
 Comparative performance measurements remain outstanding.
+
+### Phase 20.2: GUI Component Audit
+
+**Status: Audit completed. Further implementation deferred.**
+
+- Reviewed GUI components for scaling, clipping, rendering and sizing issues.
+- Corrected box button rendering and sizing inconsistencies.
+- Replaced ReserveBoxViewport with BoxViewport, sharing box geometry between rendering and input handling.
+- Investigated replay control compression, scorebar composition, divider constraints and sidebar capacity.
+- Evaluated the implications of extending the GUI preference beyond 100%.
+
+The audit findings will inform the modernization work.
 
 ### Known issues to revisit
 
@@ -205,6 +215,21 @@ The old calculator truncated sidebar edges separately. At 108 px wide, the right
 The old Landscape and Wide sweeps covered sizes from 160 × 320 to 2,560 × 2,400 px in 40 px steps, excluding sizes below the former minimum. They used GUI preferences of 25–100% in five-point steps, both historical width baselines and three divider positions. No sidebar deficit appeared before rounding in 502,896 ordinary resize cases or 4,668,340 accepted drag steps. Of 1,256,580 GUI scale changes at fixed viewport size, 1,975 produced deficits, all in Landscape at the minimum divider offset.
 
 Phase 20 is the validation gate for the features in the intended release. The current windowed layout refactor can ship after that validation with the existing Wide layout and supported display modes. Schedule the remaining work according to the agreed PR and release scope.
+
+## GUI Modernization — Design And Prototyping
+
+**Status: Next objective.**
+
+Explore a modernized fantasy GUI with a retro-modern visual identity, retaining the separation between the game world and the surrounding interface.
+
+- Establish functional requirements independently of existing component arrangements.
+- Reconsider information distribution, component responsibilities and visual hierarchy.
+- Explore dynamic GUI rendering using independently anchored, scaled, cropped and tiled artwork layers.
+- Develop a standalone prototype supporting dynamic resizing, GUI scaling and alternative component arrangements.
+- Establish artwork specifications through working renderers and placeholder assets before commissioning final artwork.
+- Evaluate accessibility, larger GUI preferences and component minimum dimensions.
+
+Development will take place on a separate modernization branch. Integration scope and sequencing will be determined after evaluating the prototype.
 
 ## Phase 21: Fullscreen And Wide Redesign
 
