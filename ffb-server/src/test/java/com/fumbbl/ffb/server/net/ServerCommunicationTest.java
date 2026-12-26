@@ -18,11 +18,14 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -123,6 +126,19 @@ class ServerCommunicationTest {
 	}
 
 	@Test
+	void queuedCommandsOfTheDisconnectedCoachDoNotReachTheGame() {
+		givenClosedSocketHandler();
+		ReceivedCommand failing = new ReceivedCommand(clientCommand(), homeSession);
+		doThrow(failure).when(handlerFactory).handleCommand(failing);
+
+		communication.handleCommand(failing);
+		process(clientCommand(), homeSession);
+
+		verify(gameState, never()).handleCommand(any(ReceivedCommand.class));
+		assertNull(sessionManager.getSessionOfHomeCoach(GAME_ID));
+	}
+
+	@Test
 	void failureWhileClosingTheSenderIsContained() {
 		givenFailingHandler();
 		doThrow(new IllegalStateException("already closed")).when(spectatorSession).close();
@@ -144,6 +160,48 @@ class ServerCommunicationTest {
 	}
 
 	@Test
+	void failingStepShutsDownTheGameAndUnregistersAllSessions() {
+		givenClosedSocketHandler();
+		doThrow(failure).when(gameState).handleCommand(any(ReceivedCommand.class));
+
+		process(clientCommand(), homeSession);
+
+		verify(homeSession).close();
+		verify(awaySession).close();
+		verify(spectatorSession).close();
+		assertEquals(0, sessionManager.getSessionsForGameId(GAME_ID).length);
+		verify(debugLog).log(GAME_ID, failure);
+	}
+
+	@Test
+	void sessionThatCanNotBeClosedDoesNotKeepOthersConnected() {
+		doThrow(failure).when(gameState).handleCommand(any(ReceivedCommand.class));
+		doThrow(new IllegalStateException("already closed")).when(homeSession).close();
+		doThrow(new IllegalStateException("already closed")).when(awaySession).close();
+
+		process(clientCommand(), homeSession);
+
+		verify(homeSession).close();
+		verify(awaySession).close();
+		verify(spectatorSession).close();
+	}
+
+	@Test
+	void failingInternalReplayCommandShutsDownTheReplay() {
+		Session first = openSession();
+		Session second = openSession();
+		replaySessionManager.addSession(first, REPLAY, "first");
+		replaySessionManager.addSession(second, REPLAY, "second");
+		givenFailingHandler();
+
+		process(new InternalServerCommandSocketClosed(), first);
+
+		verify(first).close();
+		verify(second).close();
+		verify(homeSession, never()).close();
+	}
+
+	@Test
 	void workingCoachCommandReachesTheGame() {
 		process(clientCommand(), homeSession);
 
@@ -155,6 +213,16 @@ class ServerCommunicationTest {
 
 	private void givenFailingHandler() {
 		doThrow(failure).when(handlerFactory).handleCommand(any());
+	}
+
+	private void givenClosedSocketHandler() {
+		doAnswer(invocation -> {
+			ReceivedCommand command = invocation.getArgument(0);
+			if (command.getCommand() instanceof InternalServerCommandSocketClosed) {
+				sessionManager.removeSession(command.getSession());
+			}
+			return null;
+		}).when(handlerFactory).handleCommand(any());
 	}
 
 	/**

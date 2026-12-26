@@ -165,11 +165,7 @@ public class ServerCommunication implements Runnable, IReceivedCommandHandler {
 		} else {
 			getServer().getDebugLog().log(getServer().getSessionManager().getGameIdForSession(session), cause);
 		}
-		try {
-			close(session);
-		} catch (Exception closeException) {
-			getServer().getDebugLog().logWithOutGameId(closeException);
-		}
+		disconnect(session);
 	}
 
 	private void handleByState(ReceivedCommand command) {
@@ -190,8 +186,7 @@ public class ServerCommunication implements Runnable, IReceivedCommandHandler {
 					replayState.handleCommand(command);
 
 				} catch (Exception any) {
-					getServer().getDebugLog().logReplay(replayState.getName(), new FantasyFootballException("Shutting down replay " + replayName, any));
-					shutdownReplay(replayState);
+					shutdownReplay(replayName, any);
 				}
 			}
 		}
@@ -216,90 +211,69 @@ public class ServerCommunication implements Runnable, IReceivedCommandHandler {
 						gameState.handleCommand(command);
 					}
 				} catch (Exception any) {
-					getServer().getDebugLog().log(gameState.getId(), any);
-					shutdownGame(gameState);
+					shutdownGame(gameState.getId(), any);
 				}
 			}
 		}
 	}
 
-	private void shutdown(ReceivedCommand command, Exception any) {
-
-		if (getServer().getReplaySessionManager().has(command.getSession())) {
-
-			String replayName = getServer().getReplaySessionManager().replayNameForSession(command.getSession());
-			ReplayState replayState = getServer().getReplayCache().replayState(replayName);
-
-			getServer().getDebugLog().logReplay(replayName, new FantasyFootballException("Shutting down replay " + replayName, any));
-
-			shutdownReplay(replayState);
-
-
+	private void shutdown(ReceivedCommand command, Exception cause) {
+		Session session = command.getSession();
+		if (getServer().getReplaySessionManager().has(session)) {
+			shutdownReplay(getServer().getReplaySessionManager().replayNameForSession(session), cause);
 		} else {
-			GameState gameState = null;
+			shutdownGame(getServer().getSessionManager().getGameIdForSession(session), cause);
+		}
+	}
 
-			// fetch the game state if available
+	private void shutdownGame(long gameId, Exception cause) {
+		getServer().getDebugLog().log(gameId, cause);
+		if (getServer().getGameCache().getGameStateById(gameId) != null) {
+			shutdownSessions(getServer().getSessionManager().getSessionsForGameId(gameId),
+				"This match has entered an invalid state and is shutting down.");
+		}
+	}
+
+	private void shutdownReplay(String replayName, Exception cause) {
+		getServer().getDebugLog().logReplay(replayName,
+			new FantasyFootballException("Shutting down replay " + replayName, cause));
+		shutdownSessions(getServer().getReplaySessionManager().sessionsForReplay(replayName),
+			"This replay session has entered an invalid state and is shutting down.");
+	}
+
+	private void shutdownSessions(Session[] sessions, String message) {
+		if (!ArrayTool.isProvided(sessions)) {
+			return;
+		}
+		try {
+			send(sessions, new ServerCommandAdminMessage(new String[]{message}), false);
+		} catch (Exception sendException) {
+			getServer().getDebugLog().logWithOutGameId(sendException);
+		}
+		disconnect(sessions);
+	}
+
+	/**
+	 * Closes the sessions and unregisters them right away. Closing alone only queues the removal, so until that is
+	 * processed the closed sessions would still be found as the sessions of the coaches and their commands that are
+	 * already queued would still be handled. Must be called by the thread handling the commands.
+	 */
+	private void disconnect(Session... sessions) {
+		for (Session session : sessions) {
 			try {
-				long gameId = getServer().getSessionManager().getGameIdForSession(command.getSession());
-				gameState = getServer().getGameCache().getGameStateById(gameId);
-			} catch (Exception ignored) {
+				close(session);
+			} catch (Exception closeException) {
+				getServer().getDebugLog().logWithOutGameId(closeException);
 			}
-
-			getServer().getDebugLog().log((gameState != null) ? gameState.getId() : -1, any);
-
-			// Attempt to shut down the game.
-			shutdownGame(gameState);
 		}
-	}
-
-	private void shutdownGame(GameState gameState) {
-
-		// Sanity checking
-		if (gameState == null) {
-			return;
-		}
-
-		// Send out an error message
-		try {
-			ServerCommandAdminMessage messageCommand = new ServerCommandAdminMessage(
-				new String[]{"This match has entered an invalid state and is shutting down."});
-			send(getServer().getSessionManager().getSessionsForGameId(gameState.getId()), messageCommand, false);
-		} catch (Exception ignored) {
-		}
-
-		// Disconnect clients
-		try {
-			for (Session session : getServer().getSessionManager().getSessionsForGameId(gameState.getId())) {
-				getServer().getCommunication().close(session);
+		for (Session session : sessions) {
+			try {
+				getServer().getCommandHandlerFactory()
+					.handleCommand(new ReceivedCommand(new InternalServerCommandSocketClosed(), session));
+			} catch (Exception removeException) {
+				getServer().getDebugLog().logWithOutGameId(removeException);
 			}
-		} catch (Exception ignored) {
 		}
-
-	}
-
-	private void shutdownReplay(ReplayState replayState) {
-
-		// Sanity checking
-		if (replayState == null) {
-			return;
-		}
-
-		// Send out an error message
-		try {
-			ServerCommandAdminMessage messageCommand = new ServerCommandAdminMessage(
-				new String[]{"This replay session has entered an invalid state and is shutting down."});
-			send(getServer().getReplaySessionManager().sessionsForReplay(replayState.getName()), messageCommand, false);
-		} catch (Exception ignored) {
-		}
-
-		// Disconnect clients
-		try {
-			for (Session session : getServer().getReplaySessionManager().sessionsForReplay(replayState.getName())) {
-				getServer().getCommunication().close(session);
-			}
-		} catch (Exception ignored) {
-		}
-
 	}
 
 	public void shutdown() {
