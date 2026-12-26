@@ -853,6 +853,21 @@ public class InjuryModificationChainTest {
 		assertEquals(1, casualties(state, "away1"));
 	}
 
+	@Test
+	public void rootedPlayerUsesArmBarOnAFailedDodge() {
+		GameState state = setUpArmBar(9, faller -> {
+		});
+		Game game = state.getGame();
+		Player<?> armBarPlayer = game.getPlayerById("away1");
+		game.getFieldModel().setPlayerState(armBarPlayer,
+			game.getFieldModel().getPlayerState(armBarPlayer).changeRooted(true));
+		TestRolls.on(state).general(1).armor(5, 3).injury(5, 5).casualty(1);
+		failDodge(state);
+
+		assertEquals(PlayerState.BADLY_HURT, playerState(state, "home1").getBase());
+		assertEquals(1, casualties(state, "away1"));
+	}
+
 	private void failJump(GameState state) {
 		StepEngine.start(state);
 		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.MOVE));

@@ -325,7 +325,7 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 		Game game = getGameState().getGame();
 		if (!ArrayTool.isProvided(armBarPlayers)) {
 			armBarPlayers = UtilPlayer.findAdjacentOpposingPlayersWithProperty(game, fCoordinateFrom,
-				NamedProperties.affectsEitherArmourOrInjuryOnDodge, true);
+				NamedProperties.affectsEitherArmourOrInjuryOnDodge, false);
 			armBarPlayers = UtilPlayer.filterThrower(game, armBarPlayers);
 		}
 
