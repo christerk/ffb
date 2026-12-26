@@ -205,7 +205,9 @@ public final class StepEndPassing extends AbstractStep {
 		boolean ballWasSnatched = StringTool.isProvided(ballSnatcherId);
 		FieldCoordinate endCoordinate = game.getFieldModel().getPlayerCoordinate(catcher);
 
-		if ((game.getThrower() != null) && (UtilPlayer.hasBall(game, catcher))) {
+		// hand-offs share this sequence but are not pass actions
+		if ((game.getThrower() != null) && game.getThrowerAction() != PlayerAction.HAND_OVER
+			&& UtilPlayer.hasBall(game, catcher)) {
 			SppMechanic spp = (SppMechanic) game.getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.SPP.name());
 			spp.addCatch(getGameState().getPrayerState().getAdditionalCatchesSppTeams(),
 				game.getGameResult().getPlayerResult(catcher));

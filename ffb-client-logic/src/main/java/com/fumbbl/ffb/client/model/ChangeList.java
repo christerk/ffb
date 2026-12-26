@@ -18,6 +18,7 @@ public class ChangeList {
 			.addBugfix("Ball & Chain: When failing a rush into an occupied square the block was skipped and the other player only pushed back, now the block is rolled and resolved before the player falls over")
 			.addBugfix("Skill settings: \"Ask for Dodge on Stumble\" was ignored in new games until the settings were saved again or the coach reconnected")
 			.addImprovement("Re-roll dialog: When optional skills can be used on a roll (e.g. Dodge, Pick Up, Jump, Catch) the dialog now names the roll it is asking about")
+			.addBugfix("Dazzling Catching: Catches from hand-offs wrongly generated SPP")
 );
 
 		versions.add(new VersionChangeList("3.7.0")
