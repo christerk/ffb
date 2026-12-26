@@ -25,6 +25,8 @@ public enum CommonProperty {
 		"A Sneaky Pair (Stab)", true),
 	SETTING_OPTIONAL_LETHAL_FLIGHT("setting.optionalModifier.lethalFlight", "Lethal Flight", "Gameplay", "Lethal Flight", true),
 	SETTING_OPTIONAL_ARM_BAR("setting.optionalModifier.armBar", "Arm Bar", "Gameplay", "Arm Bar", true),
+	SETTING_OFFENSIVE_FOUL_ASSISTS("setting.offensiveFoulAssists", "Offensive Assists (Foul)", "Gameplay",
+		"Offensive Assists (Foul)", true),
 	SETTING_PLAYER_MARKING_TYPE("setting.playerMarkingType", "Player Marking", "Configuration"),
 
 	SETTING_SOUND_MODE("setting.sound.mode", "Sound", "Configuration", "Sound On/Mute Specs/Off"),
@@ -120,7 +122,8 @@ public enum CommonProperty {
 		SETTING_CLICK_START_SKETCH, SETTING_CLICK_ADD_POINT, SETTING_CLICK_END_SKETCH, SETTING_BACKGROUND_MENTION,
 		SETTING_FONT_COLOR_MENTION, SETTING_AUTOCOMPLETE, SETTING_SOUND_SPECTATOR_CAPTIONS,
 		SETTING_DIALOG_KEY_DELAY, SETTING_DODGE_BLOCK, SETTING_OPTIONAL_MIGHTY_BLOW, SETTING_OPTIONAL_CLAWS,
-		SETTING_OPTIONAL_DIRTY_PLAYER, SETTING_OPTIONAL_SNEAKY_PAIR, SETTING_OPTIONAL_LETHAL_FLIGHT, SETTING_OPTIONAL_ARM_BAR
+		SETTING_OPTIONAL_DIRTY_PLAYER, SETTING_OPTIONAL_SNEAKY_PAIR, SETTING_OPTIONAL_LETHAL_FLIGHT, SETTING_OPTIONAL_ARM_BAR,
+		SETTING_OFFENSIVE_FOUL_ASSISTS
 	};
 
 	/**
@@ -129,7 +132,7 @@ public enum CommonProperty {
 	 */
 	public static final CommonProperty[] _SERVER_GAMEPLAY_SETTINGS = {SETTING_DODGE_BLOCK, SETTING_OPTIONAL_MIGHTY_BLOW,
 		SETTING_OPTIONAL_CLAWS, SETTING_OPTIONAL_DIRTY_PLAYER, SETTING_OPTIONAL_SNEAKY_PAIR, SETTING_OPTIONAL_LETHAL_FLIGHT,
-		SETTING_OPTIONAL_ARM_BAR};
+		SETTING_OPTIONAL_ARM_BAR, SETTING_OFFENSIVE_FOUL_ASSISTS};
 
 	/**
 	 * BB2025 settings deciding whether a skill modifying armour or injury rolls is applied automatically or offered to
