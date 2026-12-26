@@ -13,7 +13,7 @@ import com.fumbbl.ffb.dialog.DialogUseInducementParameter;
 import com.fumbbl.ffb.factory.InducementTypeFactory;
 import com.fumbbl.ffb.inducement.Inducement;
 import com.fumbbl.ffb.inducement.InducementType;
-import com.fumbbl.ffb.injury.Block;
+import com.fumbbl.ffb.injury.common.Block;
 import com.fumbbl.ffb.mixed.InjuryDescription;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Keyword;

@@ -17,15 +17,15 @@ import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBlock;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBlockProne;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBlockProneForSpp;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBlockStunned;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBlockStunnedForSpp;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeDropGFI;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeSabotaged;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeSaboteur;
 import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServer;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeBlock;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeBlockProneForSpp;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeBlockStunnedForSpp;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeSabotaged;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeSaboteur;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeBlockProne;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeBlockStunned;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeDropGFI;
 import com.fumbbl.ffb.server.model.DropPlayerContext;
 import com.fumbbl.ffb.server.model.SteadyFootingContext;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
@@ -129,6 +129,14 @@ public class StepDropFallingPlayers extends AbstractStep {
 		FieldCoordinate defenderCoordinate = game.getFieldModel().getPlayerCoordinate(game.getDefender());
 		PlayerState attackerState = game.getFieldModel().getPlayerState(actingPlayer.getPlayer());
 		FieldCoordinate attackerCoordinate = game.getFieldModel().getPlayerCoordinate(actingPlayer.getPlayer());
+		// a failed rush into an occupied square does not prevent the block, so the attacker only falls over now
+		// unless they already went down due to the block itself
+		boolean fallsFromRush = actingPlayer.isFellFromRush() && (attackerState != null) && (attackerCoordinate != null)
+			&& (attackerState.getBase() != PlayerState.FALLING) && !attackerState.isProneOrStunned();
+		if (fallsFromRush) {
+			attackerState = attackerState.changeBase(PlayerState.FALLING);
+			game.getFieldModel().setPlayerState(actingPlayer.getPlayer(), attackerState);
+		}
 		if ((attackerState != null) && (attackerState.getBase() == PlayerState.FALLING) && attackerState.isRooted()) {
 			attackerState = attackerState.changeRooted(false);
 		}
@@ -196,7 +204,7 @@ public class StepDropFallingPlayers extends AbstractStep {
 				publishParameter(new StepParameter(StepParameterKey.END_TURN, true));
 			}
 			InjuryResult injuryResultAttacker;
-			if (actingPlayer.isFellFromRush()) {
+			if (fallsFromRush) {
 				injuryResultAttacker =
 					UtilServerInjury.handleInjury(this, new InjuryTypeDropGFI(), game.getDefender(), actingPlayer.getPlayer(),
 						attackerCoordinate, null, null, ApothecaryMode.ATTACKER);

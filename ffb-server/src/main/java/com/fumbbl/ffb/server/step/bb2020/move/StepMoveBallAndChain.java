@@ -30,7 +30,7 @@ import com.fumbbl.ffb.report.ReportScatterPlayer;
 import com.fumbbl.ffb.report.ReportSkillUse;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeCrowdPush;
+import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeCrowdPush;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStepWithReRoll;
 import com.fumbbl.ffb.server.step.StepAction;

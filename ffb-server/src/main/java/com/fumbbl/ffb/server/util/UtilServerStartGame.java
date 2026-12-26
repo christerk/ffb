@@ -164,6 +164,8 @@ public class UtilServerStartGame {
 			gameState.fetchChanges(); // clear changes after sending the whole model
 
 			if (resumed) {
+				// a game restored from a checkpoint has to continue with the next step on its own
+				gameState.resumeFinishedStep();
 				// Otherwise we will send all markers again which would overwrite new markings
 				// coaches with manual marking made in this game so far
 				// The markings are contained in the gamestate already anyway
@@ -325,6 +327,9 @@ public class UtilServerStartGame {
 			GameOptionInt pastries = (GameOptionInt) optionFactory.createGameOption(GameOptionId.INDUCEMENT_BRETONNIAN_PASTRIES_MAX);
 			pastries.setValue(5);
 			game.getOptions().addOption(pastries);
+			GameOptionBoolean preDefined = (GameOptionBoolean) optionFactory.createGameOption(GameOptionId.USE_PREDEFINED_INDUCEMENTS);
+			preDefined.setValue(true);
+		//	game.getOptions().addOption(preDefined);
 		}
 	}
 

@@ -406,7 +406,10 @@ public class StepApothecaryMultiple extends AbstractStep {
 					}
 					String defenderId = injuryResult.injuryContext().getDefenderId();
 					if (teamId != null && teamId.equals(getGameState().getGame().getPlayerById(defenderId).getTeam().getId())) {
-						injuryResults.add(injuryResult);
+						// a triggered Saboteur publishes the same injury when it is rolled and when the player is dropped
+						if (!injuryResults.contains(injuryResult)) {
+							injuryResults.add(injuryResult);
+						}
 						return true;
 					}
 				}

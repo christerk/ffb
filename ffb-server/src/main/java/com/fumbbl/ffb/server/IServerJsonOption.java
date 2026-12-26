@@ -24,10 +24,12 @@ public interface IServerJsonOption extends IJsonOption {
 
     JsonObjectOption ACTIVE_EFFECTS = new JsonObjectOption("activeEffects");
     JsonBooleanOption ADD_BLOCK_DIE_HANDLED = new JsonBooleanOption("addBlockDieHandled");
+    JsonBooleanOption ADD_DEFENDER_CHAINSAW = new JsonBooleanOption("addDefenderChainsaw");
     JsonBooleanOption ADMIN_MODE = new JsonBooleanOption("adminMode");
     JsonBooleanOption ALREADY_REPORTED = new JsonBooleanOption("alreadyReported");
     JsonBooleanOption ALLOW_MOVE_AFTER_BOMB = new JsonBooleanOption("allowMoveAfterBomb");
     JsonBooleanOption ALLOW_SECOND_BLOCK_ACTION = new JsonBooleanOption("allowSecondBlockAction");
+    JsonBooleanOption ALLOW_ATTACKER_CHAINSAW = new JsonBooleanOption("allowAttackerChainsaw");
     JsonStringOption ALTERNATE_GOTO_LABEL = new JsonStringOption("gotoLabelOnBlock");
     JsonBooleanOption ALREADY_DROPPED = new JsonBooleanOption("alreadyDropped");
     JsonBooleanOption ARGUE_THE_CALL_CHOICE_AWAY = new JsonBooleanOption("argueTheCallChoiceAway");
@@ -63,9 +65,12 @@ public interface IServerJsonOption extends IJsonOption {
     JsonBooleanOption DEFENDER_PUSHED = new JsonBooleanOption("defenderPushed");
     JsonEnumWithNameOption DEFERRED_COMMAND_ID = new JsonEnumWithNameOption("deferredCommandId", Factory.DEFERRED_COMMAND_ID);
     JsonArrayOption DEFERRED_COMMANDS = new JsonArrayOption("deferredCommands");
+    JsonArrayOption COMMANDS_ON_ARMOUR_BREAK = new JsonArrayOption("commandsOnArmourBreak");
+    JsonStringOption ADDITIONAL_CASUALTY_SPP_PLAYER_ID = new JsonStringOption("additionalCasualtySppPlayerId");
     JsonEnumWithNameOption DISPATCH_PLAYER_ACTION = new JsonEnumWithNameOption("dispatchPlayerAction",
         Factory.PLAYER_ACTION);
     JsonBooleanOption DIVING_CATCH_CHOICE = new JsonBooleanOption("divingCatchChoice");
+    JsonStringOption DIVING_TACKLER_ID = new JsonStringOption("divingTacklerId");
     JsonObjectOption DROP_PLAYER_CONTEXT = new JsonObjectOption("dropPlayerContext");
     JsonBooleanOption DROP_THROWN_PLAYER = new JsonBooleanOption("dropThrownPlayer");
     JsonIntOption DODGE_ROLL = new JsonIntOption("dodgeRoll");
@@ -92,6 +97,7 @@ public interface IServerJsonOption extends IJsonOption {
     JsonBooleanOption END_TURN_WITHOUT_KNOCKDOWN = new JsonBooleanOption("endTurnWithoutKnockdown");
     JsonBooleanOption EVALUATE = new JsonBooleanOption("evaluate");
     JsonStringArrayOption FAN_INTERACTION = new JsonStringArrayOption("fanInteraction");
+    JsonBooleanOption FAILED_ARMOUR_PLACES_PRONE = new JsonBooleanOption("failedArmourPlacesProne");
     JsonBooleanOption FEED_ON_PLAYER_CHOICE = new JsonBooleanOption("feedOnPlayerChoice");
     JsonBooleanOption FEEDING_ALLOWED = new JsonBooleanOption("feedingAllowed");
     JsonStringArrayOption FRIENDS_WITH_REF = new JsonStringArrayOption("friendsWithRef");
@@ -145,6 +151,8 @@ public interface IServerJsonOption extends IJsonOption {
     JsonIntArrayOption INJURY_RESULT_INDEXES_GETTING_EVEN = new JsonIntArrayOption("injuryResultIndexesGettingEven");
     JsonIntArrayOption INJURY_RESULT_INDEXES_REGENERATION_FAILED = new JsonIntArrayOption("injuryResultIndexesRegenerationFailed");
     JsonObjectOption INJURY_RESULT_DEFENDER = new JsonObjectOption("injuryResultDefender");
+    JsonObjectOption INJURY_TYPE_SERVER_STATE = new JsonObjectOption("injuryTypeServerState");
+    JsonStringOption INJURY_TYPE_SERVER_MODE = new JsonStringOption("injuryTypeServerMode");
     JsonBooleanOption INTERCEPTION_SUCCESSFUL = new JsonBooleanOption("interceptionSuccessfull");
     JsonBooleanOption INTERCEPTOR_CHOSEN = new JsonBooleanOption("interceptorChosen");
     JsonBooleanOption IS_KICKED_PLAYER = new JsonBooleanOption("isKickedPlayer");
@@ -227,6 +235,9 @@ public interface IServerJsonOption extends IJsonOption {
     JsonFieldCoordinateOption TOUCHBACK_COORDINATE = new JsonFieldCoordinateOption("touchbackCoordinate");
     JsonBooleanOption TOUCHDOWN = new JsonBooleanOption("touchdown");
     JsonBooleanOption USE_ALTERNATE_LABEL = new JsonBooleanOption("useAlternateLabel");
+    JsonBooleanOption USE_ARM_BAR_MODIFIERS = new JsonBooleanOption("useArmBarModifiers");
+    JsonBooleanOption USE_CHAINSAW = new JsonBooleanOption("useChainsaw");
+    JsonBooleanOption USE_INJURY_MODIFIERS = new JsonBooleanOption("useInjuryModifiers");
     JsonBooleanOption USE_KICK_CHOICE = new JsonBooleanOption("useKickChoice");
     JsonBooleanOption USE_STAR_OF_THE_SHOW = new JsonBooleanOption("useStarOfTheShow");
     JsonBooleanOption USING_BLAST_IT = new JsonBooleanOption("usingBlastIt");
@@ -259,5 +270,42 @@ public interface IServerJsonOption extends IJsonOption {
     JsonBooleanOption USING_WRESTLE_DEFENDER = new JsonBooleanOption("usingWrestleDefender");
     JsonBooleanOption WITH_GAMES_INFO = new JsonBooleanOption("withGamesInfo");
     JsonBooleanOption WITHIN_SECRET_WEAPON_HANDLING = new JsonBooleanOption("withinSecretWeaponHandling");
+    JsonObjectOption INJURY_TREE = new JsonObjectOption("injuryTree");
+    JsonArrayOption INJURY_NODES = new JsonArrayOption("injuryNodes");
+    JsonIntOption CURRENT_NODE_ID = new JsonIntOption("currentNodeId");
+    JsonIntOption NODE_ID = new JsonIntOption("nodeId");
+    JsonIntOption PARENT_NODE_ID = new JsonIntOption("parentNodeId");
+    JsonIntOption CHILD_NODE_ID = new JsonIntOption("childNodeId");
+    JsonStringOption INJURY_PHASE = new JsonStringOption("injuryPhase");
+    JsonStringOption MODIFICATION_EFFECT = new JsonStringOption("modificationEffect");
+    JsonBooleanOption ARMOUR_RE_ROLLED = new JsonBooleanOption("armourReRolled");
+    JsonBooleanOption INJURY_RE_ROLLED = new JsonBooleanOption("injuryReRolled");
+    JsonIntArrayOption ARMOUR_DICE = new JsonIntArrayOption("armourDice");
+    JsonIntArrayOption INJURY_DICE = new JsonIntArrayOption("injuryDice");
+    JsonArrayOption REMOVED_ARMOUR_MODIFIERS = new JsonArrayOption("removedArmourModifiers");
+    JsonArrayOption SKILL_ARMOUR_MODIFIERS = new JsonArrayOption("skillArmourModifiers");
+    JsonArrayOption SKILL_INJURY_MODIFIERS = new JsonArrayOption("skillInjuryModifiers");
+    JsonArrayOption APPLIED_MODIFICATIONS = new JsonArrayOption("appliedModifications");
+    JsonArrayOption DECISION_GROUPS = new JsonArrayOption("decisionGroups");
+    JsonArrayOption DECISION_EDGES = new JsonArrayOption("decisionEdges");
+    JsonStringOption OWNER_SIDE = new JsonStringOption("ownerSide");
+    JsonStringOption OWNER_ID = new JsonStringOption("ownerId");
+    JsonBooleanOption EXPANDED = new JsonBooleanOption("expanded");
+    JsonObjectOption DICE_POOL = new JsonObjectOption("dicePool");
+    JsonIntArrayOption ARMOUR_RE_ROLL = new JsonIntArrayOption("armourReRoll");
+    JsonIntArrayOption INJURY_RE_ROLL = new JsonIntArrayOption("injuryReRoll");
+    JsonArrayOption CASUALTY_DICE = new JsonArrayOption("casualtyDice");
+    JsonStringOption ATTACKER_ROLE_ID = new JsonStringOption("attackerRoleId");
+    JsonBooleanOption STUN_IS_TREATED_AS_KO = new JsonBooleanOption("stunIsTreatedAsKo");
+    JsonStringArrayOption SKILLS_OFFERED_ON_ARMOUR = new JsonStringArrayOption("skillsOfferedOnArmour");
+    JsonBooleanOption ARMOUR_REPORTED = new JsonBooleanOption("armourReported");
+    JsonBooleanOption INJURY_REPORTED = new JsonBooleanOption("injuryReported");
+    JsonIntArrayOption DECLINED_GROUPS = new JsonIntArrayOption("declinedGroups");
+    JsonIntOption OFFERED_GROUP = new JsonIntOption("offeredGroup");
+    JsonStringOption INJURY_TURNOVER_RULE = new JsonStringOption("injuryTurnoverRule");
+    JsonObjectOption INJURY_MODIFICATION_OPTION = new JsonObjectOption("injuryModificationOption");
+    JsonObjectOption INJURY_CONTEXT = new JsonObjectOption("injuryContext");
+    JsonIntOption PENDING_EDGE = new JsonIntOption("pendingEdge");
+    JsonIntOption SINGLE_ARMOUR_RE_ROLL = new JsonIntOption("singleArmourReRoll");
 
 }

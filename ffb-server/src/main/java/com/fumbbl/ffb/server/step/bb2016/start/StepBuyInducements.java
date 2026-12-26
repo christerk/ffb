@@ -180,6 +180,9 @@ public final class StepBuyInducements extends AbstractStep {
 					}
 					fGoldUsedAway = fInducementGoldAway;
 				}
+				// nothing left to choose for the coaches, a dialog would also apply the predefined sets again
+				fInducementsSelectedHome = true;
+				fInducementsSelectedAway = true;
 			} else {
 				if (fInducementGoldHome < MINIMUM_PETTY_CASH_FOR_INDUCEMENTS) {
 					fInducementsSelectedHome = true;
@@ -367,6 +370,8 @@ public final class StepBuyInducements extends AbstractStep {
 				DbTransaction transaction = new DbTransaction();
 				for (Player<?> player : removedPlayerList) {
 					server.getCommunication().sendRemovePlayer(getGameState(), player.getId());
+					otherTeam.removePlayer(player);
+					game.getFieldModel().remove(player);
 					getResult().addReport(new ReportDoubleHiredStarPlayer(player.getName()));
 				}
 				server.getDbUpdater().add(transaction);

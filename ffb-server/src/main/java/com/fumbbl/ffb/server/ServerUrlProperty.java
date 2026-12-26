@@ -8,6 +8,7 @@ import static com.fumbbl.ffb.server.IServerProperty.*;
 
 public enum ServerUrlProperty {
 
+	ADMIN_URL_AUTHMODE("admin.url.authmode"),
 	ADMIN_URL_BACKUP("admin.url.backup"),
 	ADMIN_URL_BLOCK("admin.url.block"),
 	ADMIN_URL_CACHE("admin.url.cache"),
@@ -44,6 +45,7 @@ public enum ServerUrlProperty {
 
 	FUMBBL_AUTH_CHALLENGE(FUMBBL_BASE, FUMBBL_PORT, "fumbbl.auth.challenge"),
 	FUMBBL_AUTH_RESPONSE(FUMBBL_BASE, FUMBBL_PORT, "fumbbl.auth.response"),
+	FUMBBL_OAUTH_TOKEN(FUMBBL_BASE, FUMBBL_PORT, "fumbbl.oauth.token"),
 	FUMBBL_TEAMS(FUMBBL_BASE, FUMBBL_PORT, "fumbbl.teams"),
 	FUMBBL_TEAM(FUMBBL_BASE, FUMBBL_PORT, "fumbbl.team"),
 	FUMBBL_ROSTER(FUMBBL_BASE, FUMBBL_PORT, "fumbbl.roster"),

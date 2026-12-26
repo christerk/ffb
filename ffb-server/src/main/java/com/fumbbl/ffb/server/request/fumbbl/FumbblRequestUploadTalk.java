@@ -9,6 +9,7 @@ import com.fumbbl.ffb.server.Talk;
 import com.fumbbl.ffb.server.request.ServerRequest;
 import com.fumbbl.ffb.server.request.ServerRequestProcessor;
 import com.fumbbl.ffb.server.util.UtilServerHttpClient;
+import com.fumbbl.ffb.util.StringTool;
 
 /**
  * @author Kalimar
@@ -30,6 +31,10 @@ public class FumbblRequestUploadTalk extends ServerRequest {
 
 		try {
 			String challengeResponse = UtilFumbblRequest.getFumbblAuthChallengeResponseForFumbblUser(server);
+			if (!StringTool.isProvided(challengeResponse) && FumbblAuthMode.from(server.getProperties()).usesChallenge()) {
+				server.getDebugLog().log(IServerLogLevel.ERROR, gameId, "Unable to obtain a Fumbbl challenge response, talk not uploaded");
+				return;
+			}
 			String chatJson = talk.toJsonValue().toString();
 			server.getDebugLog().log(IServerLogLevel.DEBUG, gameId, chatJson);
 
@@ -37,7 +42,7 @@ public class FumbblRequestUploadTalk extends ServerRequest {
 			server.getDebugLog().log(IServerLogLevel.DEBUG, gameId, DebugLog.FUMBBL_REQUEST, getRequestUrl() + " with payload " + chatJson);
 
 			String response = UtilServerHttpClient.postAuthorizedForm(getRequestUrl(), challengeResponse, "chat", chatJson,
-				new FumbblRequestHeaders().from(server.getProperties()));
+				new FumbblRequestHeaders().from(server));
 			server.getDebugLog().log(IServerLogLevel.DEBUG, gameId, response);
 
 		} catch (Exception ex) {
