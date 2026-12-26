@@ -24,7 +24,6 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
-import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
@@ -40,6 +39,7 @@ public class BoxComponent extends JPanel implements MouseListener, MouseMotionLi
 
 	public static final int MAX_BOX_ELEMENTS = 30;
 	public static final int COLUMNS = 3;
+	private static final int TITLE_PADDING = 2;
 
 	private final FontCache fontCache;
 
@@ -48,7 +48,7 @@ public class BoxComponent extends JPanel implements MouseListener, MouseMotionLi
 	private Dimension size;
 	private BoxType fOpenBox;
 	private final List<BoxSlot> fBoxSlots;
-	private int fMaxTitleOffset;
+	private final BoxViewport boxViewport = new BoxViewport();
 	private final UiDimensionProvider uiDimensionProvider;
 	private final DugoutDimensionProvider dugoutDimensionProvider;
 	private final StyleProvider styleProvider;
@@ -77,6 +77,11 @@ public class BoxComponent extends JPanel implements MouseListener, MouseMotionLi
 		setMinimumSize(preferredSize);
 		setPreferredSize(preferredSize);
 		setMaximumSize(new Dimension(Integer.MAX_VALUE, preferredSize.height));
+
+		boxFont = fontCache.font(Font.BOLD, 12, uiDimensionProvider);
+		int titleHeight = getFontMetrics(boxFont).getHeight() + 2 * TITLE_PADDING;
+
+		boxViewport.configure(uiDimensionProvider.getLayout(), uiDimensionProvider.effectiveScale(), titleHeight);
 	}
 
 	public void initGraphics() {
@@ -111,34 +116,31 @@ public class BoxComponent extends JPanel implements MouseListener, MouseMotionLi
 	}
 
 	public void refresh() {
-		boxFont = fontCache.font(Font.BOLD, 12, uiDimensionProvider);
-
 		drawBackground();
 		drawPlayers();
 		repaint();
 	}
 
-	private void drawBoxSlot(BoxSlot pBoxSlot) {
+	private void drawBoxSlot(BoxSlot pBoxSlot, Rectangle2D square) {
 		if ((pBoxSlot != null) && (pBoxSlot.getPlayer() != null)) {
 			PlayerIconFactory playerIconFactory = getSideBar().getClient().getUserInterface().getPlayerIconFactory();
 			FieldModel fieldModel = getSideBar().getClient().getGame().getFieldModel();
 			FieldCoordinate playerCoordinate = fieldModel.getPlayerCoordinate(pBoxSlot.getPlayer());
 			if (playerCoordinate != null) {
-				BufferedImage icon = playerIconFactory.getIcon(getSideBar().getClient(), pBoxSlot.getPlayer(), dugoutDimensionProvider);
-				if (icon != null) {
-					Graphics2D g2d = fImage.createGraphics();
-					int x = pBoxSlot.getLocation().x + ((pBoxSlot.getLocation().width - icon.getWidth()) / 2);
-					int y = pBoxSlot.getLocation().y + ((pBoxSlot.getLocation().height - icon.getHeight()) / 2);
-					g2d.drawImage(icon, x, y, null);
-					g2d.dispose();
-				}
+				PlayerAppearance appearance = PlayerAppearance.fromPlayer(getSideBar().getClient(), pBoxSlot.getPlayer());
+				BufferedImage icon = playerIconFactory.getIcon(appearance, dugoutDimensionProvider);
+				Graphics2D g2d = fImage.createGraphics();
+				int x = (int) Math.round(square.getCenterX() - icon.getWidth() / 2.0);
+				int y = (int) Math.round(square.getCenterY() - icon.getHeight() / 2.0);
+				g2d.drawImage(icon, x, y, null);
+				g2d.dispose();
 			}
 		}
 	}
 
 	private synchronized void drawPlayers() {
 		fBoxSlots.clear();
-		int yPosition = 0;
+		double yPosition = 0;
 		if (BoxType.RESERVES == fOpenBox) {
 			yPosition = drawPlayersInBox(getSideBar().isHomeSide() ? FieldCoordinate.RSV_HOME_X : FieldCoordinate.RSV_AWAY_X,
 				yPosition);
@@ -159,29 +161,25 @@ public class BoxComponent extends JPanel implements MouseListener, MouseMotionLi
 		}
 	}
 
-	private int drawPlayersInBox(int pXCoordinate, int pYPosition) {
+	private double drawPlayersInBox(int pXCoordinate, double pYPosition) {
 		FieldModel fieldModel = getSideBar().getClient().getGame().getFieldModel();
 		PlayerState boxState = findPlayerStateForXCoordinate(pXCoordinate);
-		Dimension dimension = uiDimensionProvider.dimension(Component.BOX_SQUARE);
-		int yPos = drawTitle(boxState, pYPosition);
-		int row = -1;
+
+		drawTitle(boxState, boxViewport.localTitle(pYPosition, size.width));
+
+		int slotCount = 0;
 		for (int y = 0; y < MAX_BOX_ELEMENTS; y++) {
 			Player<?> player = fieldModel.getPlayer(new FieldCoordinate(pXCoordinate, y));
 			if ((player != null) || (pXCoordinate == FieldCoordinate.RSV_HOME_X)) {
-				row = y / COLUMNS;
-				int locationX = (y % COLUMNS) * dimension.width;
-				int locationY = yPos + (row * dimension.height);
-				BoxSlot boxSlot = new BoxSlot(new Rectangle(locationX, locationY, dimension.width, dimension.height)
-				);
+				Rectangle2D square = boxViewport.localSquare(y, pYPosition);
+				BoxSlot boxSlot = new BoxSlot(boxViewport.pixelBounds(square));
 				boxSlot.setPlayer(player);
 				fBoxSlots.add(boxSlot);
-				drawBoxSlot(boxSlot);
+				drawBoxSlot(boxSlot, square);
+				slotCount = y + 1;
 			}
 		}
-		if (row >= 0) {
-			yPos += (row + 1) * dimension.height;
-		}
-		return yPos;
+		return pYPosition + boxViewport.sectionHeight(slotCount);
 	}
 
 	public synchronized String getToolTipText(MouseEvent pMouseEvent) {
@@ -206,8 +204,8 @@ public class BoxComponent extends JPanel implements MouseListener, MouseMotionLi
 		return fOpenBox;
 	}
 
-	public int getMaxTitleOffset() {
-		return fMaxTitleOffset;
+	public BoxViewport getBoxViewport() {
+		return boxViewport;
 	}
 
 	public void mousePressed(MouseEvent pMouseEvent) {
@@ -309,8 +307,7 @@ public class BoxComponent extends JPanel implements MouseListener, MouseMotionLi
 		return null;
 	}
 
-	private int drawTitle(PlayerState pPlayerState, int pYPosition) {
-		int height = 0;
+	private void drawTitle(PlayerState pPlayerState, Rectangle2D titleBounds) {
 		if (pPlayerState != null) {
 			String title = null;
 			switch (pPlayerState.getBase()) {
@@ -340,25 +337,24 @@ public class BoxComponent extends JPanel implements MouseListener, MouseMotionLi
 				GraphicsEnhancer.applyAAHints(g2d);
 				g2d.setFont(boxFont);
 				FontMetrics metrics = g2d.getFontMetrics();
-				Rectangle2D bounds = metrics.getStringBounds(title, g2d);
-				int x = ((size.width - (int) bounds.getWidth()) / 2);
-				int y = pYPosition + metrics.getAscent() + 2;
+				int textWidth = metrics.stringWidth(title);
+				int x = (int) Math.round(titleBounds.getCenterX() - textWidth / 2.0);
+				int y = (int) Math.round(titleBounds.getY()) + TITLE_PADDING + metrics.getAscent();
+
 				UtilClientGraphics.drawShadowedText(g2d, title, x, y, styleProvider);
-				y = pYPosition + ((int) bounds.getHeight() / 2) + 3;
+
+				y = (int) Math.round(titleBounds.getCenterY());
+				int right = (int) titleBounds.getMaxX();
+
 				g2d.setColor(styleProvider.getFrame());
 				g2d.drawLine(2, y, x - 4, y);
-				g2d.drawLine(x + (int) bounds.getWidth() + 4, y, size.width - 3, y);
+				g2d.drawLine(x + textWidth + 4, y, right - 3, y);
 				g2d.setColor(styleProvider.getFrameShadow());
 				g2d.drawLine(2, y + 1, x - 4, y + 1);
-				g2d.drawLine(x + (int) bounds.getWidth() + 4, y + 1, size.width - 3, y + 1);
-				height = (int) bounds.getHeight() + 4;
-				if (height > fMaxTitleOffset) {
-					fMaxTitleOffset = height;
-				}
+				g2d.drawLine(x + textWidth + 4, y + 1, right - 3, y + 1);
 				g2d.dispose();
 			}
 		}
-		return pYPosition + height;
 	}
 
 	@Override

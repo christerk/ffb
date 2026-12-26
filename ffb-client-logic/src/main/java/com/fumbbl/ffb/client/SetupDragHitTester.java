@@ -5,7 +5,8 @@ import com.fumbbl.ffb.FieldCoordinate;
 import java.awt.Point;
 
 /**
- * Converts setup drag points in client-content coordinates to FieldCoordinate values.
+ * Converts setup drag points in client-content coordinates to FieldCoordinate
+ * values.
  *
  * This class chooses between pitch and reserve-box hit testing while keeping
  * drag state, selected player handling, and setup commands outside the mapper.
@@ -14,15 +15,15 @@ import java.awt.Point;
 public class SetupDragHitTester {
 
 	private final PitchViewport pitchViewport;
-	private final ReserveBoxViewport reserveBoxViewport;
+	private final BoxViewport boxViewport;
 
-	public SetupDragHitTester(PitchViewport pitchViewport, ReserveBoxViewport reserveBoxViewport) {
+	public SetupDragHitTester(PitchViewport pitchViewport, BoxViewport boxViewport) {
 		this.pitchViewport = pitchViewport;
-		this.reserveBoxViewport = reserveBoxViewport;
+		this.boxViewport = boxViewport;
 	}
 
-	public FieldCoordinate toFieldCoordinate(Point contentPoint, int boxTitleOffset) {
-		FieldCoordinate reserveCoordinate = reserveBoxViewport.toReserveCoordinate(contentPoint, boxTitleOffset);
+	public FieldCoordinate toFieldCoordinate(Point contentPoint) {
+		FieldCoordinate reserveCoordinate = boxViewport.screenToReserve(contentPoint);
 		if (reserveCoordinate != null) {
 			return reserveCoordinate;
 		}

@@ -14,7 +14,6 @@ import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.util.StringTool;
 
 import javax.swing.Icon;
-import javax.swing.ImageIcon;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -50,7 +49,7 @@ public abstract class FfbMenu extends JMenu implements ActionListener, IDialogCl
         }
         UserInterface userInterface = client.getUserInterface();
         PlayerIconFactory playerIconFactory = userInterface.getPlayerIconFactory();
-        Icon playerIcon = new ImageIcon(playerIconFactory.getIcon(client, pPlayer, dimensionProvider));
+        Icon playerIcon = playerIconFactory.getScalableIcon(client, pPlayer, false, dimensionProvider);
         JMenuItem playersMenuItem = new JMenuItem(dimensionProvider, pText, playerIcon);
         playersMenuItem.addMouseListener(new MenuPlayerMouseListener(pPlayer));
         pPlayersMenu.add(playersMenuItem);

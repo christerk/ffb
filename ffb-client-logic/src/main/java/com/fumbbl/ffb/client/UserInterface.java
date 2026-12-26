@@ -70,7 +70,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 	private final ClientSketchManager sketchManager;
 	private final MarkerService markerService;
 	private final PitchViewport pitchViewport;
-	private final ReserveBoxViewport reserveBoxViewport;
 	private final SetupDragHitTester setupDragHitTester;
 	private final Timer resizeRelayoutTimer;
 	private final Timer menuResizeTimer;
@@ -96,8 +95,6 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		pitchViewport = new PitchViewport(layout);
 		pitchDimensionProvider = new PitchDimensionProvider(pitchViewport);
 		dugoutDimensionProvider = new DugoutDimensionProvider(uiDimensionProvider);
-		reserveBoxViewport = new ReserveBoxViewport(uiDimensionProvider);
-		setupDragHitTester = new SetupDragHitTester(pitchViewport, reserveBoxViewport);
 		coordinateConverter = new CoordinateConverter(pitchViewport);
 		sketchManager = new ClientSketchManager(pClient.getParameters().getCoach(), pitchDimensionProvider, pitchViewport);
 
@@ -110,7 +107,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 		setGameMenuBar(new GameMenuBar(getClient(), menuDimensionProvider, styleProvider, fontCache, sketchManager,
 				clickStrategyRegistry));
 		setGameTitle(new GameTitle());
-		fPlayerIconFactory = new PlayerIconFactory();
+		fPlayerIconFactory = new PlayerIconFactory(fIconCache);
 		fStatusReport = new StatusReport(getClient());
 		fMouseEntropySource = new MouseEntropySource(this);
 		resizeRelayoutTimer = new Timer(100, e -> {
@@ -138,6 +135,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 				fontCache, markerService);
 		fSideBarAway = new SideBarComponent(getClient(), false, uiDimensionProvider, dugoutDimensionProvider, styleProvider,
 				fontCache, markerService);
+		setupDragHitTester = new SetupDragHitTester(pitchViewport, fSideBarHome.getBoxComponent().getBoxViewport());
 		fDesktop = new JDesktopPane();
 		windowSizing = new WindowSizing(this, fDesktop);
 
@@ -201,7 +199,7 @@ public class UserInterface extends JFrame implements WindowListener, IDialogClos
 				fSideBarHome.getBoxComponent().getBounds(),
 				fDesktop);
 
-		reserveBoxViewport.setViewportBounds(boxBounds);
+		fSideBarHome.getBoxComponent().getBoxViewport().setViewportBounds(boxBounds);
 
 		fScoreBar.layoutChanged();
 		fLog.layoutChanged();

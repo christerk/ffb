@@ -52,14 +52,17 @@ public class AnimationProjector {
 		}
 	}
 
-	public Dimension getCurrentDimension() {
+	public Point2D getCurrentWorldPosition() {
 		double progress = progress();
 
 		double x = startWorld.getX() + progress * (endWorld.getX() - startWorld.getX());
-
 		double y = startWorld.getY() + progress * (endWorld.getY() - startWorld.getY());
 
-		Point2D local = pitchViewport.worldToLocalTransform().transform(new Point2D.Double(x, y), null);
+		return new Point2D.Double(x, y);
+	}
+
+	public Dimension getCurrentDimension() {
+		Point2D local = pitchViewport.worldToLocalTransform().transform(getCurrentWorldPosition(), null);
 
 		return new Dimension(
 				(int) Math.floor(local.getX()),

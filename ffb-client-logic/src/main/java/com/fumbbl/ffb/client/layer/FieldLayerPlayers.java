@@ -12,6 +12,8 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 
 import java.awt.*;
+import java.awt.geom.AffineTransform;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
@@ -21,7 +23,7 @@ import java.util.List;
 public class FieldLayerPlayers extends FieldLayer {
 
 	public FieldLayerPlayers(FantasyFootballClient pClient, PitchDimensionProvider pitchDimensionProvider,
-													 PitchViewport pitchViewport, FontCache fontCache) {
+			PitchViewport pitchViewport, FontCache fontCache) {
 		super(pClient, pitchDimensionProvider, pitchViewport, fontCache);
 	}
 
@@ -36,15 +38,15 @@ public class FieldLayerPlayers extends FieldLayer {
 	public void updateBallAndPlayers(FieldCoordinate pCoordinate, boolean pPlayerOverBall) {
 		if ((pCoordinate != null) && !pCoordinate.isBoxCoordinate()) {
 			Game game = getClient().getGame();
-			Dimension dimension = pitchViewport.toLocal(pCoordinate, true);
-			Dimension maxIconSize = pitchDimensionProvider.dimension(Component.MAX_ICON);
-			int x = dimension.width - (maxIconSize.width / 2);
-			int y = dimension.height - (maxIconSize.height / 2);
-			clear(x, y, maxIconSize.width, maxIconSize.height, true); // also adds updated area
+			Dimension maxIconSize = pitchDimensionProvider.unscaledDimension(Component.MAX_ICON);
+			AffineTransform transform = pitchViewport.uprightToLocalTransform(pCoordinate, maxIconSize.width,
+					maxIconSize.height, 1.0);
+			Rectangle area = transform.createTransformedShape(new Rectangle(maxIconSize)).getBounds();
+			clear(area, true); // also adds updated area
 			Graphics2D g2d = getImage().createGraphics();
-			g2d.setClip(x, y, maxIconSize.width, maxIconSize.height);
+			g2d.setClip(area);
 			FieldCoordinate[] adjacentCoordinates = game.getFieldModel().findAdjacentCoordinates(pCoordinate,
-				FieldCoordinateBounds.FIELD, 1, true);
+					FieldCoordinateBounds.FIELD, 1, true);
 			for (FieldCoordinate adjacentCoordinate : adjacentCoordinates) {
 				if (pPlayerOverBall) {
 					drawBall(g2d, adjacentCoordinate);
@@ -63,13 +65,13 @@ public class FieldLayerPlayers extends FieldLayer {
 		if (pCoordinate != null) {
 			List<Player<?>> players = getClient().getGame().getFieldModel().getPlayers(pCoordinate);
 			if (players != null) {
+				PlayerIconFactory playerIconFactory = getClient().getUserInterface().getPlayerIconFactory();
+				Dimension maxIconSize = pitchDimensionProvider.unscaledDimension(Component.MAX_ICON);
 				for (Player<?> player : players) {
-					PlayerIconFactory playerIconFactory = getClient().getUserInterface().getPlayerIconFactory();
-					BufferedImage icon = playerIconFactory.getIcon(getClient(), player, pitchDimensionProvider);
-					if (icon != null) {
-						pG2d.drawImage(icon, findCenteredIconUpperLeftX(icon, pCoordinate),
-							findCenteredIconUpperLeftY(icon, pCoordinate), null);
-					}
+					Graphics2D graphics = createSpriteGraphics(pG2d, pCoordinate, maxIconSize, 1.0);
+					PlayerAppearance appearance = PlayerAppearance.fromPlayer(getClient(), player);
+					playerIconFactory.drawPlayer(graphics, appearance, pitchDimensionProvider);
+					graphics.dispose();
 				}
 			}
 		}
@@ -88,10 +90,11 @@ public class FieldLayerPlayers extends FieldLayer {
 			}
 
 			if (fieldModel.isOutOfBounds() && (playerAction == null || !playerAction.isBomb())) {
-				ballIcon = PlayerIconFactory.decorateIcon(getClient(), ballIcon, IIconProperty.DECORATION_OUT_OF_BOUNDS, pitchDimensionProvider);
+				ballIcon = PlayerIconFactory.decorateIcon(getClient(), ballIcon, IIconProperty.DECORATION_OUT_OF_BOUNDS,
+						pitchDimensionProvider);
 			}
-			pG2d.drawImage(ballIcon, findCenteredIconUpperLeftX(ballIcon, pCoordinate),
-				findCenteredIconUpperLeftY(ballIcon, pCoordinate), null);
+			Rectangle2D bounds = centeredBounds(pCoordinate, ballIcon.getWidth(), ballIcon.getHeight());
+			pG2d.drawImage(ballIcon, AffineTransform.getTranslateInstance(bounds.getX(), bounds.getY()), null);
 		}
 	}
 
@@ -104,10 +107,11 @@ public class FieldLayerPlayers extends FieldLayer {
 			IconCache iconCache = userInterface.getIconCache();
 			BufferedImage bombIcon = iconCache.getIconByProperty(IIconProperty.GAME_BOMB, pitchDimensionProvider);
 			if (fieldModel.isOutOfBounds() && playerAction != null && playerAction.isBomb()) {
-				bombIcon = PlayerIconFactory.decorateIcon(getClient(), bombIcon, IIconProperty.DECORATION_OUT_OF_BOUNDS, pitchDimensionProvider);
+				bombIcon = PlayerIconFactory.decorateIcon(getClient(), bombIcon, IIconProperty.DECORATION_OUT_OF_BOUNDS,
+						pitchDimensionProvider);
 			}
-			pG2d.drawImage(bombIcon, findCenteredIconUpperLeftX(bombIcon, pCoordinate),
-				findCenteredIconUpperLeftY(bombIcon, pCoordinate), null);
+			Rectangle2D bounds = centeredBounds(pCoordinate, bombIcon.getWidth(), bombIcon.getHeight());
+			pG2d.drawImage(bombIcon, AffineTransform.getTranslateInstance(bounds.getX(), bounds.getY()), null);
 		}
 	}
 

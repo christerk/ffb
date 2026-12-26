@@ -8,10 +8,10 @@ import com.fumbbl.ffb.MoveSquare;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.PushbackSquare;
 import com.fumbbl.ffb.client.ClientLayout;
-import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.FieldComponent;
 import com.fumbbl.ffb.client.FontCache;
+import com.fumbbl.ffb.client.IconCache;
 import com.fumbbl.ffb.client.PitchDimensionProvider;
 import com.fumbbl.ffb.client.PitchViewport;
 import com.fumbbl.ffb.client.PlayerIconFactory;
@@ -30,13 +30,13 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -67,7 +67,8 @@ class UtilClientThrowTeamMateTest {
 		thrownPlayer = mock(Player.class);
 		UserInterface userInterface = mock(UserInterface.class);
 		FieldComponent fieldComponent = mock(FieldComponent.class);
-		PlayerIconFactory playerIconFactory = mock(PlayerIconFactory.class);
+		IconCache iconCache = mock(IconCache.class);
+		PlayerIconFactory playerIconFactory = new PlayerIconFactory(iconCache);
 		ActingPlayer actingPlayer = mock(ActingPlayer.class);
 		Player<?> thrower = mock(Player.class);
 		pitchViewport = new PitchViewport(layout);
@@ -81,8 +82,9 @@ class UtilClientThrowTeamMateTest {
 		when(client.getUserInterface()).thenReturn(userInterface);
 		when(userInterface.getFieldComponent()).thenReturn(fieldComponent);
 		when(userInterface.getPlayerIconFactory()).thenReturn(playerIconFactory);
-		when(playerIconFactory.getBasicIcon(any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), any()))
-			.thenAnswer(invocation -> icon());
+		when(userInterface.getIconCache()).thenReturn(iconCache);
+		when(thrownPlayer.getUrlIconSet()).thenReturn("test-player.png");
+		when(iconCache.getUnscaledIconByUrl("test-player.png")).thenReturn(iconSet());
 		when(game.getFieldModel()).thenReturn(fieldModel);
 		when(game.getTeamHome()).thenReturn(mock(Team.class));
 		when(game.isHomePlaying()).thenReturn(true);
@@ -133,13 +135,27 @@ class UtilClientThrowTeamMateTest {
 			Rectangle square = square(START);
 			square.grow(1, 1);
 			assertTrue(square.contains(paintedArea()), layout + " " + scale + " " + square + " " + paintedArea());
-			assertEquals((int) (pitchDimensionProvider.dimension(Component.MAX_ICON).width * 0.75), paintedArea().width);
+			Rectangle2D projected = pitchViewport.localSquare(START);
+			Rectangle painted = paintedArea();
+
+			assertPaintedEdge(projected.getMinX(), painted.getMinX());
+			assertPaintedEdge(projected.getMaxX(), painted.getMaxX());
+			assertPaintedEdge(projected.getMinY(), painted.getMinY());
+			assertPaintedEdge(projected.getMaxY(), painted.getMaxY());
 
 			givenDialog(null);
 			UtilClientThrowTeamMate.updateThrownPlayer(client);
 
 			assertNull(paintedArea(), layout + " " + scale);
 		}
+	}
+
+	private void assertPaintedEdge(double expected, double actual) {
+		// Allow half a pixel for rasterization. WIDE's 57/30 pitch scale introduces
+		// floating-point errors at exact half-pixel boundaries (e.g.
+		// 856.5000000000001).
+		// TODO: Revisit the ULP allowance when reworking WIDE for fullscreen support.
+		assertEquals(expected, actual, 0.5 + Math.ulp(expected));
 	}
 
 	@Test
@@ -196,14 +212,14 @@ class UtilClientThrowTeamMateTest {
 		when(game.getDialogParameter()).thenReturn(dialogParameter);
 	}
 
-	private BufferedImage icon() {
-		Dimension size = pitchDimensionProvider.dimension(Component.MAX_ICON);
-		BufferedImage icon = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g2d = icon.createGraphics();
+	private BufferedImage iconSet() {
+		int iconSize = 40;
+		BufferedImage iconSet = new BufferedImage(iconSize * 4, iconSize, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g2d = iconSet.createGraphics();
 		g2d.setColor(Color.RED);
-		g2d.fillRect(0, 0, size.width, size.height);
+		g2d.fillRect(0, 0, iconSet.getWidth(), iconSet.getHeight());
 		g2d.dispose();
-		return icon;
+		return iconSet;
 	}
 
 	private Rectangle square(FieldCoordinate coordinate) {
