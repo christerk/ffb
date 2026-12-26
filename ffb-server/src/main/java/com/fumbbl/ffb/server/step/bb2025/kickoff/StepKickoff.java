@@ -15,11 +15,19 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.factory.SequenceGeneratorFactory;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.*;
+import com.fumbbl.ffb.server.step.AbstractStep;
+import com.fumbbl.ffb.server.step.StepAction;
+import com.fumbbl.ffb.server.step.StepCommandStatus;
+import com.fumbbl.ffb.server.step.StepId;
+import com.fumbbl.ffb.server.step.StepParameter;
+import com.fumbbl.ffb.server.step.StepParameterKey;
+import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.generator.common.Inducement;
+import com.fumbbl.ffb.server.util.RejectedCommandLogger;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
+import com.fumbbl.ffb.server.util.bb2025.KickoffCoordinateService;
 
 /**
  * Step in the kickoff sequence to place the kickoff.
@@ -50,16 +58,11 @@ public final class StepKickoff extends AbstractStep {
 	public StepCommandStatus handleCommand(ReceivedCommand pReceivedCommand) {
 		StepCommandStatus commandStatus = super.handleCommand(pReceivedCommand);
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
-			Game game = getGameState().getGame();
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_KICKOFF:
-					ClientCommandKickoff kickoffCommand = (ClientCommandKickoff) pReceivedCommand.getCommand();
-					if (game.isHomePlaying()) {
-						fKickoffStartCoordinate = kickoffCommand.getBallCoordinate();
-					} else {
-						fKickoffStartCoordinate = kickoffCommand.getBallCoordinate().transform();
+					if (acceptKickoff(pReceivedCommand)) {
+						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
-					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				default:
 					break;
@@ -69,6 +72,29 @@ public final class StepKickoff extends AbstractStep {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	/**
+	 * Only the kicking coach may place the ball and only in the half of the receiving team.
+	 *
+	 * @return whether the command was accepted
+	 */
+	private boolean acceptKickoff(ReceivedCommand receivedCommand) {
+		if (!UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), receivedCommand)) {
+			new RejectedCommandLogger().log(this, receivedCommand, "sender is not the kicking coach");
+			return false;
+		}
+		Game game = getGameState().getGame();
+		FieldCoordinate target = ((ClientCommandKickoff) receivedCommand.getCommand()).getBallCoordinate();
+		if (!game.isHomePlaying()) {
+			target = FieldCoordinate.transform(target);
+		}
+		if (!new KickoffCoordinateService().isLegalTarget(game, target)) {
+			new RejectedCommandLogger().log(this, receivedCommand, "target " + target + " is not in the receiving half");
+			return false;
+		}
+		fKickoffStartCoordinate = target;
+		return true;
 	}
 
 	private void executeStep() {

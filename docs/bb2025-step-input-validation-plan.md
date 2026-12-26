@@ -1,6 +1,6 @@
 # BB2025: Server-Side Validation of Client Input in Steps
 
-Status: **planned / not implemented**.
+Status: **in progress**. WP1 is done, WP2, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
 Scope: **BB2025 only** for steps. `bb2016` and `bb2020` keep their current behaviour (see §3.1).
 The command handlers in WP12 are not ruleset specific and are fixed for all rulesets.
 Basis: audit of all server steps that accept client commands, done by code reading at commit `4a0f9d4`,
@@ -65,7 +65,8 @@ Behaviour changes apply to BB2025 only. Per `AGENTS.md`:
   | Shared today | Classes |
   |---|---|
   | `COMMON` (`step/action`, `step/phase`) | `StepDivingTackle`, `StepDauntless`, `StepDumpOff`, `StepJuggernaut`, `StepWrestle`, `StepCoinChoice`, `StepReceiveChoice` |
-  | `mixed` (BB2020 + BB2025) steps | `StepTentacles`, `StepInitPassing`, `StepAnimalSavagery`, `StepPickMeUp`, `StepUnchannelledFury`, `StepThrowKeg`, `StepQuickBite`, `StepFirstMoveFuriousOutburst`, `StepDoubleStrength`, `StepDauntlessMultiple`, `StepFoulAppearanceMultiple`, `AbstractStepMultiple` |
+  | `mixed` (BB2020 + BB2025) steps | `StepTentacles`, `StepInitPassing`, `StepAnimalSavagery`, `StepPickMeUp`, `StepUnchannelledFury`, `StepThrowKeg`, `StepDoubleStrength`, `StepDauntlessMultiple`, `StepFoulAppearanceMultiple`, `AbstractStepMultiple` |
+  | Already split | `StepQuickBite`, `StepFirstMoveFuriousOutburst` |
   | `mixed` behaviours | `IndomitableBehaviour`, `BlindRageBehaviour` |
 
   When a step is duplicated, the BB2025 behaviours that hook into it must be re-pointed to the new class:
@@ -87,7 +88,7 @@ Behaviour changes apply to BB2025 only. Per `AGENTS.md`:
   state as `AbstractStep.handleSetupCommand` and `UtilServerSetup.setupPlayer` already do with
   `fieldModel.sendPosition(player)`.
 - The sender gets no feedback (decided). Log each rejection once at **warn** level with game id, coach,
-  step id, command id and reason, so attempts are visible in the server log.
+  step id, command id and reason, so attempts are visible in the server log. Use `util/RejectedCommandLogger`.
 
 ### 3.3 The official client must keep working
 
@@ -148,6 +149,43 @@ command → service → state.
 
 One pull request per work package; WP2, WP4, WP6 and WP9 can be cut further along their rows.
 
+### 5.1 Progress
+
+Checked = every row of the entry is implemented and tested. Row numbers refer to §6; rows not mentioned are open.
+Update this list in the pull request that implements a row. Entries are in the order of work.
+
+- [x] **WP1** Kickoff coordinate
+  - [x] 1.1 `StepKickoff` checks sender and receiving half (`KickoffCoordinateService`)
+  - [x] 1.2 bounded scatter in `StepKickoffScatterRoll` and `StepKickoffScatterRollAskAfter`
+- [ ] **12.1** Handler exceptions shut down the match (**next**)
+- [ ] **WP0** Foundations: 0.1 – 0.8
+- [ ] **WP2** Activation, action declaration and action targets: 2.1 – 2.18
+  - [ ] 2.4 partly done: `BlockCommandValidator` rejects a block against the acting player, `BlitzTargetValidator` a
+    blitz block against another player than the declared target. Open: action, adjacency, team and player state.
+- [ ] **WP4** Block sequence: 4.1 – 4.20
+- [ ] **WP9** Setup and kickoff events: 9.1 – 9.16
+- [ ] **WP10** Pre-game, inducements, end of game: 10.1 – 10.10
+  - [x] 10.1 `StepBuyInducements` checks sender, team and phase
+- [ ] **WP3** Movement: 3.1 – 3.9
+  - Added since the audit: the Arm Bar choice in `StepJump` is compared with the dialog, but not with the sender. Cover
+    it together with 3.4.
+- [ ] **WP5** Pass, Throw Team-Mate, punt, bomb: 5.1, 5.2, 5.4 – 5.10
+  - [ ] 5.8 partly done: the skill answer in `StepSwoop` is validated. Open: `CLIENT_SWOOP`.
+- [ ] **WP6** Injuries and ball handling: 6.1 – 6.14
+  - [ ] 6.1 partly done: sender is checked. Open: status, dialog and apothecary type.
+  - [ ] 6.4 partly done: sender is checked for all three. Open: offered / pending check for `USE_SKILL`.
+  - [ ] 6.5 partly done: sender is checked for the apothecary and regeneration answers. Open: matching dialog type.
+  - [ ] 6.7 partly done: only regeneration inducements are consumed and the skill re-roll requires
+    `isPreRegeneration()`. Open: offered type, skill offer and ownership, apothecary type.
+  - [x] 6.9 `StepHandleDropPlayerContext` accepts only offered modifications from the owner's coach
+  - [ ] 6.14 partly done: `StepQuickBite` is split. Open: the sender checks.
+- [ ] **WP7** Negative traits and special skills: 7.1 – 7.9
+  - [ ] 7.9 partly done: `StepFirstMoveFuriousOutburst` is split and checks the sender of the coordinate. Open: its
+    `CLIENT_ACTING_PLAYER` branch, `StepIllCarryYou`, `StepPlaceCarriedPlayer`.
+- [ ] **WP8** Fouls and end of turn: 8.1 – 8.7
+- [ ] **WP11** Remaining crash-only inputs
+- [ ] **WP12** Command handlers and socket layer: 12.2 – 12.8
+
 ---
 
 ## 6. Work packages
@@ -160,7 +198,7 @@ limited benefit) / L(ow: crash-only or only hurts the sender).
 | # | Sev | Location | Gap | Fix |
 |---|---|---|---|---|
 | 1.1 ✔ | C | `step/bb2025/kickoff/StepKickoff:55-62` | `ballCoordinate` is stored without sender, null, bounds or half check. | Accept only from the kicking coach (`checkCommandIsFromCurrentPlayer`), non-null, inside the receiving half (`HALF_AWAY` if home is playing, else `HALF_HOME`). |
-| 1.2 ✔ | C | `step/bb2025/kickoff/StepKickoffScatterRoll:145-148`, `StepKickoffScatterRollAskAfter:152-155` | `while (!FIELD.isInBounds(lastValidCoordinate)) { … --distance }` never ends for a start point far off the pitch; it runs on the single command thread. | Bound both loops (`distance > 0`); if no valid coordinate is found treat the kick as a touchback. Keep this even with 1.1 in place. |
+| 1.2 ✔ | C | `step/bb2025/kickoff/StepKickoffScatterRoll:145-148`, `StepKickoffScatterRollAskAfter:152-155` | `while (!FIELD.isInBounds(lastValidCoordinate)) { … --distance }` never ends for a start point far off the pitch; it runs on the single command thread. | Bound both loops (`distance > 0`); if no valid coordinate is found treat the kick as a touchback, with the ball on the closest pitch square until it is placed. Keep this even with 1.1 in place. |
 
 ### WP0 — Foundations
 
@@ -446,6 +484,9 @@ No rules version in the text.
 
 ## 10. Still open
 
+- `bb2016` and `bb2020` still have the kickoff gap of WP1: `step/mixed/kickoff/StepKickoff` and both
+  `StepKickoffScatterRoll` classes are unchanged (decision 7). As all games share one command thread, a game with one of
+  these rulesets can still hang the whole server, BB2025 games included.
 - What FUMBBL checks in the authorisation, team-load and game-check requests was not looked at (WP12).
 - Whether an off-pitch pass target ends in an exception or a lost ball (2.6); the fix rejects it either way.
 - 8.7: whether the Bribery and Corruption re-roll answer is dropped today needs a test.

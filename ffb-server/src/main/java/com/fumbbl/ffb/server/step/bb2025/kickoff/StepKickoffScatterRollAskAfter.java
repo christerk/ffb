@@ -32,6 +32,7 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.util.UtilServerCatchScatterThrowIn;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.KickoffCoordinateService;
 
 import java.util.Arrays;
 import java.util.List;
@@ -148,11 +149,8 @@ public final class StepKickoffScatterRollAskAfter extends AbstractStep {
 			int distance = fUseKickChoice ? (int) Math.ceil((double) fScatterDistance / 2) : fScatterDistance;
 			FieldCoordinate ballCoordinateEnd = UtilServerCatchScatterThrowIn.findScatterCoordinate(fKickoffStartCoordinate,
 				fScatterDirection, distance);
-			FieldCoordinate lastValidCoordinate = ballCoordinateEnd;
-			while (!FieldCoordinateBounds.FIELD.isInBounds(lastValidCoordinate)) {
-				lastValidCoordinate = UtilServerCatchScatterThrowIn.findScatterCoordinate(fKickoffStartCoordinate,
-					fScatterDirection, --distance);
-			}
+			FieldCoordinate lastValidCoordinate = new KickoffCoordinateService().findLastCoordinateOnPitch(
+				fKickoffStartCoordinate, fScatterDirection, distance);
 			game.getFieldModel().setBallInPlay(false);
 			game.getFieldModel().setBallCoordinate(lastValidCoordinate);
 			game.getFieldModel().setBallMoving(true);
