@@ -17,6 +17,7 @@ public class ChangeList {
 			.addBugfix("Nerves of Steel: Tackle zones were ignored when intercepting, the skill now only applies to passing and catching")
 			.addBugfix("Ball & Chain: When failing a rush into an occupied square the block was skipped and the other player only pushed back, now the block is rolled and resolved before the player falls over")
 			.addBugfix("Skill settings: \"Ask for Dodge on Stumble\" was ignored in new games until the settings were saved again or the coach reconnected")
+			.addBugfix("Dazzling Catching: Catches from hand-offs wrongly generated SPP")
 );
 
 		versions.add(new VersionChangeList("3.7.0")
