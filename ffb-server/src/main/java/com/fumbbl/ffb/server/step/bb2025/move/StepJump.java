@@ -5,6 +5,7 @@ import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinate;
+import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRolledActions;
@@ -37,7 +38,9 @@ import com.fumbbl.ffb.server.ActionStatus;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
+import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServer;
 import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJump;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJumpForSpp;
 import com.fumbbl.ffb.server.model.SteadyFootingContext;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStepWithReRoll;
@@ -61,6 +64,7 @@ import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -105,6 +109,8 @@ public class StepJump extends AbstractStepWithReRoll {
 	private boolean modifierChoiceOffered;
 	private Boolean freeModifiersOptional;
 	private boolean modifierChoiceApplied;
+	private String armBarPlayerId;
+	private boolean armBarChoice;
 
 	public StepJump(GameState pGameState) {
 		super(pGameState);
@@ -154,6 +160,10 @@ public class StepJump extends AbstractStepWithReRoll {
 						usingDivingTackle = StringTool.isProvided(playerChoiceCommand.getPlayerId());
 						getGameState().getGame().setDefenderId(playerChoiceCommand.getPlayerId());
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
+					} else if (isOfferedArmBarChoice(playerChoiceCommand)) {
+						armBarPlayerId = playerChoiceCommand.getPlayerId();
+						armBarChoice = true;
+						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
 					break;
 				case CLIENT_USE_SKILL:
@@ -178,6 +188,21 @@ public class StepJump extends AbstractStepWithReRoll {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	/**
+	 * @return whether the command answers the open Arm Bar selection, either with one of its players or by skipping it
+	 */
+	private boolean isOfferedArmBarChoice(ClientCommandPlayerChoice command) {
+		IDialogParameter dialogParameter = getGameState().getGame().getDialogParameter();
+		if (command.getPlayerChoiceMode() != PlayerChoiceMode.ARM_BAR
+			|| !(dialogParameter instanceof DialogPlayerChoiceParameter)) {
+			return false;
+		}
+		DialogPlayerChoiceParameter choice = (DialogPlayerChoiceParameter) dialogParameter;
+		return choice.getPlayerChoiceMode() == PlayerChoiceMode.ARM_BAR
+			&& (!StringTool.isProvided(command.getPlayerId())
+			|| Arrays.asList(choice.getPlayerIds()).contains(command.getPlayerId()));
 	}
 
 	/**
@@ -277,6 +302,11 @@ public class StepJump extends AbstractStepWithReRoll {
 
 	private void executeStep() {
 		Game game = getGameState().getGame();
+		if (armBarChoice) {
+			// the jump already failed, only the decision about Arm Bar was missing
+			handleFailure(game);
+			return;
+		}
 		ActingPlayer actingPlayer = game.getActingPlayer();
 		JumpMechanic mechanic =
 			(JumpMechanic) game.getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.JUMP.name());
@@ -327,10 +357,26 @@ public class StepJump extends AbstractStepWithReRoll {
 	}
 
 	private void handleFailure(Game game) {
+		Player<?>[] armBarPlayers = UtilPlayer.findAdjacentOpposingPlayersWithProperty(game, moveStart,
+			NamedProperties.affectsEitherArmourOrInjuryOnJump, false);
+		if (!armBarChoice && armBarPlayers.length > 1) {
+			UtilServerDialog.showDialog(getGameState(), new DialogPlayerChoiceParameter(
+				game.getOtherTeam(game.getActingTeam()).getId(), PlayerChoiceMode.ARM_BAR, armBarPlayers, null, 1), true);
+			getResult().setNextAction(StepAction.CONTINUE);
+			return;
+		}
+		Player<?> armBarPlayer = null;
+		if (armBarChoice) {
+			armBarPlayer = game.getPlayerById(armBarPlayerId);
+		} else if (armBarPlayers.length == 1) {
+			armBarPlayer = armBarPlayers[0];
+		}
+		InjuryTypeServer<?> injuryType = armBarPlayer != null
+			? new InjuryTypeDropJumpForSpp(armBarPlayer, armBarChoice) : new InjuryTypeDropJump();
+
 		ActingPlayer actingPlayer = game.getActingPlayer();
 		actingPlayer.setJumping(false);
-		publishParameter(new StepParameter(StepParameterKey.STEADY_FOOTING_CONTEXT,
-			new SteadyFootingContext(new InjuryTypeDropJump(game.getDefender()))));
+		publishParameter(new StepParameter(StepParameterKey.STEADY_FOOTING_CONTEXT, new SteadyFootingContext(injuryType)));
 		if (roll > 1) {
 			publishParameter(new StepParameter(StepParameterKey.COORDINATE_FROM, moveStart));
 		} else {
@@ -677,6 +723,8 @@ public class StepJump extends AbstractStepWithReRoll {
 		IServerJsonOption.DECLINED_AGILITY_MODIFIER_SKILLS.addTo(jsonObject, declinedSkills);
 		IServerJsonOption.PENDING_AGILITY_MODIFIER_SKILL.addTo(jsonObject,
 			pendingFreeSkill != null ? pendingFreeSkill.getName() : null);
+		IServerJsonOption.ARM_BAR_PLAYER_ID.addTo(jsonObject, armBarPlayerId);
+		IServerJsonOption.ARM_BAR_CHOICE.addTo(jsonObject, armBarChoice);
 		return jsonObject;
 	}
 
@@ -709,6 +757,8 @@ public class StepJump extends AbstractStepWithReRoll {
 			declinedFreeSkills);
 		String pendingSkillName = IServerJsonOption.PENDING_AGILITY_MODIFIER_SKILL.getFrom(source, jsonObject);
 		pendingFreeSkill = StringTool.isProvided(pendingSkillName) ? skillFactory.forName(pendingSkillName) : null;
+		armBarPlayerId = IServerJsonOption.ARM_BAR_PLAYER_ID.getFrom(source, jsonObject);
+		armBarChoice = toPrimitive(IServerJsonOption.ARM_BAR_CHOICE.getFrom(source, jsonObject));
 		return this;
 	}
 

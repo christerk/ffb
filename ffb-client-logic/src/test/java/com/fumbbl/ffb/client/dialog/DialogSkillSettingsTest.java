@@ -272,7 +272,7 @@ class DialogSkillSettingsTest {
 		assertEquals("Mighty Blow", settingLabels.get(CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW).getText());
 		assertEquals("Ask when it changes the result",
 			settingBoxes.get(CommonProperty.SETTING_OPTIONAL_CLAWS).getSelectedItem());
-		assertTrue(settingHelpLabels.get(CommonProperty.SETTING_OPTIONAL_LETHAL_FLIGHT).getToolTipText()
+		assertTrue(settingHelpLabels.get(CommonProperty.SETTING_OPTIONAL_ARM_BAR).getToolTipText()
 			.contains("only if the skill changes the result"));
 		for (CommonProperty property : CommonProperty.OPTIONAL_MODIFIER_SETTINGS) {
 			JComboBox<String> box = settingBoxes.get(property);

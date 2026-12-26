@@ -35,6 +35,8 @@ public class OptionalSkillModifierService {
 		SETTINGS.put(NamedProperties.affectsEitherArmourOrInjuryOnFoul, CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER);
 		SETTINGS.put(NamedProperties.affectsEitherArmourOrInjuryWithPartner, CommonProperty.SETTING_OPTIONAL_SNEAKY_PAIR);
 		SETTINGS.put(NamedProperties.affectsEitherArmourOrInjuryOnTtm, CommonProperty.SETTING_OPTIONAL_LETHAL_FLIGHT);
+		SETTINGS.put(NamedProperties.affectsEitherArmourOrInjuryOnDodge, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+		SETTINGS.put(NamedProperties.affectsEitherArmourOrInjuryOnJump, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
 	}
 
 	/**

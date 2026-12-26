@@ -21,6 +21,7 @@ import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeServerSerializer;
 import com.fumbbl.ffb.server.injury.injuryType.bb2016.InjuryTypeBomb;
 import com.fumbbl.ffb.server.injury.injuryType.bb2016.InjuryTypeThrowARock;
 import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropDodgeForSpp;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJumpForSpp;
 import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeStab;
 import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeCrowdPush;
 import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeDropDodge;
@@ -130,9 +131,11 @@ class InjuryTypeServerFactoryTest {
 		assertRoundTrip(new InjuryTypeCrowdPush());
 		assertRoundTrip(new InjuryTypeDropGFI());
 		assertFalse(IServerJsonOption.USE_ARM_BAR_MODIFIERS.getFrom(source, assertRoundTrip(new InjuryTypeDropDodge(false))));
-		assertEquals(ARM_BAR_PLAYER_ID, IServerJsonOption.ARM_BAR_PLAYER_ID.getFrom(source, assertRoundTrip(new InjuryTypeDropDodgeForSpp(armBarPlayer))));
-		assertEquals(DIVING_TACKLER_ID, divingTacklerId(assertRoundTrip(
-			new com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJump(divingTackler))));
+		assertEquals(ARM_BAR_PLAYER_ID, IServerJsonOption.ARM_BAR_PLAYER_ID.getFrom(source, assertRoundTrip(new InjuryTypeDropDodgeForSpp(armBarPlayer, false))));
+		assertTrue(IServerJsonOption.ARM_BAR_CHOICE.getFrom(source, assertRoundTrip(new InjuryTypeDropDodgeForSpp(armBarPlayer, true))));
+		assertRoundTrip(new com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJump());
+		assertEquals(ARM_BAR_PLAYER_ID, IServerJsonOption.ARM_BAR_PLAYER_ID.getFrom(source, assertRoundTrip(new InjuryTypeDropJumpForSpp(armBarPlayer, false))));
+		assertTrue(IServerJsonOption.ARM_BAR_CHOICE.getFrom(source, assertRoundTrip(new InjuryTypeDropJumpForSpp(armBarPlayer, true))));
 	}
 
 	@Test
@@ -185,13 +188,13 @@ class InjuryTypeServerFactoryTest {
 	void writesNoClassNames() {
 		setUp(Rules.BB2025);
 		JsonObject withState = new JsonObject();
-		serializer.addTo(withState, new com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJump(divingTackler));
+		serializer.addTo(withState, new InjuryTypeDropJumpForSpp(armBarPlayer, false));
 		JsonObject withoutMembers = new JsonObject();
 		serializer.addTo(withoutMembers, new InjuryTypeCrowdPush());
 
 		assertFalse(withState.toString().contains("com.fumbbl"), withState.toString());
 		assertFalse(withoutMembers.toString().contains("com.fumbbl"), withoutMembers.toString());
-		assertEquals(DIVING_TACKLER_ID, divingTacklerId(IServerJsonOption.INJURY_TYPE_SERVER_STATE.getFrom(source, withState)));
+		assertEquals(ARM_BAR_PLAYER_ID, IServerJsonOption.ARM_BAR_PLAYER_ID.getFrom(source, IServerJsonOption.INJURY_TYPE_SERVER_STATE.getFrom(source, withState)));
 		assertEquals(Arrays.asList(IServerJsonOption.INJURY_TYPE_SERVER.getKey(), IServerJsonOption.INJURY_TYPE_SERVER_STATE.getKey()),
 			withoutMembers.names());
 	}
@@ -200,14 +203,14 @@ class InjuryTypeServerFactoryTest {
 	void ignoresClassNamesWrittenByEarlierVersions() {
 		setUp(Rules.BB2025);
 		JsonObject json = new JsonObject();
-		serializer.addTo(json, new com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJump(divingTackler));
+		serializer.addTo(json, new InjuryTypeDropJumpForSpp(armBarPlayer, false));
 		IServerJsonOption.INJURY_TYPE_SERVER_STATE.getFrom(source, json)
 			.add("injuryTypeServerClass", "com.fumbbl.ffb.server.injury.injuryType.InjuryTypeDropJump");
 
 		InjuryTypeServer<?> restored = serializer.getFrom(source, json);
 
-		assertSame(com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJump.class, restored.getClass());
-		assertEquals(DIVING_TACKLER_ID, divingTacklerId(state(restored)));
+		assertSame(InjuryTypeDropJumpForSpp.class, restored.getClass());
+		assertEquals(ARM_BAR_PLAYER_ID, IServerJsonOption.ARM_BAR_PLAYER_ID.getFrom(source, state(restored)));
 	}
 
 	@Test
