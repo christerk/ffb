@@ -7,9 +7,11 @@ import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.Pushback;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
+import com.fumbbl.ffb.factory.GameOptionFactory;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
+import com.fumbbl.ffb.option.GameOptionId;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.step.IStep;
 import com.fumbbl.ffb.server.step.StepId;
@@ -281,6 +283,23 @@ public class DodgeBlockSettingTest {
 		assertEquals(CommonPropertyValue.SETTING_DODGE_BLOCK_NEVER,
 			state.getGameplaySetting(true, CommonProperty.SETTING_DODGE_BLOCK));
 		assertNull(state.getGameplaySetting(false, CommonProperty.SETTING_DODGE_BLOCK));
+	}
+
+	@Test
+	public void settingReceivedBeforeRulesVersionIsKnownIsApplied() {
+		GameState state = buildState("BB2025", OPEN_FIELD_Y, false, true);
+		// coaches join a new game before its options are loaded, until then the default rules version is reported
+		rulesVersion(state, "BB2016");
+		state.setGameplaySettings(false,
+			Collections.singletonMap(CommonProperty.SETTING_DODGE_BLOCK, CommonPropertyValue.SETTING_DODGE_BLOCK_ALWAYS));
+		rulesVersion(state, "BB2025");
+
+		assertDialogShown(state, stumble(state, "home1", "away1"));
+	}
+
+	private void rulesVersion(GameState state, String rules) {
+		state.getGame().getOptions().addOption(
+			new GameOptionFactory().createGameOption(GameOptionId.RULESVERSION).setValue(rules));
 	}
 
 	private GameState buildState(String rules, int y, boolean chainPush, boolean defenderHasTackleZones) {

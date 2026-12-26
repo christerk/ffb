@@ -1,0 +1,107 @@
+package com.fumbbl.ffb.server.injury.modification.bb2025.chain;
+
+import com.fumbbl.ffb.injury.context.InjuryContext;
+import com.fumbbl.ffb.model.Game;
+import com.fumbbl.ffb.model.Player;
+import com.fumbbl.ffb.model.property.NamedProperties;
+import com.fumbbl.ffb.modifiers.ArmorModifier;
+import com.fumbbl.ffb.server.DiceInterpreter;
+import com.fumbbl.ffb.server.DiceRoller;
+import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.injury.InjuryContextEvaluationService;
+import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * Recomputes the result of a node from its dice and the modifications applied on its path:
+ * base evaluation of the injury type, then the skill modifiers, then the common injury context evaluation.
+ */
+public class InjuryNodeEvaluationService {
+
+	private final InjuryContextCopyService copyService;
+	private final ClawArmourService clawArmourService = new ClawArmourService();
+	private final InjuryContextEvaluationService contextEvaluationService = new InjuryContextEvaluationService();
+
+	public InjuryNodeEvaluationService() {
+		this(new InjuryContextCopyService());
+	}
+
+	public InjuryNodeEvaluationService(InjuryContextCopyService copyService) {
+		this.copyService = copyService;
+	}
+
+	public void evaluate(InjuryChainContext context, InjuryContext template, InjuryNode node) {
+		GameState gameState = context.getGameState();
+		Game game = gameState.getGame();
+		ModificationAwareInjuryTypeServer<?> typeServer = context.getTypeServer();
+		InjuryDicePool pool = context.getTree().getPool();
+		DiceRoller diceRoller = gameState.getDiceRoller();
+		Player<?> attacker = game.getPlayerById(template.fAttackerId);
+		Player<?> defender = game.getPlayerById(template.fDefenderId);
+
+		InjuryContext injuryContext = copyService.copy(template);
+
+		typeServer.evaluateArmour(game, gameState, new PooledDiceRoller(diceRoller, pool, node.getArmourDice(), null),
+			attacker, defender, context.getDefenderCoordinate(), context.getFromCoordinate(), injuryContext);
+
+		if (injuryContext.getArmorRoll() != null
+			&& (!node.getRemovedArmourModifiers().isEmpty() || !node.getSkillArmourModifiers().isEmpty())) {
+			node.getRemovedArmourModifiers().forEach(injuryContext.fArmorModifiers::remove);
+			injuryContext.addArmorModifiers(node.getSkillArmourModifiers());
+			injuryContext.setArmorBroken(isArmourBroken(gameState, injuryContext));
+		}
+
+		if (injuryContext.isArmorBroken()) {
+			typeServer.evaluateInjury(game, gameState, new PooledDiceRoller(diceRoller, pool, null, node.getInjuryDice()),
+				attacker, defender, context.getDefenderCoordinate(), context.getFromCoordinate(), injuryContext);
+			if (!node.getSkillInjuryModifiers().isEmpty()) {
+				injuryContext.addInjuryModifiers(node.getSkillInjuryModifiers());
+				clearInjuryResult(injuryContext);
+				typeServer.reinterpretInjury(defender, gameState,
+					new PooledDiceRoller(diceRoller, pool, null, node.getInjuryDice()), injuryContext);
+			}
+		} else {
+			typeServer.applySavedByArmour(injuryContext);
+		}
+
+		contextEvaluationService.evaluate(injuryContext.fInjuryType, context.getTree().isStunIsTreatedAsKo(),
+			defender, injuryContext, gameState);
+
+		node.setContext(injuryContext);
+	}
+
+	/**
+	 * With Claws among the modifiers the rule of {@link ClawArmourService} applies, like in the base evaluation of blocks.
+	 */
+	private boolean isArmourBroken(GameState gameState, InjuryContext injuryContext) {
+		DiceInterpreter interpreter = DiceInterpreter.getInstance();
+		Optional<ArmorModifier> claws = Arrays.stream(injuryContext.getArmorModifiers())
+			.filter(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.reducesArmourToFixedValue))
+			.findFirst();
+		if (!claws.isPresent()) {
+			return interpreter.isArmourBroken(gameState, injuryContext);
+		}
+		List<ArmorModifier> others = Arrays.stream(injuryContext.getArmorModifiers())
+			.filter(modifier -> modifier != claws.get())
+			.collect(Collectors.toList());
+		boolean chainsaw = others.stream()
+			.anyMatch(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.blocksLikeChainsaw));
+		return clawArmourService.isArmourBroken(gameState, interpreter, injuryContext, claws.get(), others, chainsaw);
+	}
+
+	private void clearInjuryResult(InjuryContext injuryContext) {
+		injuryContext.fInjury = null;
+		injuryContext.fCasualtyRoll = null;
+		injuryContext.fCasualtyRollDecay = null;
+		injuryContext.fInjuryDecay = null;
+		injuryContext.fSeriousInjury = null;
+		injuryContext.fSeriousInjuryDecay = null;
+		injuryContext.originalSeriousInjury = null;
+		injuryContext.casualtyModifiers.clear();
+	}
+
+}

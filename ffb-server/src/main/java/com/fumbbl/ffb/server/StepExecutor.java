@@ -5,6 +5,7 @@ import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.IStep;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepException;
+import com.fumbbl.ffb.server.step.StepResult;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.util.StringTool;
 
@@ -77,6 +78,21 @@ class StepExecutor {
 		}
 	}
 
+	/**
+	 * Continues a restored step stack whose current step had already finished when the game state was persisted
+	 * (e.g. a checkpoint). Without this nothing would trigger the next step and the game would be stuck.
+	 *
+	 * @return true if execution was continued
+	 */
+	boolean resumeFinishedStep() {
+		if ((fCurrentStep == null) || (fCurrentStep.getResult() == null)
+			|| (fCurrentStep.getResult().getNextAction() != StepAction.NEXT_STEP)) {
+			return false;
+		}
+		startNextStep();
+		return true;
+	}
+
 	void handleCommand(ReceivedCommand receivedCommand) {
 		if (fCurrentStep == null) {
 			startNextStep();
@@ -119,6 +135,24 @@ class StepExecutor {
 		UtilServerGame.syncGameModel(fCurrentStep);
 
 		ctx.action = fCurrentStep.getResult().getNextAction();
+
+		persistCheckpoint(ctx.action);
+	}
+
+	/**
+	 * Persists the game state if the current step marked itself as a recovery point. This happens after the step result
+	 * has been synchronized, so the snapshot's game log contains it, and before the next step is started, so the
+	 * snapshot's current step is the finished step (see {@link #resumeFinishedStep()}).
+	 */
+	private void persistCheckpoint(StepAction action) {
+		StepResult result = fCurrentStep.getResult();
+		if (!result.isCheckpoint()) {
+			return;
+		}
+		result.setCheckpoint(false);
+		if (action == StepAction.NEXT_STEP) {
+			gameState.getServer().getGameCache().queueDbUpdate(gameState, true);
+		}
 	}
 
 	private void processFlowControl(Context ctx) {

@@ -19,7 +19,7 @@ import com.fumbbl.ffb.report.mixed.ReportBreatheFire;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBreatheFire;
+import com.fumbbl.ffb.server.injury.injuryType.mixed.InjuryTypeBreatheFire;
 import com.fumbbl.ffb.server.model.DropPlayerContext;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStepWithReRoll;

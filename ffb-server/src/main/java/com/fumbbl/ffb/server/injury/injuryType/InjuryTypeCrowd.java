@@ -15,7 +15,7 @@ import com.fumbbl.ffb.server.step.IStep;
 
 public abstract class InjuryTypeCrowd<T extends InjuryType> extends InjuryTypeServer<T> {
 
-	InjuryTypeCrowd(T injuryType) {
+	protected InjuryTypeCrowd(T injuryType) {
 		super(injuryType);
 	}
 

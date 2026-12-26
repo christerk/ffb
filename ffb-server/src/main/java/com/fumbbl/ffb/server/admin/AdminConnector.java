@@ -26,7 +26,9 @@ import java.util.regex.Pattern;
  */
 public class AdminConnector {
 
-	private static final String _USAGE = "java com.fumbbl.ffb.server.admin.AdminConnector backup <gameId>\n"
+	private static final String _USAGE = "java com.fumbbl.ffb.server.admin.AdminConnector authmode <mode>\n"
+		+ "  [mode being one of: challenge, both, oauth]\n"
+		+ "java com.fumbbl.ffb.server.admin.AdminConnector backup <gameId>\n"
 		+ "java com.fumbbl.ffb.server.admin.AdminConnector block\n"
 		+ "java com.fumbbl.ffb.server.admin.AdminConnector cache\n"
 		+ "java com.fumbbl.ffb.server.admin.AdminConnector stats\n"
@@ -135,6 +137,14 @@ public class AdminConnector {
 				System.out.println(logLevelUrl);
 				String logLevelXml = UtilServerHttpClient.fetchPage(logLevelUrl);
 				System.out.println(logLevelXml);
+			}
+
+			if (AdminServlet.AUTHMODE.equals(args[0])) {
+				String authModeUrl = StringTool.bind(ServerUrlProperty.ADMIN_URL_AUTHMODE.url(serverProperties), response,
+					args.length > 1 ? URLEncoder.encode(args[1], "UTF-8") : "");
+				System.out.println(authModeUrl);
+				String authModeXml = UtilServerHttpClient.fetchPage(authModeUrl);
+				System.out.println(authModeXml);
 			}
 
 			if (AdminServlet.LOGFILE.equals(args[0])) {

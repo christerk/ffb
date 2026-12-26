@@ -23,6 +23,8 @@ public class StepResult implements IJsonSerializable {
 	private Animation fAnimation;
 	private SoundId fSound;
 	private boolean fSynchronize;
+	// not serialized: only read by the step executor right after the step has run
+	private boolean checkpoint;
 
 	public StepResult() {
 		setNextAction(StepAction.CONTINUE);
@@ -93,6 +95,20 @@ public class StepResult implements IJsonSerializable {
 
 	public boolean isSynchronize() {
 		return fSynchronize;
+	}
+
+	/**
+	 * Marks the step as a recovery point: once the step has finished and its result has been synchronized, the step
+	 * executor persists the game state. A game restored from that snapshot continues with the following step (see
+	 * {@link com.fumbbl.ffb.server.GameState#resumeFinishedStep()}). Only honored if the next action is
+	 * {@link StepAction#NEXT_STEP}.
+	 */
+	public void setCheckpoint(boolean checkpoint) {
+		this.checkpoint = checkpoint;
+	}
+
+	public boolean isCheckpoint() {
+		return checkpoint;
 	}
 
 	// JSON serialization

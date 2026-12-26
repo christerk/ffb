@@ -44,6 +44,7 @@ public class NervesOfSteel extends Skill {
 
 		registerProperty(NamedProperties.ignoreTacklezonesWhenPassing);
 		registerProperty(NamedProperties.ignoreTacklezonesWhenCatching);
+		registerProperty(NamedProperties.ignoreTacklezonesWhenIntercepting);
 	}
 
 }

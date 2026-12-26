@@ -2,9 +2,12 @@ package com.fumbbl.ffb.server.model;
 
 import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.server.InjuryResult;
+import com.fumbbl.ffb.server.step.DeferredCommand;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Builder for DropPlayerContext to simplify construction in tests and production code.
@@ -22,6 +25,8 @@ public class DropPlayerContextBuilder {
 	private ApothecaryMode apothecaryMode;
 	private StepParameterKey victimStateKey;
 	private StepParameterKey[] additionalVictimStateKeys;
+	private InjuryTurnoverRule injuryTurnoverRule = InjuryTurnoverRule.FIXED;
+	private final List<DeferredCommand> commandsOnArmourBreak = new ArrayList<>();
 
 	private DropPlayerContextBuilder() {
 	}
@@ -44,6 +49,8 @@ public class DropPlayerContextBuilder {
 		builder.apothecaryMode = original.getApothecaryMode();
 		builder.victimStateKey = original.getVictimStateKey();
 		builder.additionalVictimStateKeys = original.getAdditionalVictimStateKeys();
+		builder.injuryTurnoverRule = original.getInjuryTurnoverRule();
+		builder.commandsOnArmourBreak.addAll(original.getCommandsOnArmourBreak());
 
 		return builder;
 	}
@@ -108,9 +115,22 @@ public class DropPlayerContextBuilder {
 		return this;
 	}
 
+	public DropPlayerContextBuilder injuryTurnoverRule(InjuryTurnoverRule rule) {
+		this.injuryTurnoverRule = rule;
+		return this;
+	}
+
+	public DropPlayerContextBuilder commandOnArmourBreak(DeferredCommand command) {
+		this.commandsOnArmourBreak.add(command);
+		return this;
+	}
+
 	public DropPlayerContext build() {
-		return new DropPlayerContext(injuryResult, endTurn, eligibleForSafePairOfHands, label, playerId, apothecaryMode,
-			requiresArmourBreak, alreadyDropped, victimStateKey, modifiedInjuryEndsTurn, endTurnWithoutKnockdown,
-			additionalVictimStateKeys);
+		DropPlayerContext context = new DropPlayerContext(injuryResult, endTurn, eligibleForSafePairOfHands, label, playerId,
+			apothecaryMode, requiresArmourBreak, alreadyDropped, victimStateKey, modifiedInjuryEndsTurn,
+			endTurnWithoutKnockdown, additionalVictimStateKeys);
+		context.setInjuryTurnoverRule(injuryTurnoverRule);
+		context.addCommandsOnArmourBreak(commandsOnArmourBreak);
+		return context;
 	}
 }

@@ -25,7 +25,7 @@ import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.InjuryResult;
-import com.fumbbl.ffb.server.injury.injuryType.InjuryTypeBlock;
+import com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeBlock;
 import com.fumbbl.ffb.server.model.DropPlayerContext;
 import com.fumbbl.ffb.server.model.DropPlayerContextBuilder;
 import com.fumbbl.ffb.server.model.SteadyFootingContext;
@@ -168,8 +168,9 @@ public class StepSquigRage extends AbstractStepWithReRoll {
 
 		if (ArrayTool.isProvided(squigRageService.blockTargets(game, player))) {
 			getResult().addReport(new ReportSquigRage(player.getId(), ReportSquigRage.Outcome.MUST_BLOCK, null));
-			UtilServerSteps.changePlayerAction(this, player.getId(), PlayerAction.BLOCK, false);
+			// set before changing the action, the dice decorations updated by the change depend on it
 			actingPlayer.setMustCompleteAction(true);
+			UtilServerSteps.changePlayerAction(this, player.getId(), PlayerAction.BLOCK, false);
 			getResult().setNextAction(StepAction.NEXT_STEP);
 			return;
 		}
