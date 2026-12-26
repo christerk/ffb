@@ -29,6 +29,7 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
+import com.fumbbl.ffb.server.step.bb2025.BlitzTargetValidator;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
 
@@ -134,7 +135,10 @@ public class StepInitBlocking extends AbstractStep {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_BLOCK:
 					ClientCommandBlock blockCommand = (ClientCommandBlock) pReceivedCommand.getCommand();
-					if (new BlockCommandValidator().isValid(getGameState(), blockCommand)) {
+					// a block kind selection (Ball & Chain) is for the player that has been hit, who may not be the blitz target
+					if (new BlockCommandValidator().isValid(getGameState(), blockCommand)
+						&& ((fBlockDefenderId != null && fBlockDefenderId.equals(blockCommand.getDefenderId()))
+						|| new BlitzTargetValidator().isValid(getGameState(), blockCommand))) {
 						if ((fMultiBlockDefenderId == null) || !fMultiBlockDefenderId.equals(blockCommand.getDefenderId())) {
 							fBlockDefenderId = blockCommand.getDefenderId();
 							fUsingStab = blockCommand.isUsingStab();

@@ -4,9 +4,11 @@ import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.CommonPropertyValue;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerAction;
+import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.Weather;
 import com.fumbbl.ffb.dialog.DialogInjuryModificationChoiceParameter;
+import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.InjuryModificationOption;
@@ -27,6 +29,7 @@ import com.fumbbl.ffb.test.TestServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.function.Consumer;
 
@@ -673,6 +676,311 @@ public class InjuryModificationChainTest {
 
 		assertNull(state.getGame().getDialogParameter());
 		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void offensiveFoulAssistsAreAppliedUnlessDisabledByTheFoulingCoach() {
+		for (String setting : new String[]{null, CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_YES}) {
+			GameState state = setUpAssistedFoul(false, 9);
+			state.setGameplaySetting(true, CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS, setting);
+			state.setGameplaySetting(false, CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS,
+				CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_NO);
+			// armour 8 +1 assist breaks AV 9
+			TestRolls.on(state).armor(5, 3).injury(2, 1);
+			foul(state);
+
+			assertNull(state.getGame().getDialogParameter());
+			assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase(), String.valueOf(setting));
+		}
+	}
+
+	@Test
+	public void offensiveFoulAssistsAreIgnoredWhenDisabled() {
+		GameState state = setUpAssistedFoul(false, 9);
+		disableOffensiveFoulAssists(state);
+		TestRolls.on(state).armor(5, 3);
+		foul(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void defensiveFoulAssistsStillCountWhenOffensiveOnesAreDisabled() {
+		GameState state = setUpAssistedFoul(true, 8);
+		disableOffensiveFoulAssists(state);
+		// armour 8 -1 defensive assist holds AV 8
+		TestRolls.on(state).armor(5, 3);
+		foul(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
+	}
+
+	private void disableOffensiveFoulAssists(GameState state) {
+		state.setGameplaySetting(true, CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS,
+			CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_NO);
+	}
+
+	@Test
+	public void armBarIsAppliedAutomaticallyOnAFailedDodgeWithoutSetting() {
+		GameState state = setUpArmBar(9, faller -> {
+		});
+		TestRolls.on(state).general(1).armor(5, 3).injury(2, 2);
+		failDodge(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "home1").getBase());
+	}
+
+	@Test
+	public void optionalArmBarBreaksArmourOnAFailedDodgeWhenAccepted() {
+		GameState state = setUpArmBar(9, faller -> {
+		});
+		askFor(state, false, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+		// armour 8 holds against AV 9, injury 7 is not modified again after Arm Bar was used on the armour
+		TestRolls.on(state).general(1).armor(5, 3).injury(4, 3);
+		failDodge(state);
+
+		assertArmBarOffered(state);
+		StepEngine.respond(state, useSkill(state, "away1", "Arm Bar", true));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "home1").getBase());
+	}
+
+	@Test
+	public void declinedArmBarKeepsArmourIntactOnAFailedDodge() {
+		GameState state = setUpArmBar(9, faller -> {
+		});
+		askFor(state, false, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+		TestRolls.on(state).general(1).armor(5, 3).injury(2, 2);
+		failDodge(state);
+
+		assertArmBarOffered(state);
+		StepEngine.respond(state, useSkill(state, "away1", "Arm Bar", false));
+
+		assertEquals(PlayerState.PRONE, playerState(state, "home1").getBase());
+	}
+
+	@Test
+	public void optionalArmBarIsOfferedOnInjuryWhenArmourBrokeUnmodified() {
+		GameState state = setUpArmBar(8, faller -> {
+		});
+		askFor(state, false, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+		TestRolls.on(state).general(1).armor(5, 3).injury(4, 3);
+		failDodge(state);
+
+		assertArmBarOffered(state);
+		StepEngine.respond(state, useSkill(state, "away1", "Arm Bar", true));
+
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "home1").getBase());
+	}
+
+	@Test
+	public void optionalArmBarIsNotOfferedAgainstIronHardSkin() {
+		GameState state = setUpArmBar(9, faller -> faller.skill("Iron Hard Skin"));
+		askFor(state, false, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+		TestRolls.on(state).general(1).armor(5, 3);
+		failDodge(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "home1").getBase());
+	}
+
+	@Test
+	public void casualtyWithoutNeedForOptionalArmBarIsStillCreditedToItsPlayer() {
+		GameState state = setUpArmBar(8, faller -> {
+		});
+		askFor(state, false, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+		TestRolls.on(state).general(1).armor(5, 3).injury(5, 5).casualty(1);
+		failDodge(state);
+
+		assertFalse(state.getGame().getDialogParameter() instanceof DialogSkillUseParameter);
+		assertEquals(1, casualties(state, "away1"));
+	}
+
+	@Test
+	public void optionalArmBarIsOfferedOnAFailedJump() {
+		GameState state = setUpArmBar(9, faller -> faller.skill("Leap"));
+		askFor(state, false, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+		TestRolls.on(state).general(1).armor(5, 3).injury(2, 2);
+		failJump(state);
+
+		assertArmBarOffered(state);
+		StepEngine.respond(state, useSkill(state, "away1", "Arm Bar", true));
+
+		assertEquals(PlayerState.STUNNED, playerState(state, "home1").getBase());
+	}
+
+	@Test
+	public void selectingOneOfSeveralArmBarPlayersUsesItWithoutAskingAgain() {
+		GameState state = setUpSeveralArmBarPlayers();
+		askFor(state, false, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+		TestRolls.on(state).general(1).armor(5, 3).injury(2, 2);
+		failDodge(state);
+
+		assertArmBarPlayerChoice(state);
+		StepEngine.respond(state, Commands.playerChoice(PlayerChoiceMode.ARM_BAR, state.getGame().getPlayerById("away2")));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "home1").getBase());
+	}
+
+	@Test
+	public void skippingTheSelectionOfSeveralArmBarPlayersDoesNotUseIt() {
+		GameState state = setUpSeveralArmBarPlayers();
+		askFor(state, false, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+		TestRolls.on(state).general(1).armor(5, 3);
+		failDodge(state);
+
+		assertArmBarPlayerChoice(state);
+		StepEngine.respond(state, Commands.playerChoice(PlayerChoiceMode.ARM_BAR));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "home1").getBase());
+	}
+
+	@Test
+	public void selectingOneOfSeveralArmBarPlayersOnAFailedJumpUsesItAndCreditsTheCasualty() {
+		for (int jumpRoll : new int[]{1, 2}) {
+			GameState state = setUpSeveralArmBarPlayers("Leap");
+			askFor(state, false, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+			TestRolls.on(state).general(jumpRoll).armor(5, 3).injury(5, 5).casualty(1);
+			failJump(state);
+
+			assertArmBarPlayerChoice(state);
+			StepEngine.respond(state, Commands.playerChoice(PlayerChoiceMode.ARM_BAR, state.getGame().getPlayerById("away2")));
+
+			assertEquals(1, casualties(state, "away2"));
+			assertEquals(0, casualties(state, "away1"));
+		}
+	}
+
+	@Test
+	public void skippingTheSelectionOfSeveralArmBarPlayersOnAFailedJumpDoesNotUseIt() {
+		GameState state = setUpSeveralArmBarPlayers("Leap");
+		TestRolls.on(state).general(1).armor(5, 3);
+		failJump(state);
+
+		assertArmBarPlayerChoice(state);
+		StepEngine.respond(state, Commands.playerChoice(PlayerChoiceMode.ARM_BAR));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "home1").getBase());
+	}
+
+	@Test
+	public void casualtyWithAutomaticArmBarOnAFailedJumpIsCredited() {
+		GameState state = setUpArmBar(9, faller -> faller.skill("Leap"));
+		TestRolls.on(state).general(1).armor(5, 3).injury(5, 5).casualty(1);
+		failJump(state);
+
+		assertEquals(1, casualties(state, "away1"));
+	}
+
+	@Test
+	public void divingTacklerUsesArmBarOnAFailedJump() {
+		GameState state = new GameStateBuilder(testServer.getGameState())
+			.withRule("BB2025").withWeather(Weather.NICE)
+			.withTeam(true, team -> team
+				.player("home1", player -> player.at(12, 7).stats(6, 3, 3, 5, 9).skill("Leap")))
+			.withTeam(false, team -> team
+				.player("away1", player -> player.at(13, 7).stats(6, 3, 3, 5, 8).skill("Arm Bar").skill("Diving Tackle")))
+			.build();
+		// the jump succeeds unless Diving Tackle is used
+		TestRolls.on(state).general(3).armor(5, 3).injury(5, 5).casualty(1);
+		failJump(state);
+		StepEngine.respond(state, Commands.playerChoice(PlayerChoiceMode.DIVING_TACKLE, state.getGame().getPlayerById("away1")));
+
+		assertEquals(PlayerState.BADLY_HURT, playerState(state, "home1").getBase());
+		assertEquals(1, casualties(state, "away1"));
+	}
+
+	@Test
+	public void rootedPlayerUsesArmBarOnAFailedDodge() {
+		GameState state = setUpArmBar(9, faller -> {
+		});
+		Game game = state.getGame();
+		Player<?> armBarPlayer = game.getPlayerById("away1");
+		game.getFieldModel().setPlayerState(armBarPlayer,
+			game.getFieldModel().getPlayerState(armBarPlayer).changeRooted(true));
+		TestRolls.on(state).general(1).armor(5, 3).injury(5, 5).casualty(1);
+		failDodge(state);
+
+		assertEquals(PlayerState.BADLY_HURT, playerState(state, "home1").getBase());
+		assertEquals(1, casualties(state, "away1"));
+	}
+
+	private void failJump(GameState state) {
+		StepEngine.start(state);
+		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.MOVE));
+		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.MOVE, true));
+		StepEngine.respond(state, Commands.move("home1", new FieldCoordinate(12, 7), new FieldCoordinate(10, 7)));
+	}
+
+	private int casualties(GameState state, String playerId) {
+		Game game = state.getGame();
+		return game.getGameResult().getPlayerResult(game.getPlayerById(playerId)).getCasualties();
+	}
+
+	private void assertArmBarPlayerChoice(GameState state) {
+		DialogPlayerChoiceParameter dialog = (DialogPlayerChoiceParameter) state.getGame().getDialogParameter();
+		assertEquals(PlayerChoiceMode.ARM_BAR, dialog.getPlayerChoiceMode());
+		assertEquals(2, dialog.getPlayerIds().length);
+		assertEquals(0, dialog.getMinSelects());
+	}
+
+	private GameState setUpSeveralArmBarPlayers(String... fallerSkills) {
+		return new GameStateBuilder(testServer.getGameState())
+			.withRule("BB2025").withWeather(Weather.NICE)
+			.withTeam(true, team -> team
+				.player("home1", player -> {
+					player.at(12, 7).stats(6, 3, 3, 5, 9);
+					Arrays.stream(fallerSkills).forEach(player::skill);
+				}))
+			.withTeam(false, team -> team
+				.player("away1", player -> player.at(13, 7).stats(6, 3, 3, 5, 8).skill("Arm Bar"))
+				.player("away2", player -> player.at(13, 8).stats(6, 3, 3, 5, 8).skill("Arm Bar")))
+			.build();
+	}
+
+	private void assertArmBarOffered(GameState state) {
+		DialogSkillUseParameter dialog = skillUseDialog(state);
+		assertEquals("away1", dialog.getPlayerId());
+		assertEquals("Arm Bar", dialog.getSkill().getName());
+	}
+
+	private GameState setUpArmBar(int fallerArmour, Consumer<GameStateBuilder.PlayerDef> faller) {
+		return new GameStateBuilder(testServer.getGameState())
+			.withRule("BB2025").withWeather(Weather.NICE)
+			.withTeam(true, team -> team
+				.player("home1", player -> faller.accept(player.at(12, 7).stats(6, 3, 3, 5, fallerArmour))))
+			.withTeam(false, team -> team
+				.player("away1", player -> player.at(13, 7).stats(6, 3, 3, 5, 8).skill("Arm Bar")))
+			.build();
+	}
+
+	private void failDodge(GameState state) {
+		StepEngine.start(state);
+		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.MOVE));
+		StepEngine.respond(state, Commands.move("home1", new FieldCoordinate(12, 7), new FieldCoordinate(11, 7)));
+	}
+
+	private GameState setUpAssistedFoul(boolean defensiveAssist, int defenderArmour) {
+		return new GameStateBuilder(testServer.getGameState())
+			.withRule("BB2025")
+			.withTeam(true, team -> team
+				.player("home1", player -> player.at(7, 7).stats(6, 3, 3, 5, 8))
+				.player("home2", player -> player.at(9, 7).stats(6, 3, 3, 5, 8)))
+			.withTeam(false, team -> {
+				team.player("away1", player -> player.at(8, 7).stats(6, 3, 3, 5, defenderArmour)
+					.state(new PlayerState(PlayerState.PRONE).changeActive(true)));
+				if (defensiveAssist) {
+					team.player("away2", player -> player.at(6, 7).stats(6, 3, 3, 5, 8));
+				}
+			})
+			.build();
 	}
 
 	private void foulSetting(GameState state, String value) {

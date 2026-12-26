@@ -44,6 +44,7 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
+import com.fumbbl.ffb.server.step.bb2025.BlitzTargetValidator;
 import com.fumbbl.ffb.server.step.generator.IllCarryYou;
 import com.fumbbl.ffb.server.step.generator.Move;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
@@ -184,7 +185,8 @@ public class StepInitMoving extends AbstractStep {
 					break;
 				case CLIENT_BLOCK:
 					ClientCommandBlock blockCommand = (ClientCommandBlock) pReceivedCommand.getCommand();
-					if (new BlockCommandValidator().isValid(getGameState(), blockCommand)) {
+					if (new BlockCommandValidator().isValid(getGameState(), blockCommand)
+						&& new BlitzTargetValidator().isValid(getGameState(), blockCommand)) {
 						if ((actingPlayer.getPlayerAction() == PlayerAction.BLITZ_MOVE ||
 							actingPlayer.getPlayerAction() == PlayerAction.KICK_EM_BLITZ) && !actingPlayer.hasBlocked()
 							|| actingPlayer.getPlayerAction() == PlayerAction.PUTRID_REGURGITATION_BLITZ) {

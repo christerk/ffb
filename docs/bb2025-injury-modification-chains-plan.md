@@ -3,15 +3,16 @@
 Status: **implemented** (steps 1–9; #351 was closed unmerged, the implementation was redone from scratch).
 Deviations from the plan:
 * Iron Hard Skin only blocks chain modifications with the `MODIFIER` effect, re-rolls are still offered.
-* Arm Bar keeps the up front `ARM_BAR` player choice in `StepMoveDodge`; with Arm Bar set to ask the chosen
-  player is offered the skill in the tree and becomes the attacker when it is accepted (no `ArmBarPlayerService`,
-  no deferred choice). A failed jump offers only the first eligible Arm Bar player.
+* Arm Bar keeps the up front `ARM_BAR` player choice in `StepMoveDodge` and `StepJump`; selecting
+  a player uses Arm Bar without asking again, skipping does not use it. With Arm Bar set to ask a single eligible
+  player is offered the skill in the tree (no `ArmBarPlayerService`, no deferred choice). Independent of the
+  setting that player is the attacker of a failed dodge or jump, so a casualty not needing Arm Bar still earns SPP.
 * The non chain path of the BB2025 injury handling (defender ignoring the first armour break) does not offer
   optional skills, they are not applied there.
 * With `CLAW_DOES_NOT_STACK` and Claws applied by the base evaluation, the other base armour modifiers are
   dropped from the context before later chain modifiers are added.
 * Not covered by state tests yet: stale tree scenarios, hidden dice, turnover per node, the saved game format
-  and the Dirty Player / A Sneaky Pair / Lethal Flight / Arm Bar options.
+  and the Dirty Player / A Sneaky Pair / Lethal Flight options.
 Scope: **BB2025 only**. `bb2016` and `bb2020` keep the current "one precomputed alternative" behaviour untouched.
 
 ---

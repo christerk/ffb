@@ -15,7 +15,7 @@ public class InjuryChainService {
 	public InjuryResult startInjury(GameState gameState, ModificationAwareInjuryTypeServer<?> injuryType,
 		Player<?> attacker, Player<?> defender, FieldCoordinate defenderCoordinate, FieldCoordinate fromCoordinate) {
 		InjuryTree tree = new InjuryTreeBuilder().build(gameState, injuryType, injuryType.injuryContext(),
-			defenderCoordinate, fromCoordinate, attackerRoleId(injuryType, attacker, defender),
+			defenderCoordinate, fromCoordinate, attackerRoleId(gameState, injuryType, attacker, defender, fromCoordinate),
 			injuryType.stunIsTreatedAsKo());
 		InjuryResult injuryResult = new InjuryResult();
 		injuryResult.setTree(tree);
@@ -24,17 +24,17 @@ public class InjuryChainService {
 	}
 
 	/**
-	 * The player asked on the attacker side: the attacker, or the defender for self inflicted chainsaw and vomit
-	 * injuries.
+	 * The player asked on the attacker side: the attacker, the defender for self inflicted chainsaw and vomit injuries,
+	 * otherwise a player that may modify the injury with an optional skill (e.g. Arm Bar).
 	 */
-	private String attackerRoleId(ModificationAwareInjuryTypeServer<?> injuryType, Player<?> attacker,
-		Player<?> defender) {
+	private String attackerRoleId(GameState gameState, ModificationAwareInjuryTypeServer<?> injuryType,
+		Player<?> attacker, Player<?> defender, FieldCoordinate fromCoordinate) {
 		if (attacker != null) {
 			return attacker.getId();
 		}
 		if (injuryType.injuryType().isChainsaw() || injuryType.injuryType().isVomitLike()) {
 			return defender.getId();
 		}
-		return null;
+		return injuryType.optionalSkillAttacker(gameState, defender, fromCoordinate).map(Player::getId).orElse(null);
 	}
 }
