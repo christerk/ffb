@@ -19,6 +19,7 @@ public class ChangeList {
 			.addBugfix("Skill settings: \"Ask for Dodge on Stumble\" was ignored in new games until the settings were saved again or the coach reconnected")
 			.addImprovement("Re-roll dialog: When optional skills can be used on a roll (e.g. Dodge, Pick Up, Jump, Catch) the dialog now names the roll it is asking about")
 			.addBugfix("Dazzling Catching: Catches from hand-offs wrongly generated SPP")
+			.addBugfix("Blitz: The server accepted a block against a different player than the declared blitz target")
 );
 
 		versions.add(new VersionChangeList("3.7.0")
@@ -43,7 +44,6 @@ public class ChangeList {
 			.addBugfix("Chomp: The block menu offered Chomp against an opponent the player had already chomped")
 			.addBugfix("Chomp: The Chomp hotkey had no effect")
 			.addBugfix("Blitz: The hotkeys for Block, Stab, Chainsaw, Projectile Vomit and Breathe Fire were used against the blitzing player instead of the blitz target. In 2016 they apply to the only adjacent opponent that can be blocked")
-			.addBugfix("Blitz: The server accepted a block against a different player than the declared blitz target")
 			.addBugfix("Kick 'Em: During a Kick 'Em blitz the block hotkeys were used against the blitzing player, they now have no effect there")
 			.addBugfix("Block: The server accepted a block of a player against themselves, e.g. sent by a block hotkey during a block action in 2016 and 2020, and rolled the block dice against the acting player")
 			.addBugfix("Squig Rage: A Ball & Chain player forced to block by Squig Rage was forced to follow up")
