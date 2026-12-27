@@ -1,8 +1,11 @@
 package com.fumbbl.ffb.server.mechanic;
 
 import com.fumbbl.ffb.mechanics.Mechanic;
+import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.IStep;
+
+import org.eclipse.jetty.websocket.api.Session;
 
 /**
  * Tells the step base classes, which are shared by all rulesets, if a client command is an acceptable answer to what the
@@ -28,7 +31,7 @@ public abstract class CommandValidationMechanic implements Mechanic {
 	/**
 	 * @return whether the skill use command answers the current dialog
 	 */
-	public abstract boolean acceptsSkillAnswer(IStep step, ReceivedCommand receivedCommand);
+	public abstract boolean acceptsSkillAnswer(IStep step, ClientCommandUseSkill useSkillCommand, Session sender);
 
 	/**
 	 * @return whether the sender may confirm or deny a concession

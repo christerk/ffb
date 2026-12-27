@@ -17,6 +17,7 @@ import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.net.commands.ClientCommandPushback;
+import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.report.ReportPushback;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
@@ -85,7 +86,8 @@ public class StepPushback extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_USE_SKILL:
-					commandStatus = handleSkillCommand(pReceivedCommand, state);
+					commandStatus = handleSkillCommand((ClientCommandUseSkill) pReceivedCommand.getCommand(),
+						pReceivedCommand.getSession(), state);
 					break;
 				case CLIENT_PUSHBACK:
 					ClientCommandPushback pushbackCommand = (ClientCommandPushback) pReceivedCommand.getCommand();

@@ -173,7 +173,7 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 				}
 				commandStatus = StepCommandStatus.EXECUTE_STEP;
 			} else {
-				commandStatus = handleSkillCommand(pReceivedCommand, getGameState().getPassState());
+				commandStatus = handleSkillCommand(commandUseSkill, pReceivedCommand.getSession(), getGameState().getPassState());
 			}
 		}
 		if (commandStatus == StepCommandStatus.EXECUTE_STEP) {

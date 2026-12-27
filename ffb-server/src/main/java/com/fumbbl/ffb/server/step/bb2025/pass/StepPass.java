@@ -144,7 +144,7 @@ public class StepPass extends AbstractStepWithReRoll {
 				usingSafePass = commandUseSkill.isSkillUsed();
 				commandStatus = StepCommandStatus.EXECUTE_STEP; 
 			} else {
-				commandStatus = handleSkillCommand(pReceivedCommand, getGameState().getPassState());
+				commandStatus = handleSkillCommand(commandUseSkill, pReceivedCommand.getSession(), getGameState().getPassState());
 			}
 		}
 

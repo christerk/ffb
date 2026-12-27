@@ -1,8 +1,11 @@
 package com.fumbbl.ffb.server.mechanic.mixed;
 
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.IStep;
+
+import org.eclipse.jetty.websocket.api.Session;
 
 /**
  * Accepts every command, only the 2025 rules validate them.
@@ -22,7 +25,7 @@ public class CommandValidationMechanic extends com.fumbbl.ffb.server.mechanic.Co
 	}
 
 	@Override
-	public boolean acceptsSkillAnswer(IStep step, ReceivedCommand receivedCommand) {
+	public boolean acceptsSkillAnswer(IStep step, ClientCommandUseSkill useSkillCommand, Session sender) {
 		return true;
 	}
 

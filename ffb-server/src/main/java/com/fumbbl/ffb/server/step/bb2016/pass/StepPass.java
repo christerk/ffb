@@ -26,6 +26,7 @@ import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.modifiers.PassContext;
 import com.fumbbl.ffb.modifiers.PassModifier;
 import com.fumbbl.ffb.net.NetCommandId;
+import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.report.bb2016.ReportPassRoll;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
@@ -133,7 +134,8 @@ public class StepPass extends AbstractStepWithReRoll {
 	public StepCommandStatus handleCommand(ReceivedCommand pReceivedCommand) {
 		StepCommandStatus commandStatus = super.handleCommand(pReceivedCommand);
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND && pReceivedCommand.getId() == NetCommandId.CLIENT_USE_SKILL) {
-			commandStatus = handleSkillCommand(pReceivedCommand, state);
+			commandStatus = handleSkillCommand((ClientCommandUseSkill) pReceivedCommand.getCommand(),
+				pReceivedCommand.getSession(), state);
 		}
 
 		if (commandStatus == StepCommandStatus.EXECUTE_STEP) {

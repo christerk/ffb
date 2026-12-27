@@ -45,6 +45,8 @@ import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 
+import org.eclipse.jetty.websocket.api.Session;
+
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -146,13 +148,12 @@ public abstract class AbstractStep implements IStep {
 		return StepCommandStatus.UNHANDLED_COMMAND;
 	}
 
-	protected StepCommandStatus handleSkillCommand(ReceivedCommand receivedCommand, Object state) {
-		ClientCommandUseSkill useSkillCommand = (ClientCommandUseSkill) receivedCommand.getCommand();
+	protected StepCommandStatus handleSkillCommand(ClientCommandUseSkill useSkillCommand, Session sender, Object state) {
 		StepCommandStatus commandStatus = StepCommandStatus.UNHANDLED_COMMAND;
 		Skill usedSkill = useSkillCommand.getSkill();
 		SkillBehaviour<? extends Skill> behaviour =
 			usedSkill != null ? (SkillBehaviour<? extends Skill>) usedSkill.getSkillBehaviour() : null;
-		if (behaviour != null && commandValidationMechanic().acceptsSkillAnswer(this, receivedCommand)) {
+		if (behaviour != null && commandValidationMechanic().acceptsSkillAnswer(this, useSkillCommand, sender)) {
 			List<StepModifier<? extends IStep, ?>> modifiers = behaviour.getStepModifiers();
 
 			String modifiersString = modifiers.stream().map(modifier -> modifier.getClass().getName()).collect(Collectors.joining(", "));
