@@ -125,7 +125,7 @@ public class StepGoForIt extends AbstractStepWithReRoll {
 				}
 				commandStatus = StepCommandStatus.EXECUTE_STEP;
 			} else {
-				commandStatus = handleSkillCommand((ClientCommandUseSkill) pReceivedCommand.getCommand(), getGameState().getPassState());
+				commandStatus = handleSkillCommand(pReceivedCommand, getGameState().getPassState());
 			}
 		}
 		if (commandStatus == StepCommandStatus.EXECUTE_STEP) {

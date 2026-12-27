@@ -1,6 +1,6 @@
 # BB2025: Server-Side Validation of Client Input in Steps
 
-Status: **in progress**. WP1 and 12.1 are done, WP2, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
+Status: **in progress**. WP0, WP1 and 12.1 are done, WP2, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
 Scope: **BB2025 only** for steps. `bb2016` and `bb2020` keep their current behaviour (see §3.1).
 The command handlers in WP12 are not ruleset specific and are fixed for all rulesets.
 Basis: audit of all server steps that accept client commands, done by code reading at commit `4a0f9d4`,
@@ -126,7 +126,7 @@ never from the command itself.
 
 | Building block | Location | Purpose |
 |---|---|---|
-| `CommandValidationMechanic` | `mechanic/` + `bb2016`, `bb2020`, `bb2025`; new `Mechanic.Type.COMMAND_VALIDATION` in `ffb-common` | Lets the unsplittable base classes ask the ruleset whether a command is acceptable. `bb2016` / `bb2020` accept everything (today's behaviour). |
+| `CommandValidationMechanic` | `mechanic/` + `mixed` (`bb2016` and `bb2020`), `bb2025`; new `Mechanic.Type.COMMAND_VALIDATION` in `ffb-common` | Lets the unsplittable base classes ask the ruleset whether a command is acceptable. `bb2016` / `bb2020` accept everything (today's behaviour). |
 | `DialogAddresseeService` | `util/bb2025` | Resolves the team entitled to answer the current dialog from its `teamId`, `choosingTeamId` or `playerId`, and tells whether a `ReceivedCommand` comes from that team's coach. Returns "unknown" for dialogs that carry none of these; those steps check the sender explicitly with the `UtilServerSteps.checkCommandIsFrom*` helpers. |
 | `OfferedPlayerChoiceService` | `util/bb2025` | Accepts a `CLIENT_PLAYER_CHOICE` only if the current dialog is a `DialogPlayerChoiceParameter` with the expected `PlayerChoiceMode`, the sender is the coach of its `teamId`, and the selected ids are distinct, a subset of `getPlayerIds()` and within `getMinSelects()` / `getMaxSelects()`. Returns the accepted ids. |
 | `OfferedSkillService` (exists) | `util/` | Already tells whether a skill is offered by the current dialog and to which player. Used for every `CLIENT_USE_SKILL` answer. |
@@ -161,8 +161,16 @@ Update this list in the pull request that implements a row. Entries are in the o
 - [x] **12.1** A failing client command only disconnects its sender (`ServerCommunication.closeSender`), null guards in
   `ServerCommandHandlerJoin` and `ServerCommandHandlerJoinReplay`. Failing internal commands and exceptions in steps
   still shut down the match.
-- [ ] **WP0** Foundations: 0.1 – 0.8 (**next**)
-- [ ] **WP2** Activation, action declaration and action targets: 2.1 – 2.18
+- [x] **WP0** Foundations: 0.1 – 0.8. Tests: `CommandSenderTest` (`ffb-statetest`), `DialogAddresseeServiceTest`,
+  `OfferedPlayerChoiceServiceTest`
+  - 0.4: the check is part of `AbstractStep.handleSkillCommand`, so `StepDauntless`, `StepDumpOff`, `StepJuggernaut` and
+    `StepWrestle` are covered without being split.
+  - 0.3: `AbstractStepMultiple` is only needed for `LORD_OF_CHAOS` and therefore `bb2020` only, the `bb2025` steps extend
+    `AbstractStep`.
+  - 0.2: `StepBalefulHex` (7.4) and `StepCatchScatterThrowIn` (6.12) still react to `LORD_OF_CHAOS`, as their own
+    handlers accept a player choice of any mode.
+  - `OfferedPlayerChoiceService` is not used by any step yet, that is part of the following packages.
+- [ ] **WP2** Activation, action declaration and action targets: 2.1 – 2.18 (**next**)
   - [ ] 2.4 partly done: `BlockCommandValidator` rejects a block against the acting player, `BlitzTargetValidator` a
     blitz block against another player than the declared target. Open: action, adjacency, team and player state.
 - [ ] **WP4** Block sequence: 4.1 – 4.20
@@ -492,4 +500,5 @@ No rules version in the text.
   longer hang the server, but an illegal target or a missing one from the away coach is not rejected (decision 7).
 - What FUMBBL checks in the authorisation, team-load and game-check requests was not looked at (WP12).
 - Whether an off-pitch pass target ends in an exception or a lost ball (2.6); the fix rejects it either way.
-- 8.7: whether the Bribery and Corruption re-roll answer is dropped today needs a test.
+- 8.7: confirmed. The Bribery and Corruption re-roll answer after a foul is dropped, as `OfferedReRollSourceService` does
+  not know `DialogBriberyAndCorruptionParameter`, so the game waits forever for an answer it does not accept.

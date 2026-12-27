@@ -304,13 +304,13 @@ public class RollMechanic extends com.fumbbl.ffb.server.mechanic.RollMechanic {
 		boolean successful = false;
 		Skill reRollSourceSkill = reRollSource.getSkill(game);
 		if (reRollSourceSkill != null) {
-			if (reRollSourceSkill.getSkillUsageType().isTrackOutsideActivation()) {
-				successful = !pPlayer.isUsed(reRollSourceSkill);
-			} else {
-				successful = UtilCards.hasSkill(pPlayer, reRollSourceSkill);
-			}
+			boolean hasSkill = UtilCards.hasSkill(pPlayer, reRollSourceSkill);
+			successful = hasSkill
+				&& !(reRollSourceSkill.getSkillUsageType().isTrackOutsideActivation() && pPlayer.isUsed(reRollSourceSkill));
 			stepResult.addReport(new ReportReRoll(pPlayer.getId(), reRollSource, successful, 0));
-			markSkillUsed(game, pPlayer, reRollSourceSkill);
+			if (hasSkill) {
+				markSkillUsed(game, pPlayer, reRollSourceSkill);
+			}
 		}
 		return successful;
 	}

@@ -1,4 +1,4 @@
-package com.fumbbl.ffb.server.step.mixed.multiblock;
+package com.fumbbl.ffb.server.step.bb2020.multiblock;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RulesCollection(RulesCollection.Rules.BB2020)
-@RulesCollection(RulesCollection.Rules.BB2025)
 public class StepDauntlessMultiple extends AbstractStepMultiple {
 
 	private StepStateMultipleRolls state;

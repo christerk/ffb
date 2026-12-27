@@ -74,7 +74,7 @@ public final class StepHailMaryPass extends AbstractStepWithReRoll {
 				state.usingModifyingSkill = commandUseSkill.isSkillUsed();
 				commandStatus = StepCommandStatus.EXECUTE_STEP;
 			} else {
-				commandStatus = handleSkillCommand((ClientCommandUseSkill) pReceivedCommand.getCommand(), state);
+				commandStatus = handleSkillCommand(pReceivedCommand, state);
 			}
 		}
 		if (commandStatus == StepCommandStatus.EXECUTE_STEP) {

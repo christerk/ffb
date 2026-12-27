@@ -2,6 +2,7 @@ package com.fumbbl.ffb.server.step;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
+import com.fumbbl.ffb.ConcedeGameStatus;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerState;
@@ -33,6 +34,7 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.IServerLogLevel;
 import com.fumbbl.ffb.server.factory.SequenceGeneratorFactory;
+import com.fumbbl.ffb.server.mechanic.CommandValidationMechanic;
 import com.fumbbl.ffb.server.mechanic.RollMechanic;
 import com.fumbbl.ffb.server.model.SkillBehaviour;
 import com.fumbbl.ffb.server.model.StepModifier;
@@ -144,11 +146,13 @@ public abstract class AbstractStep implements IStep {
 		return StepCommandStatus.UNHANDLED_COMMAND;
 	}
 
-	protected StepCommandStatus handleSkillCommand(ClientCommandUseSkill useSkillCommand, Object state) {
+	protected StepCommandStatus handleSkillCommand(ReceivedCommand receivedCommand, Object state) {
+		ClientCommandUseSkill useSkillCommand = (ClientCommandUseSkill) receivedCommand.getCommand();
 		StepCommandStatus commandStatus = StepCommandStatus.UNHANDLED_COMMAND;
 		Skill usedSkill = useSkillCommand.getSkill();
-		if (usedSkill != null) {
-			SkillBehaviour<? extends Skill> behaviour = (SkillBehaviour<? extends Skill>) usedSkill.getSkillBehaviour();
+		SkillBehaviour<? extends Skill> behaviour =
+			usedSkill != null ? (SkillBehaviour<? extends Skill>) usedSkill.getSkillBehaviour() : null;
+		if (behaviour != null && commandValidationMechanic().acceptsSkillAnswer(this, receivedCommand)) {
 			List<StepModifier<? extends IStep, ?>> modifiers = behaviour.getStepModifiers();
 
 			String modifiersString = modifiers.stream().map(modifier -> modifier.getClass().getName()).collect(Collectors.joining(", "));
@@ -250,7 +254,9 @@ public abstract class AbstractStep implements IStep {
 		Game game = getGameState().getGame();
 		GameResult gameResult = game.getGameResult();
 		boolean allowConcessions = ((GameOptionBoolean) game.getOptions().getOptionWithDefault(GameOptionId.ALLOW_CONCESSIONS)).isEnabled();
-		if (concedeGameCommand.getConcedeGameStatus() != null && allowConcessions) {
+		if (concedeGameCommand.getConcedeGameStatus() != null && allowConcessions
+			&& (concedeGameCommand.getConcedeGameStatus() == ConcedeGameStatus.REQUESTED
+			|| commandValidationMechanic().acceptsConcessionAnswer(this, pReceivedCommand))) {
 			SessionManager sessionManager = getGameState().getServer().getSessionManager();
 			boolean homeCommand = (sessionManager.getSessionOfHomeCoach(getGameState().getId()) == pReceivedCommand
 				.getSession());
@@ -311,6 +317,10 @@ public abstract class AbstractStep implements IStep {
 		Game game = getGameState().getGame();
 		RollMechanic mechanic = (RollMechanic) game.getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.ROLL.name());
 		return mechanic.isReRollSourceOffered(game, reRolledAction, reRollSource, targetId);
+	}
+
+	protected CommandValidationMechanic commandValidationMechanic() {
+		return getGameState().getGame().getMechanic(Mechanic.Type.COMMAND_VALIDATION);
 	}
 
 	protected boolean toPrimitive(Boolean bool) {
