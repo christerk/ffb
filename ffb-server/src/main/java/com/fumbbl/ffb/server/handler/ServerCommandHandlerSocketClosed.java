@@ -63,43 +63,46 @@ public class ServerCommandHandlerSocketClosed extends ServerCommandHandler {
 		ServerSketchManager sketchManager = getServer().getSketchManager();
 
 		Session closingSession = pReceivedCommand.getSession();
-		String replayName = sessionManager.replayNameForSession(closingSession);
-		Set<Session> sessions = sessionManager.otherSessions(closingSession);
-		ReplayState state = replayCache.replayState(replayName);
+		try {
+			String replayName = sessionManager.replayNameForSession(closingSession);
+			Set<Session> sessions = sessionManager.otherSessions(closingSession);
+			ReplayState state = replayCache.replayState(replayName);
 
-		if (state != null) {
-			if (sessions.isEmpty()) {
-				getServer().getReplayCache().closeReplay(replayName);
-			} else {
-				ServerCommunication communication = getServer().getCommunication();
-				List<String> sketchIds = sketchManager.getSketches(closingSession).stream()
-						.map(Sketch::getId).collect(Collectors.toList());
-				List<String> joinedCoaches = new ArrayList<>();
-				for (Session session : sessions) {
-					joinedCoaches.add(sessionManager.coach(session));
-					communication.sendToReplaySession(session, new ServerCommandRemoveSketches(sessionManager.coach(closingSession), sketchIds));
-				}
+			if (state != null) {
+				if (sessions.isEmpty()) {
+					getServer().getReplayCache().closeReplay(replayName);
+				} else {
+					ServerCommunication communication = getServer().getCommunication();
+					List<String> sketchIds = sketchManager.getSketches(closingSession).stream()
+							.map(Sketch::getId).collect(Collectors.toList());
+					List<String> joinedCoaches = new ArrayList<>();
+					for (Session session : sessions) {
+						joinedCoaches.add(sessionManager.coach(session));
+						communication.sendToReplaySession(session, new ServerCommandRemoveSketches(sessionManager.coach(closingSession), sketchIds));
+					}
 
-				String coach = sessionManager.coach(closingSession);
-				Session[] sessionsArray = sessions.toArray(new Session[0]);
-				communication.sendReplayLeave(sessionsArray, coach, ClientMode.REPLAY, joinedCoaches);
+					String coach = sessionManager.coach(closingSession);
+					Session[] sessionsArray = sessions.toArray(new Session[0]);
+					communication.sendReplayLeave(sessionsArray, coach, ClientMode.REPLAY, joinedCoaches);
 
-				ReplayState replayState = getServer().getReplayCache().replayState(replayName);
-				String futureControllingCoach = sessions.stream().map(sessionManager::coach).filter(sessionCoach ->
-					!replayState.isCoachPreventedFromSketching(sessionCoach)).findFirst()
-					.orElse(sessionManager.coach(sessionsArray[0]));
+					ReplayState replayState = getServer().getReplayCache().replayState(replayName);
+					String futureControllingCoach = sessions.stream().map(sessionManager::coach).filter(sessionCoach ->
+						!replayState.isCoachPreventedFromSketching(sessionCoach)).findFirst()
+						.orElse(sessionManager.coach(sessionsArray[0]));
 
-				if (sessionManager.transferControl(closingSession, futureControllingCoach)) {
-					communication.sendReplayControlChange(replayState, futureControllingCoach);
-					if (replayState.isCoachPreventedFromSketching(futureControllingCoach)) {
-						communication.sendReplayPreventSketching(replayState, futureControllingCoach, false);
+					if (sessionManager.transferControl(closingSession, futureControllingCoach)) {
+						communication.sendReplayControlChange(replayState, futureControllingCoach);
+						if (replayState.isCoachPreventedFromSketching(futureControllingCoach)) {
+							communication.sendReplayPreventSketching(replayState, futureControllingCoach, false);
+						}
 					}
 				}
+				sketchManager.remove(closingSession);
 			}
-			sketchManager.remove(closingSession);
+		} finally {
+			// a session that stays registered would be closed over and over again
+			sessionManager.removeSession(closingSession);
 		}
-
-		sessionManager.removeSession(closingSession);
 
 		return true;
 

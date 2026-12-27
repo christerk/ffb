@@ -19,6 +19,9 @@ public class ChangeList {
 			.addBugfix("Skill settings: \"Ask for Dodge on Stumble\" was ignored in new games until the settings were saved again or the coach reconnected")
 			.addImprovement("Re-roll dialog: When optional skills can be used on a roll (e.g. Dodge, Pick Up, Jump, Catch) the dialog now names the roll it is asking about")
 			.addBugfix("Dazzling Catching: Catches from hand-offs wrongly generated SPP")
+			.addBugfix("Kick-off: The server did not verify that the ball was placed by the kicking coach and in the half of the receiving team")
+			.addBugfix("Kick-off (2016/2020): A ball placed far off the pitch made the server hang")
+			.addBugfix("A command the server failed to handle, e.g. from a spectator, shut down the match or shared replay for everyone. Now only the sender is disconnected")
 );
 
 		versions.add(new VersionChangeList("3.7.0")

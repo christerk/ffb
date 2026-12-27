@@ -39,6 +39,12 @@ public class ServerCommandHandlerJoin extends ServerCommandHandler {
 		ClientCommandJoin joinCommand = (ClientCommandJoin) pReceivedCommand.getCommand();
 		ServerCommunication communication = getServer().getCommunication();
 
+		if (joinCommand.getClientMode() == null) {
+			getServer().getDebugLog().log(IServerLogLevel.WARN, joinCommand.getGameId(),
+				"Rejected join request from coach " + joinCommand.getCoach() + ": client mode is missing");
+			return true;
+		}
+
 		getServer().getDebugLog().log(IServerLogLevel.INFO, joinCommand.getGameId(),
 			"Join request from coach " + joinCommand.getCoach() + " as " + joinCommand.getClientMode().getName()
 				+ " with client " + joinCommand.getClientName() + " " + joinCommand.getClientVersion()
@@ -60,7 +66,7 @@ public class ServerCommandHandlerJoin extends ServerCommandHandler {
 						.getStatement(DbStatementId.PASSWORD_FOR_COACH_QUERY);
 				String password = passwordQuery.execute(joinCommand.getCoach());
 
-				if (joinCommand.getPassword().equals(password)) {
+				if ((password != null) && password.equals(joinCommand.getPassword())) {
 					InternalServerCommandJoinApproved joinApprovedCommand = new InternalServerCommandJoinApproved(
 						joinCommand.getGameId(), joinCommand.getGameName(), joinCommand.getCoach(), joinCommand.getTeamId(),
 						joinCommand.getClientMode(), Arrays.asList("DEV", "STATE_EDIT"));

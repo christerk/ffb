@@ -1,6 +1,6 @@
 # BB2025: Server-Side Validation of Client Input in Steps
 
-Status: **planned / not implemented**.
+Status: **in progress**. WP1 and 12.1 are done, WP2, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
 Scope: **BB2025 only** for steps. `bb2016` and `bb2020` keep their current behaviour (see §3.1).
 The command handlers in WP12 are not ruleset specific and are fixed for all rulesets.
 Basis: audit of all server steps that accept client commands, done by code reading at commit `4a0f9d4`,
@@ -65,7 +65,8 @@ Behaviour changes apply to BB2025 only. Per `AGENTS.md`:
   | Shared today | Classes |
   |---|---|
   | `COMMON` (`step/action`, `step/phase`) | `StepDivingTackle`, `StepDauntless`, `StepDumpOff`, `StepJuggernaut`, `StepWrestle`, `StepCoinChoice`, `StepReceiveChoice` |
-  | `mixed` (BB2020 + BB2025) steps | `StepTentacles`, `StepInitPassing`, `StepAnimalSavagery`, `StepPickMeUp`, `StepUnchannelledFury`, `StepThrowKeg`, `StepQuickBite`, `StepFirstMoveFuriousOutburst`, `StepDoubleStrength`, `StepDauntlessMultiple`, `StepFoulAppearanceMultiple`, `AbstractStepMultiple` |
+  | `mixed` (BB2020 + BB2025) steps | `StepTentacles`, `StepInitPassing`, `StepAnimalSavagery`, `StepPickMeUp`, `StepUnchannelledFury`, `StepThrowKeg`, `StepDoubleStrength`, `StepDauntlessMultiple`, `StepFoulAppearanceMultiple`, `AbstractStepMultiple` |
+  | Already split | `StepQuickBite`, `StepFirstMoveFuriousOutburst` |
   | `mixed` behaviours | `IndomitableBehaviour`, `BlindRageBehaviour` |
 
   When a step is duplicated, the BB2025 behaviours that hook into it must be re-pointed to the new class:
@@ -87,7 +88,7 @@ Behaviour changes apply to BB2025 only. Per `AGENTS.md`:
   state as `AbstractStep.handleSetupCommand` and `UtilServerSetup.setupPlayer` already do with
   `fieldModel.sendPosition(player)`.
 - The sender gets no feedback (decided). Log each rejection once at **warn** level with game id, coach,
-  step id, command id and reason, so attempts are visible in the server log.
+  step id, command id and reason, so attempts are visible in the server log. Use `util/RejectedCommandLogger`.
 
 ### 3.3 The official client must keep working
 
@@ -148,6 +149,46 @@ command → service → state.
 
 One pull request per work package; WP2, WP4, WP6 and WP9 can be cut further along their rows.
 
+### 5.1 Progress
+
+Checked = every row of the entry is implemented and tested. Row numbers refer to §6; rows not mentioned are open.
+Update this list in the pull request that implements a row. Entries are in the order of work.
+
+- [x] **WP1** Kickoff coordinate
+  - [x] 1.1 `StepKickoff` checks sender and receiving half (`KickoffCoordinateService`)
+  - [x] 1.2 bounded scatter in `StepKickoffScatterRoll` and `StepKickoffScatterRollAskAfter`, for `bb2016` and `bb2020`
+    as well (`KickoffScatterService`)
+- [x] **12.1** A failing client command only disconnects its sender (`ServerCommunication.closeSender`), null guards in
+  `ServerCommandHandlerJoin` and `ServerCommandHandlerJoinReplay`. Failing internal commands and exceptions in steps
+  still shut down the match.
+- [ ] **WP0** Foundations: 0.1 – 0.8 (**next**)
+- [ ] **WP2** Activation, action declaration and action targets: 2.1 – 2.18
+  - [ ] 2.4 partly done: `BlockCommandValidator` rejects a block against the acting player, `BlitzTargetValidator` a
+    blitz block against another player than the declared target. Open: action, adjacency, team and player state.
+- [ ] **WP4** Block sequence: 4.1 – 4.20
+- [ ] **WP9** Setup and kickoff events: 9.1 – 9.16
+- [ ] **WP10** Pre-game, inducements, end of game: 10.1 – 10.10
+  - [x] 10.1 `StepBuyInducements` checks sender, team and phase
+- [ ] **WP3** Movement: 3.1 – 3.9
+  - Added since the audit: the Arm Bar choice in `StepJump` is compared with the dialog, but not with the sender. Cover
+    it together with 3.4.
+- [ ] **WP5** Pass, Throw Team-Mate, punt, bomb: 5.1, 5.2, 5.4 – 5.10
+  - [ ] 5.8 partly done: the skill answer in `StepSwoop` is validated. Open: `CLIENT_SWOOP`.
+- [ ] **WP6** Injuries and ball handling: 6.1 – 6.14
+  - [ ] 6.1 partly done: sender is checked. Open: status, dialog and apothecary type.
+  - [ ] 6.4 partly done: sender is checked for all three. Open: offered / pending check for `USE_SKILL`.
+  - [ ] 6.5 partly done: sender is checked for the apothecary and regeneration answers. Open: matching dialog type.
+  - [ ] 6.7 partly done: only regeneration inducements are consumed and the skill re-roll requires
+    `isPreRegeneration()`. Open: offered type, skill offer and ownership, apothecary type.
+  - [x] 6.9 `StepHandleDropPlayerContext` accepts only offered modifications from the owner's coach
+  - [ ] 6.14 partly done: `StepQuickBite` is split. Open: the sender checks.
+- [ ] **WP7** Negative traits and special skills: 7.1 – 7.9
+  - [ ] 7.9 partly done: `StepFirstMoveFuriousOutburst` is split and checks the sender of the coordinate. Open: its
+    `CLIENT_ACTING_PLAYER` branch, `StepIllCarryYou`, `StepPlaceCarriedPlayer`.
+- [ ] **WP8** Fouls and end of turn: 8.1 – 8.7
+- [ ] **WP11** Remaining crash-only inputs
+- [ ] **WP12** Command handlers and socket layer: 12.2 – 12.8
+
 ---
 
 ## 6. Work packages
@@ -160,7 +201,7 @@ limited benefit) / L(ow: crash-only or only hurts the sender).
 | # | Sev | Location | Gap | Fix |
 |---|---|---|---|---|
 | 1.1 ✔ | C | `step/bb2025/kickoff/StepKickoff:55-62` | `ballCoordinate` is stored without sender, null, bounds or half check. | Accept only from the kicking coach (`checkCommandIsFromCurrentPlayer`), non-null, inside the receiving half (`HALF_AWAY` if home is playing, else `HALF_HOME`). |
-| 1.2 ✔ | C | `step/bb2025/kickoff/StepKickoffScatterRoll:145-148`, `StepKickoffScatterRollAskAfter:152-155` | `while (!FIELD.isInBounds(lastValidCoordinate)) { … --distance }` never ends for a start point far off the pitch; it runs on the single command thread. | Bound both loops (`distance > 0`); if no valid coordinate is found treat the kick as a touchback. Keep this even with 1.1 in place. |
+| 1.2 ✔ | C | `step/bb2025/kickoff/StepKickoffScatterRoll:145-148`, `StepKickoffScatterRollAskAfter:152-155` | `while (!FIELD.isInBounds(lastValidCoordinate)) { … --distance }` never ends for a start point far off the pitch; it runs on the single command thread. | Bound both loops (`distance > 0`); if no valid coordinate is found treat the kick as a touchback, with the ball on the closest pitch square until it is placed. Keep this even with 1.1 in place. |
 
 ### WP0 — Foundations
 
@@ -379,7 +420,7 @@ specific, so the fixes apply to all rulesets.
 | 12.2 ✔ | H | `handler/ServerCommandHandlerJoinReplay:47-60`, `net/ReplaySessionManager.addSession`, `transferControl` | No authentication: any socket joins any shared replay under a client-supplied coach name. Names are not unique, so a session can pose as another participant in chat and receive control when it is transferred to that name. Only the displayed replay name is truncated; the map key is the full client string. | Require a session that was authenticated through `CLIENT_JOIN` with mode `REPLAY` and take the coach name from that; reject a second session with the same name in one replay; build the key from the truncated name. |
 | 12.3 ✔ | M | `handler/ServerCommandHandlerReplay:33-57` | No authentication and a client-supplied game id: every command runs a blocking DB read on the single command thread and puts the loaded game into the game cache. | Require a joined (or replay-authenticated) session; move the DB load to the request processor; do not add games loaded only for a replay to the live game cache. |
 | 12.4 ✔ | M | `handler/ServerCommandHandlerLoadAutomaticPlayerMarkings:21-25`, `request/fumbbl/FumbblRequestLoadPlayerMarkingsForGameVersion` | No authentication; the command carries a complete `Game` and a coach name. The server loads that coach's auto-marking configuration from FUMBBL and the settings table and returns markings computed with it. | Require an authenticated session and use its coach, not the command's. |
-| 12.5 | M | `handler/AbstractServerCommandHandlerSketch:26-36`, `ServerSketchManager:17-37`, `ReplayState:53-59` | "Prevent sketching" is stored and broadcast but never checked when a sketch command arrives. Number of sketches and coordinates per session is unlimited and every one is broadcast. A sketch without id makes later `sketch.getId().equals(id)` throw, which with 12.1 open shuts the replay down. | Ignore sketch commands of coaches in `coachesPreventedFromSketching`; cap sketches per session and coordinates per sketch; ignore sketches without id. |
+| 12.5 | M | `handler/AbstractServerCommandHandlerSketch:26-36`, `ServerSketchManager:17-37`, `ReplayState:53-59` | "Prevent sketching" is stored and broadcast but never checked when a sketch command arrives. Number of sketches and coordinates per session is unlimited and every one is broadcast. A sketch without id makes later `sketch.getId().equals(id)` throw, which disconnects the sender since 12.1 is fixed. | Ignore sketch commands of coaches in `coachesPreventedFromSketching`; cap sketches per session and coordinates per sketch; ignore sketches without id. |
 | 12.6 ✔ | L | `ReplayState:19-31`, `handler/ServerCommandHandlerReplayStatus:32-45` | `ReplayState` stores `CLIENT_REPLAY_STATUS` from any replay session; only the push to others checks `hasControl`. A participant without control changes the state new joiners receive and can suppress the controller's next update (it is only pushed if it differs from the stored state). | Store the status only if the session has control. |
 | 12.7 ✔ | M | `handler/ServerCommandHandlerSetMarker:53-85` | Text is truncated and only coaches may set markers, but the coordinate is not required to be on the pitch and the player id is not required to exist. Each new id or coordinate adds a marker to the field model, which is synced to all clients. | Coordinate inside `FieldCoordinateBounds.FIELD`; player id must be a player of the game. |
 | 12.8 | L | `handler/ServerCommandHandlerTalk:42-110`, `ServerCommandHandlerUserSettings:35-49` | Talk and setting values have no length limit of their own (only the 64 KB message limit) and talk has no rate limit; every talk line is broadcast and, in FUMBBL mode, uploaded. | Cap talk length and setting value length; rate-limit talk per session. |
@@ -441,11 +482,14 @@ No rules version in the text.
    - `StepBalefulHex.findPlayers`: real, added to 7.4.
 6. **Corrupted state** (4.13, 6.11, 7.7, 9.9). The fixes prevent the corruption. No repair of running or
    stored games and no further tracing of the downstream effects.
-7. **Other rulesets.** Steps stay BB2025 only; `bb2016` and `bb2020` are not audited or changed.
+7. **Other rulesets.** Steps stay BB2025 only; `bb2016` and `bb2020` are not audited or changed. Exception: the
+   endless kickoff scatter loop (1.2) is fixed there as well, because it hangs the server for all games.
 8. **Command handlers.** Audited; findings are WP12 and apply to all rulesets.
 
 ## 10. Still open
 
+- `step/mixed/kickoff/StepKickoff` (`bb2016`, `bb2020`) still accepts any kickoff target from either coach (1.1). It can no
+  longer hang the server, but an illegal target or a missing one from the away coach is not rejected (decision 7).
 - What FUMBBL checks in the authorisation, team-load and game-check requests was not looked at (WP12).
 - Whether an off-pitch pass target ends in an exception or a lost ball (2.6); the fix rejects it either way.
 - 8.7: whether the Bribery and Corruption re-roll answer is dropped today needs a test.
