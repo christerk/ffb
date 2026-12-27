@@ -18,13 +18,17 @@ import com.fumbbl.ffb.injury.mixed.ProjectileVomit;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
+import com.fumbbl.ffb.modifiers.ArmorModifier;
 import com.fumbbl.ffb.report.mixed.ReportOldPro;
 import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
+import com.fumbbl.ffb.server.util.bb2025.FoulAssistService;
 import com.fumbbl.ffb.util.StringTool;
 
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -34,6 +38,7 @@ import java.util.Set;
 public class OldProChainModification extends ChainableInjuryModification {
 
 	private final SpottedFoulService spottedFoulService = new SpottedFoulService();
+	private final FoulAssistService foulAssistService = new FoulAssistService();
 
 	public OldProChainModification() {
 		super(validTypes());
@@ -101,6 +106,9 @@ public class OldProChainModification extends ChainableInjuryModification {
 			&& !game.getFieldModel().getPlayerState(owner).hasUsedPro();
 	}
 
+	/**
+	 * Optional offensive assists are part of the best case, as they can still be added after the re-roll.
+	 */
 	private boolean canChangeResult(InjuryChainContext context, InjuryNode node, boolean selfInflicted) {
 		InjuryContext injuryContext = node.getContext();
 		int[] armourRoll = injuryContext.getArmorRoll();
@@ -109,13 +117,27 @@ public class OldProChainModification extends ChainableInjuryModification {
 		bestCase[replaceIndex] = selfInflicted ? 1 : 6;
 		int[] originalRoll = injuryContext.fArmorRoll;
 		boolean originalBroken = injuryContext.isArmorBroken();
+		List<ArmorModifier> originalModifiers = Arrays.asList(injuryContext.getArmorModifiers());
 		try {
 			injuryContext.fArmorRoll = bestCase;
+			addOptionalAssists(context, injuryContext);
 			return DiceInterpreter.getInstance()
 				.isArmourBroken(context.getGameState(), injuryContext) != originalBroken;
 		} finally {
 			injuryContext.fArmorRoll = originalRoll;
+			injuryContext.fArmorModifiers.clear();
+			injuryContext.fArmorModifiers.addAll(originalModifiers);
 			injuryContext.setArmorBroken(originalBroken);
+		}
+	}
+
+	private void addOptionalAssists(InjuryChainContext context, InjuryContext injuryContext) {
+		Game game = context.getGame();
+		Player<?> attacker = game.getPlayerById(injuryContext.fAttackerId);
+		Player<?> defender = game.getPlayerById(injuryContext.fDefenderId);
+		if (injuryContext.fInjuryType.isFoul() && foulAssistService.isOptional(context.getGameState(), attacker)) {
+			injuryContext.fArmorModifiers.removeIf(ArmorModifier::isFoulAssistModifier);
+			injuryContext.fArmorModifiers.addAll(foulAssistService.allAssistModifiers(game, attacker, defender));
 		}
 	}
 

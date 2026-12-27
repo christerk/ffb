@@ -513,6 +513,12 @@ setting of the side the skill owner plays for.
 | `SETTING_OPTIONAL_SNEAKY_PAIR` | `affectsEitherArmourOrInjuryWithPartner` | `ARMOUR`, `INJURY` (exclusive) | Foul, FoulForSpp, Stab, StabForSpp |
 | `SETTING_OPTIONAL_LETHAL_FLIGHT` | `affectsEitherArmourOrInjuryOnTtm` | `ARMOUR`, `INJURY` (exclusive) | TTMHitPlayerForSpp |
 | `SETTING_OPTIONAL_ARM_BAR` | `affectsEitherArmourOrInjuryOnDodge` / `...OnJump` | `ARMOUR`, `INJURY` (exclusive) | DropDodge, DropDodgeForSpp, DropJump |
+| `SETTING_OPTIONAL_FOUL_ASSISTS` | `appliesOffensiveFoulAssists` | `ARMOUR` | Foul, FoulForSpp (incl. chainsaw) |
+
+Offensive assists are no skill: the internal skill `OffensiveAssists` represents them in options, commands and
+reports, the candidate service offers it without the fouler owning it. While optional, the base evaluation only
+contains the defensive assists, accepting replaces them with the net assists. Automatic Dirty Player / A Sneaky Pair
+are offered on the armour roll together with the assists, so the coach can keep them for the injury roll.
 
 New settings have no default: like the other skill settings they are shown unset and the skill settings dialog
 is forced at setup until the coach chose a value. The server treats a missing setting (e.g. from a client not

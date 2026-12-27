@@ -51,6 +51,7 @@ import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
+import com.fumbbl.ffb.skill.bb2025.OffensiveAssists;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.StringTool;
 
@@ -215,10 +216,7 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 				return commandStatus;
 			}
 			if (!command.isSkillUsed()) {
-				DecisionEdge offered = edges.get(0);
-				if (edges.size() == 1 && offered.getOption().getSkills().size() == 1) {
-					reportDecline(offered);
-				}
+				reportSingleDecline(edges);
 				decline();
 				executeStep();
 				return StepCommandStatus.EXECUTE_STEP;
@@ -241,6 +239,7 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 				return commandStatus;
 			}
 			if (command.getSkills().isEmpty()) {
+				reportSingleDecline(edges);
 				decline();
 				executeStep();
 				return StepCommandStatus.EXECUTE_STEP;
@@ -325,8 +324,15 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 		offeredGroup = -1;
 	}
 
-	private void reportDecline(DecisionEdge edge) {
-		InjuryNode child = tree().getNode(edge.getChildId());
+	/**
+	 * Only reports the decline if a single skill was offered.
+	 */
+	private void reportSingleDecline(List<DecisionEdge> edges) {
+		DecisionEdge offered = edges.get(0);
+		if (edges.size() > 1 || offered.getOption().getSkills().size() > 1) {
+			return;
+		}
+		InjuryNode child = tree().getNode(offered.getChildId());
 		edgeModifications(child).stream().findFirst().ifPresent(applied ->
 			getResult().addReport(new ReportSkillUse(applied.getPlayerId(), applied.getSkill(), false, applied.getSkillUse())));
 	}
@@ -364,7 +370,9 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 	private void showDialog(DecisionGroup group, List<DecisionEdge> edges) {
 		Game game = getGameState().getGame();
 		InjuryModificationOption first = edges.get(0).getOption();
-		if (edges.size() == 1 && first.getSkills().size() == 1) {
+		// assists are no skill, the skill use dialog would call them one
+		if (edges.size() == 1 && first.getSkills().size() == 1
+			&& !(first.getSkills().get(0) instanceof OffensiveAssists)) {
 			playerId = first.getPlayerIds().get(0);
 			skill = first.getSkills().get(0);
 			UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(playerId, skill, 0), true);

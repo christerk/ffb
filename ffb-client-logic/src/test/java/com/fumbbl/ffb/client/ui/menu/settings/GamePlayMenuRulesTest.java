@@ -61,9 +61,9 @@ class GamePlayMenuRulesTest {
 		}
 		assertEquals(Arrays.asList("Always use", "Ask when it would break armour", "Ask when it changes the result"),
 			new ArrayList<>(menu.menuEntries(CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER).values()));
-		assertEquals("Offensive Assists (Foul)", menu.menuName(CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS));
-		assertEquals(Arrays.asList("Yes", "No"),
-			new ArrayList<>(menu.menuEntries(CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS).values()));
+		assertEquals("Offensive Assists (Foul)", menu.menuName(CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS));
+		assertEquals(Arrays.asList("Always use", "Ask when it changes the result"),
+			new ArrayList<>(menu.menuEntries(CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS).values()));
 	}
 
 	@Test
@@ -78,7 +78,6 @@ class GamePlayMenuRulesTest {
 		for (CommonProperty property : CommonProperty.OPTIONAL_MODIFIER_SETTINGS) {
 			assertTrue(menu.menuEntries(property).isEmpty());
 		}
-		assertTrue(menu.menuEntries(CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS).isEmpty());
 		assertEquals(CommonProperty.SETTING_DODGE_BLOCK.getValue(), menu.menuName(CommonProperty.SETTING_DODGE_BLOCK));
 
 		JMenu ballAndChainMenu = findMenu(menu, CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN.getValue());

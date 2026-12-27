@@ -4,6 +4,8 @@ import com.fumbbl.ffb.model.ISkillBehaviour;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.server.model.SkillBehaviour;
+import com.fumbbl.ffb.server.util.bb2025.FoulAssistService;
+import com.fumbbl.ffb.skill.bb2025.OffensiveAssists;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -17,6 +19,7 @@ import java.util.Optional;
 public class InjuryModificationCandidateService {
 
 	private final InjuryModificationOrderingService orderingService;
+	private final FoulAssistService foulAssistService = new FoulAssistService();
 
 	public InjuryModificationCandidateService() {
 		this(new InjuryModificationOrderingService());
@@ -34,7 +37,10 @@ public class InjuryModificationCandidateService {
 		if (owner == null) {
 			return candidates;
 		}
-		for (Skill skill : owner.getSkillsIncludingTemporaryOnes()) {
+		List<Skill> skills = new ArrayList<>(owner.getSkillsIncludingTemporaryOnes());
+		// assists are not owned by the player
+		skills.add(foulAssistService.assistSkill(context.getGame()));
+		for (Skill skill : skills) {
 			findEligible(context, node, group, skill, ownerId, mode)
 				.ifPresent(modification -> candidates.add(
 					new InjuryModificationCandidate(modification, ownerId, group.getPhase())));
@@ -49,7 +55,8 @@ public class InjuryModificationCandidateService {
 	public Optional<ChainableInjuryModification> findEligible(InjuryChainContext context, InjuryNode node,
 		DecisionGroup group, Skill skill, String ownerId, EligibilityMode mode) {
 		Player<?> owner = context.getGame().getPlayerById(ownerId);
-		if (owner == null || skill == null || !ownerId.equals(group.getOwnerId()) || !owner.has(skill)
+		if (owner == null || skill == null || !ownerId.equals(group.getOwnerId()) 
+			|| !(owner.has(skill) || skill instanceof OffensiveAssists)
 			|| owner.isUsed(skill) || node.isApplied(skill, ownerId)) {
 			return Optional.empty();
 		}

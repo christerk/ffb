@@ -300,10 +300,8 @@ class DialogSkillSettingsTest {
 				box.setSelectedItem("Always use");
 			}
 		}
-		assertFalse(saveButton.isEnabled());
-		assertTrue(settingHelpLabels.get(CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS).getToolTipText()
-			.contains("<b>No</b>: Do not apply offensive assists"));
-		settingBoxes.get(CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS).setSelectedItem("No");
+		assertTrue(settingHelpLabels.get(CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS).getToolTipText()
+			.contains("only if offensive assists would break the armour"));
 		assertTrue(saveButton.isEnabled());
 		saveButton.doClick();
 
@@ -314,8 +312,8 @@ class DialogSkillSettingsTest {
 			dialog.getSetting(CommonProperty.SETTING_OPTIONAL_CLAWS));
 		assertEquals(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS,
 			dialog.getSetting(CommonProperty.SETTING_OPTIONAL_LETHAL_FLIGHT));
-		assertEquals(CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_NO,
-			dialog.getSetting(CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS));
+		assertEquals(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS,
+			dialog.getSetting(CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS));
 	}
 
 	@Test
@@ -327,8 +325,6 @@ class DialogSkillSettingsTest {
 		for (CommonProperty property : CommonProperty.OPTIONAL_MODIFIER_SETTINGS) {
 			when(client.getProperty(property)).thenReturn(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS);
 		}
-		when(client.getProperty(CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS))
-			.thenReturn(CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_YES);
 
 		DialogSkillSettings dialog = new DialogSkillSettings(client, settingsEntriesWithModifierOptions(), true);
 
@@ -400,10 +396,6 @@ class DialogSkillSettingsTest {
 			modifierEntries.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK, "Ask when it changes the result");
 			entries.put(property, modifierEntries);
 		}
-		Map<String, String> foulAssistEntries = new LinkedHashMap<>();
-		foulAssistEntries.put(CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_YES, "Yes");
-		foulAssistEntries.put(CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_NO, "No");
-		entries.put(CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS, foulAssistEntries);
 		return entries;
 	}
 
