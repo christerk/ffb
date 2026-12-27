@@ -27,6 +27,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -202,6 +203,27 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 
 		private BoundedTooltipLabel(javax.swing.Icon icon) {
 			super(dimensionProvider(), icon);
+			addMouseListener(new MouseAdapter() {
+				@Override
+				public void mouseReleased(MouseEvent event) {
+					if (contains(event.getPoint())) {
+						showTooltip(event);
+					}
+				}
+			});
+		}
+
+		/**
+		 * The tooltip manager hides the tooltip when the mouse is pressed, so it is triggered again without the hover delay.
+		 */
+		private void showTooltip(MouseEvent event) {
+			int initialDelay = toolTipManager.getInitialDelay();
+			toolTipManager.setInitialDelay(0);
+			try {
+				toolTipManager.mouseMoved(event);
+			} finally {
+				toolTipManager.setInitialDelay(initialDelay);
+			}
 		}
 
 		@Override

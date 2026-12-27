@@ -18,28 +18,36 @@ import com.fumbbl.ffb.client.ui.swing.JLabel;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
 import java.awt.GridBagLayout;
+import java.awt.Window;
 import java.awt.event.MouseEvent;
 import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.JDesktopPane;
+import javax.swing.JFrame;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
 import javax.swing.JToolTip;
+import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import javax.swing.border.LineBorder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -160,6 +168,67 @@ class DialogSkillSettingsTest {
 		} finally {
 			ToolTipManager.sharedInstance().setDismissDelay(originalDismissDelay);
 		}
+	}
+
+	@Test
+	void helpTooltipIsShownWhenIconIsClicked() throws Exception {
+		assumeFalse(GraphicsEnvironment.isHeadless());
+		int originalInitialDelay = ToolTipManager.sharedInstance().getInitialDelay();
+		DialogSkillSettings dialog = new DialogSkillSettings(client(), settingsEntriesWithAllOptions());
+		Map<CommonProperty, JLabel> helpLabels = field(dialog, "settingHelpLabels");
+		JLabel helpLabel = helpLabels.get(CommonProperty.SETTING_DODGE_BLOCK);
+		JFrame frame = new JFrame();
+		try {
+			// rule out that the regular hover delay triggers the tooltip
+			ToolTipManager.sharedInstance().setInitialDelay(60000);
+			SwingUtilities.invokeAndWait(() -> {
+				frame.add(helpLabel);
+				frame.setSize(800, 600);
+				frame.setVisible(true);
+				dispatchMouseEvent(helpLabel, MouseEvent.MOUSE_ENTERED);
+			});
+			assertFalse(isTooltipShown(300));
+
+			// a second click must show the tooltip again
+			for (int click = 0; click < 2; click++) {
+				SwingUtilities.invokeAndWait(() -> dispatchMouseEvent(helpLabel, MouseEvent.MOUSE_PRESSED));
+				assertFalse(isTooltipShown(0));
+				SwingUtilities.invokeAndWait(() -> dispatchMouseEvent(helpLabel, MouseEvent.MOUSE_RELEASED));
+				assertTrue(isTooltipShown(5000));
+			}
+			assertEquals(60000, ToolTipManager.sharedInstance().getInitialDelay());
+		} finally {
+			SwingUtilities.invokeAndWait(frame::dispose);
+			ToolTipManager.sharedInstance().setInitialDelay(originalInitialDelay);
+		}
+	}
+
+	private void dispatchMouseEvent(JLabel label, int id) {
+		int button = id == MouseEvent.MOUSE_ENTERED ? MouseEvent.NOBUTTON : MouseEvent.BUTTON1;
+		label.dispatchEvent(new MouseEvent(label, id, System.currentTimeMillis(), 0, 5, 5, 1, false, button));
+	}
+
+	private boolean isTooltipShown(long timeout) throws Exception {
+		long end = System.currentTimeMillis() + timeout;
+		while (true) {
+			AtomicBoolean shown = new AtomicBoolean();
+			// tooltips not fitting into the frame are displayed in a window of their own
+			SwingUtilities.invokeAndWait(() -> shown.set(
+				Arrays.stream(Window.getWindows()).anyMatch(window -> window.isShowing() && containsTooltip(window))));
+			if (shown.get() || System.currentTimeMillis() >= end) {
+				return shown.get();
+			}
+			Thread.sleep(20);
+		}
+	}
+
+	private boolean containsTooltip(Container container) {
+		for (Component child : container.getComponents()) {
+			if (child instanceof JToolTip || child instanceof Container && containsTooltip((Container) child)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Test
