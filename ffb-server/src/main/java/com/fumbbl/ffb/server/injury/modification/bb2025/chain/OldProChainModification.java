@@ -20,7 +20,6 @@ import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.modifiers.ArmorModifier;
 import com.fumbbl.ffb.report.mixed.ReportOldPro;
-import com.fumbbl.ffb.server.DiceInterpreter;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.server.util.bb2025.FoulAssistService;
 import com.fumbbl.ffb.util.StringTool;
@@ -41,6 +40,7 @@ public class OldProChainModification extends ChainableInjuryModification {
 	private final SpottedFoulService spottedFoulService = new SpottedFoulService();
 	private final FoulAssistService foulAssistService = new FoulAssistService();
 	private final OptionalSkillModifierService optionalSkillModifierService = new OptionalSkillModifierService();
+	private final InjuryNodeEvaluationService evaluationService = new InjuryNodeEvaluationService();
 	private final InjuryModificationCandidateService candidateService = new InjuryModificationCandidateService();
 
 	public OldProChainModification() {
@@ -110,8 +110,8 @@ public class OldProChainModification extends ChainableInjuryModification {
 	}
 
 	/**
-	 * On fouls the skills and offensive assists the coach is asked for are part of the best case, as they can still be
-	 * added after the re-roll.
+	 * The skills and offensive assists the coach is asked for are part of the best case, as they can still be added after
+	 * the re-roll.
 	 */
 	private boolean canChangeResult(InjuryChainContext context, InjuryNode node, boolean selfInflicted,
 		EligibilityMode mode) {
@@ -123,13 +123,12 @@ public class OldProChainModification extends ChainableInjuryModification {
 		int[] originalRoll = injuryContext.fArmorRoll;
 		boolean originalBroken = injuryContext.isArmorBroken();
 		List<ArmorModifier> originalModifiers = Arrays.asList(injuryContext.getArmorModifiers());
-		List<ArmorModifier> optionalModifiers = optionalFoulModifiers(context, node, mode);
+		List<ArmorModifier> optionalModifiers = optionalSkillModifiers(context, node, mode);
 		try {
 			injuryContext.fArmorRoll = bestCase;
 			addOptionalAssists(context, injuryContext);
 			injuryContext.fArmorModifiers.addAll(optionalModifiers);
-			return DiceInterpreter.getInstance()
-				.isArmourBroken(context.getGameState(), injuryContext) != originalBroken;
+			return evaluationService.isArmourBroken(context.getGameState(), injuryContext) != originalBroken;
 		} finally {
 			injuryContext.fArmorRoll = originalRoll;
 			injuryContext.fArmorModifiers.clear();
@@ -139,14 +138,16 @@ public class OldProChainModification extends ChainableInjuryModification {
 	}
 
 	/**
-	 * Armour modifiers of the attacker's skills set to be asked for (Dirty Player, A Sneaky Pair) that apply to the foul.
+	 * Armour modifiers of the attacker's skills set to be asked for (e.g. Dirty Player, Mighty Blow) that apply to
+	 * the injury.
 	 */
-	private List<ArmorModifier> optionalFoulModifiers(InjuryChainContext context, InjuryNode node, EligibilityMode mode) {
+	private List<ArmorModifier> optionalSkillModifiers(InjuryChainContext context, InjuryNode node,
+		EligibilityMode mode) {
 		InjuryContext injuryContext = node.getContext();
 		InjuryType injuryType = injuryContext.fInjuryType;
 		Player<?> attacker = context.getGame().getPlayerById(injuryContext.fAttackerId);
 		List<ArmorModifier> modifiers = new ArrayList<>();
-		if (attacker == null || !injuryType.isFoul()) {
+		if (attacker == null) {
 			return modifiers;
 		}
 		attacker.getSkillsIncludingTemporaryOnes().stream()

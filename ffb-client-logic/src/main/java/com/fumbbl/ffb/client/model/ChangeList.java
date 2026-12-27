@@ -14,7 +14,7 @@ public class ChangeList {
 			.addFeature("Skill settings: New modifier setting to choose whether offensive assists on your fouls are used automatically or offered only when they change the result")
 			.addBugfix("Arm Bar: Casualties on a failed jump did not grant SPP. If several players could use it on a failed jump, their coach now selects one like on a failed dodge")
 			.addBugfix("Arm Bar: Was ignored on failed dodges when the player was rooted or otherwise unable to move")
-			.addBugfix("Old Pro: Was not offered on a foul if the re-roll could only break the armour together with Dirty Player or A Sneaky Pair and these were set to be asked for")
+			.addBugfix("Old Pro: Was not offered if the re-roll could only break the armour together with a skill set to be asked for, e.g. Dirty Player, Mighty Blow or Claws")
 			.addBugfix("Nerves of Steel: Tackle zones were ignored when intercepting, the skill now only applies to passing and catching")
 			.addBugfix("Ball & Chain: When failing a rush into an occupied square the block was skipped and the other player only pushed back, now the block is rolled and resolved before the player falls over")
 			.addBugfix("Skill settings: \"Ask for Dodge on Stumble\" was ignored in new games until the settings were saved again or the coach reconnected")

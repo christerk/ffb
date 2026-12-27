@@ -18,6 +18,8 @@ import com.fumbbl.ffb.net.commands.ClientCommandBlock;
 import com.fumbbl.ffb.net.commands.ClientCommandFoul;
 import com.fumbbl.ffb.net.commands.ClientCommandInjuryModificationChoice;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
+import com.fumbbl.ffb.option.GameOptionBoolean;
+import com.fumbbl.ffb.option.GameOptionId;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.step.IStep;
 import com.fumbbl.ffb.server.step.StepId;
@@ -921,6 +923,56 @@ public class InjuryModificationChainTest {
 
 		assertNull(state.getGame().getDialogParameter());
 		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void oldProIsOfferedWhenItNeedsAnOptionalMightyBlowToBreakArmour() {
+		// armour 3 holds, Old Pro can only reach 8 and needs Mighty Blow to break AV 9
+		assertOldProIsFollowedBy("Mighty Blow", CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW, 9);
+	}
+
+	@Test
+	public void oldProIsOfferedWhenItNeedsOptionalClawsToBreakArmour() {
+		// armour 3 holds, Old Pro can only reach 8 and needs Claws to break AV 10
+		assertOldProIsFollowedBy("Claws", CommonProperty.SETTING_OPTIONAL_CLAWS, 10);
+	}
+
+	private void assertOldProIsFollowedBy(String skillName, CommonProperty setting, int defenderArmour) {
+		GameState state = setUpBothDown(attacker -> attacker.skill(skillName).skill("Pro").skill("Old Pro"), defender -> {
+		}, defenderArmour);
+		askFor(state, true, setting);
+		TestRolls.on(state).armor(2, 1).general(6).injury(2, 1).general(6);
+		blockBothDown(state);
+
+		assertEquals("Old Pro", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "home1", "Old Pro", true));
+		assertEquals(skillName, skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "home1", skillName, true));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void oldProIsOnlyOfferedWithOptionalMightyBlowOnTopOfClawsIfTheyStack() {
+		for (boolean doesNotStack : new boolean[]{true, false}) {
+			GameState state = setUpBothDown(attacker -> attacker.skill("Claws").skill("Mighty Blow").skill("Pro")
+				.skill("Old Pro"), defender -> {
+			}, 9);
+			state.getGame().getOptions().addOption(
+				new GameOptionBoolean(GameOptionId.CLAW_DOES_NOT_STACK).setValue(doesNotStack));
+			askFor(state, true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
+			// Old Pro can only reach 7, which needs both Claws and Mighty Blow
+			TestRolls.on(state).armor(1, 1).general(6).injury(2, 1);
+			blockBothDown(state);
+
+			if (doesNotStack) {
+				assertNull(state.getGame().getDialogParameter());
+				assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
+			} else {
+				assertEquals("Old Pro", skillUseDialog(state).getSkill().getName());
+			}
+		}
 	}
 
 	private void choose(GameState state, String... skillNames) {
