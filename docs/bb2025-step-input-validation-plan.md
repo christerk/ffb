@@ -194,6 +194,9 @@ Update this list in the pull request that implements a row. Entries are in the o
   - [ ] 7.9 partly done: `StepFirstMoveFuriousOutburst` is split and checks the sender of the coordinate. Open: its
     `CLIENT_ACTING_PLAYER` branch, `StepIllCarryYou`, `StepPlaceCarriedPlayer`.
 - [ ] **WP8** Fouls and end of turn: 8.1 – 8.7
+  - [x] 8.7 dropped, no gap: a natural 1 always bans the coach, so `StepBribes` uses the re-roll without asking and never
+    shows `DialogBriberyAndCorruptionParameter` (`BriberyAndCorruptionTest`). `StepEndTurn` shows it, but handles the
+    answer itself without `OfferedReRollSourceService`.
 - [ ] **WP11** Remaining crash-only inputs
 - [ ] **WP12** Command handlers and socket layer: 12.2 – 12.8
 
@@ -500,5 +503,3 @@ No rules version in the text.
   longer hang the server, but an illegal target or a missing one from the away coach is not rejected (decision 7).
 - What FUMBBL checks in the authorisation, team-load and game-check requests was not looked at (WP12).
 - Whether an off-pitch pass target ends in an exception or a lost ball (2.6); the fix rejects it either way.
-- 8.7: confirmed. The Bribery and Corruption re-roll answer after a foul is dropped, as `OfferedReRollSourceService` does
-  not know `DialogBriberyAndCorruptionParameter`, so the game waits forever for an answer it does not accept.
