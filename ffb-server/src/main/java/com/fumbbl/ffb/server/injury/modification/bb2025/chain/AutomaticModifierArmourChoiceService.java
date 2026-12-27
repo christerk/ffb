@@ -49,38 +49,42 @@ public class AutomaticModifierArmourChoiceService {
 	}
 
 	/**
-	 * Takes the automatically applied modifiers off the armour roll of the evaluated root and offers their skills
-	 * there, if an option of the attacker's armour decision then contains a limited skill or optional assists.
+	 * Takes the automatically applied modifiers off the armour roll of the evaluated node, the root or a re-rolled
+	 * armour, and offers their skills there, if an option of the attacker's armour decision then contains a limited skill
+	 * or optional assists.
 	 */
-	public void decide(InjuryChainContext context, InjuryContext template, InjuryNode root) {
+	public void decide(InjuryChainContext context, InjuryContext template, InjuryNode node) {
 		InjuryTree tree = context.getTree();
 		String attackerId = tree.getAttackerRoleId();
-		InjuryContext rootContext = root.getContext();
-		if (attackerId == null || !attackerId.equals(rootContext.fAttackerId) || rootContext.getArmorRoll() == null) {
+		InjuryContext nodeContext = node.getContext();
+		if (attackerId == null || !attackerId.equals(nodeContext.fAttackerId) || nodeContext.getArmorRoll() == null) {
 			return;
 		}
 		Player<?> attacker = context.getGame().getPlayerById(attackerId);
-		List<ArmorModifier> automatic = automaticModifiers(rootContext);
+		List<ArmorModifier> automatic = automaticModifiers(nodeContext);
 		if (attacker == null || automatic.isEmpty()) {
 			return;
 		}
 		List<Skill> automaticSkills = automatic.stream().map(ArmorModifier::getRegisteredTo).distinct()
 			.collect(Collectors.toList());
-		List<Skill> limitedSkills = limitedArmourSkills(attacker, automaticSkills, rootContext.fInjuryType);
-		if (rootContext.fInjuryType.isFoul() && foulAssistService.isOptional(context.getGameState(), attacker)) {
+		List<Skill> limitedSkills = limitedArmourSkills(attacker, automaticSkills, nodeContext.fInjuryType);
+		if (nodeContext.fInjuryType.isFoul() && foulAssistService.isOptional(context.getGameState(), attacker)) {
 			limitedSkills.add(foulAssistService.assistSkill(context.getGame()));
 		}
 		if (limitedSkills.isEmpty()) {
 			return;
 		}
 
-		root.getRemovedArmourModifiers().addAll(automatic);
-		automaticSkills.forEach(tree::offerOnArmour);
-		evaluationService.evaluate(context, template, root);
-		if (!limitedSkillOffered(context, template, root, attackerId, limitedSkills)) {
-			root.getRemovedArmourModifiers().removeAll(automatic);
-			automaticSkills.forEach(tree::removeOfferOnArmour);
-			evaluationService.evaluate(context, template, root);
+		node.getRemovedArmourModifiers().addAll(automatic);
+		// offers are shared by the whole tree, keep those of other nodes
+		List<Skill> newlyOffered = automaticSkills.stream().filter(skill -> !tree.isOfferedOnArmour(skill))
+			.collect(Collectors.toList());
+		newlyOffered.forEach(tree::offerOnArmour);
+		evaluationService.evaluate(context, template, node);
+		if (!limitedSkillOffered(context, template, node, attackerId, limitedSkills)) {
+			node.getRemovedArmourModifiers().removeAll(automatic);
+			newlyOffered.forEach(tree::removeOfferOnArmour);
+			evaluationService.evaluate(context, template, node);
 		}
 	}
 

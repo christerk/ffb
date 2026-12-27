@@ -862,6 +862,25 @@ public class InjuryModificationChainTest {
 	}
 
 	@Test
+	public void optionalOffensiveAssistsKeepAutomaticDirtyPlayerForTheInjuryRollAfterADwarfenGritReRoll() {
+		GameState state = setUpAssistedFoul(false, 9, attacker -> attacker.skill("Dirty Player"),
+			defender -> defender.skill("Dwarfen Grit"));
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		// armour 9 breaks without any help, the re-rolled 8 needs the assist or Dirty Player
+		TestRolls.on(state).armor(5, 4).injury(4, 3).armor(5, 3);
+		foul(state);
+
+		assertEquals("Dwarfen Grit", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "away1", "Dwarfen Grit", true));
+
+		assertNotNull(option(selectionDialog(state), "Dirty Player"));
+		choose(state, "Offensive Assists");
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
+	}
+
+	@Test
 	public void oldProIsOfferedWhenItNeedsAnOptionalDirtyPlayerToBreakArmour() {
 		for (String setting : new String[]{CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK,
 			CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK}) {
