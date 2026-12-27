@@ -10,6 +10,8 @@ import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.factory.ReRollPropertyFactory;
 import com.fumbbl.ffb.json.IJsonOption;
 import com.fumbbl.ffb.json.UtilJson;
+import com.fumbbl.ffb.model.Game;
+import com.fumbbl.ffb.model.Team;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -18,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public class DialogBlockRollPropertiesParameter implements IDialogParameter, HasReRollProperties {
+public class DialogBlockRollPropertiesParameter implements AddressedDialogParameter, HasReRollProperties {
 
 	private String choosingTeamId;
 	private int nrOfDice;
@@ -45,6 +47,11 @@ public class DialogBlockRollPropertiesParameter implements IDialogParameter, Has
 
 	public DialogId getId() {
 		return DialogId.BLOCK_ROLL_PROPERTIES;
+	}
+
+	@Override
+	public Team findAddressee(Game game) {
+		return game.getTeamById(getChoosingTeamId());
 	}
 
 	public String getChoosingTeamId() {

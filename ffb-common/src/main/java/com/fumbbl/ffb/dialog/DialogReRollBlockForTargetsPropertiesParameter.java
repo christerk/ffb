@@ -12,7 +12,7 @@ import com.fumbbl.ffb.model.BlockRollProperties;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class DialogReRollBlockForTargetsPropertiesParameter implements IDialogParameter {
+public class DialogReRollBlockForTargetsPropertiesParameter implements PlayerDialogParameter {
 
 	private String playerId;
 	private List<BlockRollProperties> blockRolls;

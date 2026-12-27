@@ -12,7 +12,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class DialogPileDriverParameter implements IDialogParameter {
+public class DialogPileDriverParameter implements TeamDialogParameter {
 	private final List<String> knockedDownPlayers = new ArrayList<>();
 	private String teamId;
 

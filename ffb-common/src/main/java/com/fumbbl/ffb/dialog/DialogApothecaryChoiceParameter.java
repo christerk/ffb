@@ -13,7 +13,7 @@ import com.fumbbl.ffb.json.UtilJson;
  * 
  * @author Kalimar
  */
-public class DialogApothecaryChoiceParameter implements IDialogParameter {
+public class DialogApothecaryChoiceParameter implements PlayerDialogParameter {
 
 	private String fPlayerId;
 	private PlayerState fPlayerStateOld;

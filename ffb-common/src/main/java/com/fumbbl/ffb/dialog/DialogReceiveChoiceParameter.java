@@ -6,12 +6,14 @@ import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.IJsonOption;
 import com.fumbbl.ffb.json.UtilJson;
+import com.fumbbl.ffb.model.Game;
+import com.fumbbl.ffb.model.Team;
 
 /**
  * 
  * @author Kalimar
  */
-public class DialogReceiveChoiceParameter implements IDialogParameter {
+public class DialogReceiveChoiceParameter implements AddressedDialogParameter {
 
 	private String fChoosingTeamId;
 
@@ -25,6 +27,11 @@ public class DialogReceiveChoiceParameter implements IDialogParameter {
 
 	public DialogId getId() {
 		return DialogId.RECEIVE_CHOICE;
+	}
+
+	@Override
+	public Team findAddressee(Game game) {
+		return game.getTeamById(getChoosingTeamId());
 	}
 
 	public String getChoosingTeamId() {

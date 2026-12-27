@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 /**
  * Asks the coach whether they want to spend optional roll modifiers or a re-roll to rescue a failed roll.
  */
-public class DialogReRollModifierChoiceParameter implements IDialogParameter, HasReRollProperties {
+public class DialogReRollModifierChoiceParameter implements PlayerDialogParameter, HasReRollProperties {
 
 	private String playerId, defaultValueKey;
 	private ReRolledAction reRolledAction;

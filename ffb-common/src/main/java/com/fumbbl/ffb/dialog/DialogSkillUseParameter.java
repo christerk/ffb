@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * @author Kalimar
  */
-public class DialogSkillUseParameter implements IDialogParameter {
+public class DialogSkillUseParameter implements PlayerDialogParameter {
 
 	private String fPlayerId, defaultValueKey;
 	private Skill fSkill, modifyingSkill;

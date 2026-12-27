@@ -10,7 +10,7 @@ import com.fumbbl.ffb.json.UtilJson;
 /**
  * @author Kalimar
  */
-public class DialogWizardSpellParameter extends DialogWithoutParameter {
+public class DialogWizardSpellParameter extends DialogWithoutParameter implements TeamDialogParameter {
 
 	private String teamId;
 

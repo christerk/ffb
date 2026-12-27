@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * @author Kalimar
  */
-public class DialogArgueTheCallParameter implements IDialogParameter {
+public class DialogArgueTheCallParameter implements TeamDialogParameter {
 
 	private String fTeamId;
 	private final List<String> fPlayerIds;

@@ -171,6 +171,8 @@ Update this list in the pull request that implements a row. Entries are in the o
     `AbstractStep`, as the base class only handles `LORD_OF_CHAOS`.
   - 0.2: `StepBalefulHex` (7.4) and `StepCatchScatterThrowIn` (6.12) still react to `LORD_OF_CHAOS`, as their own
     handlers accept a player choice of any mode.
+  - Dialogs name the asked team via `AddressedDialogParameter` (`TeamDialogParameter`, `PlayerDialogParameter`).
+    `AddressedDialogParameterTest` fails for a new dialog without it and lists the dialogs that do not know who is asked.
   - `OfferedPlayerChoiceService` is not used by any step yet, that is part of the following packages.
 - [ ] **WP2** Activation, action declaration and action targets: 2.1 – 2.18 (**next**)
   - [ ] 2.4 partly done: `BlockCommandValidator` rejects a block against the acting player, `BlitzTargetValidator` a

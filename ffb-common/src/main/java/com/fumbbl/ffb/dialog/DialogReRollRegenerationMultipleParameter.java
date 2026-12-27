@@ -9,13 +9,15 @@ import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.inducement.InducementType;
 import com.fumbbl.ffb.json.IJsonOption;
 import com.fumbbl.ffb.json.UtilJson;
+import com.fumbbl.ffb.model.Game;
+import com.fumbbl.ffb.model.Team;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 
-public class DialogReRollRegenerationMultipleParameter implements IDialogParameter {
+public class DialogReRollRegenerationMultipleParameter implements AddressedDialogParameter {
 
 	private final List<String> playerIds = new ArrayList<>();
 	private InducementType inducementType;
@@ -46,6 +48,11 @@ public class DialogReRollRegenerationMultipleParameter implements IDialogParamet
 
 	public DialogId getId() {
 		return DialogId.RE_ROLL_REGENERATION_MULTIPLE;
+	}
+
+	@Override
+	public Team findAddressee(Game game) {
+		return playerIds.isEmpty() ? null : game.findTeam(game.getPlayerById(playerIds.get(0)));
 	}
 
 	public InducementType getInducementType() {
