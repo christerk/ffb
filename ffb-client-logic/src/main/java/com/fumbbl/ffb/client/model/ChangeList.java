@@ -18,6 +18,7 @@ public class ChangeList {
 			.addBugfix("Ball & Chain: When failing a rush into an occupied square the block was skipped and the other player only pushed back, now the block is rolled and resolved before the player falls over")
 			.addBugfix("Skill settings: \"Ask for Dodge on Stumble\" was ignored in new games until the settings were saved again or the coach reconnected")
 			.addImprovement("Re-roll dialog: When optional skills can be used on a roll (e.g. Dodge, Pick Up, Jump, Catch) the dialog now names the roll it is asking about")
+			.addImprovement("Skill settings: The explanations of the options are now also shown when clicking the help icons, not only when hovering over them")
 			.addBugfix("Dazzling Catching: Catches from hand-offs wrongly generated SPP")
 			.addBugfix("Kick-off: The server did not verify that the ball was placed by the kicking coach and in the half of the receiving team")
 			.addBugfix("Kick-off (2016/2020): A ball placed far off the pitch made the server hang")
