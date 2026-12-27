@@ -1345,6 +1345,22 @@ public class InjuryModificationChainTest {
 		state.setGameplaySetting(home, setting, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK);
 	}
 
+	@Test
+	public void ramIsOfferedInsteadOfAutomaticMightyBlowAfterADwarfenGritReRoll() {
+		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow").skill("Ram"),
+			defender -> defender.skill("Dwarfen Grit"), 9);
+		// armour 9 breaks without any help, the re-rolled 8 needs Ram or Mighty Blow, which knocks out on injury 7
+		TestRolls.on(state).armor(5, 4).injury(4, 3).armor(5, 3);
+		blockBothDown(state);
+		StepEngine.respond(state, useSkill(state, "away1", "Dwarfen Grit", true));
+
+		assertNotNull(option(selectionDialog(state), "Mighty Blow"));
+		choose(state, "Ram");
+
+		assertTrue(skillUsed(state, "home1", "Ram"));
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
+	}
+
 	private GameState setUpBothDown(Consumer<GameStateBuilder.PlayerDef> attacker,
 		Consumer<GameStateBuilder.PlayerDef> defender, int defenderArmour) {
 		GameState state = new GameStateBuilder(testServer.getGameState())

@@ -15,7 +15,7 @@ public class ChangeList {
 			.addBugfix("Arm Bar: Casualties on a failed jump did not grant SPP. If several players could use it on a failed jump, their coach now selects one like on a failed dodge")
 			.addBugfix("Arm Bar: Was ignored on failed dodges when the player was rooted or otherwise unable to move")
 			.addBugfix("Old Pro: Was not offered if the re-roll could only break the armour together with a skill set to be asked for, e.g. Dirty Player, Mighty Blow or Claws")
-			.addBugfix("Skill settings: After an armour re-roll, e.g. Dwarfen Grit, automatic Mighty Blow, Dirty Player and A Sneaky Pair were used on the armour roll without offering them while a skill usable once per drive, half or game could be used instead")
+			.addBugfix("Skill settings: When automatic Mighty Blow broke the armour after a Dwarfen Grit re-roll, skills like Ram, Slayer or Dwarven Scourge were not offered instead. Mighty Blow and those skills are now offered together, like on the first roll")
 			.addBugfix("Nerves of Steel: Tackle zones were ignored when intercepting, the skill now only applies to passing and catching")
 			.addBugfix("Ball & Chain: When failing a rush into an occupied square the block was skipped and the other player only pushed back, now the block is rolled and resolved before the player falls over")
 			.addBugfix("Skill settings: \"Ask for Dodge on Stumble\" was ignored in new games until the settings were saved again or the coach reconnected")
