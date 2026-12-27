@@ -40,6 +40,11 @@ public class OffensiveAssistsChainModification extends ChainableInjuryModificati
 	}
 
 	@Override
+	public boolean isPlayerSkill() {
+		return false;
+	}
+
+	@Override
 	public boolean isApplicable(InjuryChainContext context, InjuryNode node, InjuryPhase phase, String ownerId,
 		EligibilityMode mode) {
 		Game game = context.getGame();

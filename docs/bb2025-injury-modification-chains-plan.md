@@ -516,7 +516,7 @@ setting of the side the skill owner plays for.
 | `SETTING_OPTIONAL_FOUL_ASSISTS` | `appliesOffensiveFoulAssists` | `ARMOUR` | Foul, FoulForSpp (incl. chainsaw) |
 
 Offensive assists are no skill: the internal skill `OffensiveAssists` represents them in options, commands and
-reports, the candidate service offers it without the fouler owning it. While optional, the base evaluation only
+reports, its modification declares via `isPlayerSkill()` that it needs no owner and is not presented as a skill. While optional, the base evaluation only
 contains the defensive assists, accepting replaces them with the net assists. Automatic Dirty Player / A Sneaky Pair
 are offered on the armour roll together with the assists, so the coach can keep them for the injury roll.
 

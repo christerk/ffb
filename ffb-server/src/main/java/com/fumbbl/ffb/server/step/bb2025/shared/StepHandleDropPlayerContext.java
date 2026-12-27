@@ -51,7 +51,6 @@ import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
-import com.fumbbl.ffb.skill.bb2025.OffensiveAssists;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.StringTool;
 
@@ -284,6 +283,11 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 			.anyMatch(ChainableInjuryModification::requiresConditionalReRollSkill);
 	}
 
+	private boolean isPlayerSkill(Skill skill) {
+		return new InjuryModificationCandidateService().modifications(skill).stream()
+			.allMatch(ChainableInjuryModification::isPlayerSkill);
+	}
+
 	private void takeEdge(int childId) {
 		Game game = getGameState().getGame();
 		InjuryResult injuryResult = dropPlayerContext.getInjuryResult();
@@ -370,9 +374,8 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 	private void showDialog(DecisionGroup group, List<DecisionEdge> edges) {
 		Game game = getGameState().getGame();
 		InjuryModificationOption first = edges.get(0).getOption();
-		// assists are no skill, the skill use dialog would call them one
-		if (edges.size() == 1 && first.getSkills().size() == 1
-			&& !(first.getSkills().get(0) instanceof OffensiveAssists)) {
+		// the skill use dialog would call any modification a skill
+		if (edges.size() == 1 && first.getSkills().size() == 1 && isPlayerSkill(first.getSkills().get(0))) {
 			playerId = first.getPlayerIds().get(0);
 			skill = first.getSkills().get(0);
 			UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(playerId, skill, 0), true);

@@ -1,16 +1,18 @@
 package com.fumbbl.ffb.server.injury.modification.bb2025.chain;
 
+import com.fumbbl.ffb.FactoryType;
+import com.fumbbl.ffb.factory.SkillFactory;
+import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.ISkillBehaviour;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.server.model.SkillBehaviour;
-import com.fumbbl.ffb.server.util.bb2025.FoulAssistService;
-import com.fumbbl.ffb.skill.bb2025.OffensiveAssists;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Collects the modifications the coach of a decision group can apply on a node (rule 3 owner, rule 2 re-roll limit,
@@ -19,7 +21,6 @@ import java.util.Optional;
 public class InjuryModificationCandidateService {
 
 	private final InjuryModificationOrderingService orderingService;
-	private final FoulAssistService foulAssistService = new FoulAssistService();
 
 	public InjuryModificationCandidateService() {
 		this(new InjuryModificationOrderingService());
@@ -38,8 +39,7 @@ public class InjuryModificationCandidateService {
 			return candidates;
 		}
 		List<Skill> skills = new ArrayList<>(owner.getSkillsIncludingTemporaryOnes());
-		// assists are not owned by the player
-		skills.add(foulAssistService.assistSkill(context.getGame()));
+		skills.addAll(skillsWithoutOwner(context.getGame()));
 		for (Skill skill : skills) {
 			findEligible(context, node, group, skill, ownerId, mode)
 				.ifPresent(modification -> candidates.add(
@@ -56,13 +56,23 @@ public class InjuryModificationCandidateService {
 		DecisionGroup group, Skill skill, String ownerId, EligibilityMode mode) {
 		Player<?> owner = context.getGame().getPlayerById(ownerId);
 		if (owner == null || skill == null || !ownerId.equals(group.getOwnerId())
-			|| !(owner.has(skill) || skill instanceof OffensiveAssists)
 			|| owner.isUsed(skill) || node.isApplied(skill, ownerId)) {
 			return Optional.empty();
 		}
 		return modifications(skill).stream()
+			.filter(modification -> owner.has(skill) || !modification.isPlayerSkill())
 			.filter(modification -> isEligible(context, node, group, modification, ownerId, mode))
 			.findFirst();
+	}
+
+	/**
+	 * The skills only identifying modifications that are no player skills, e.g. offensive assists.
+	 */
+	private List<Skill> skillsWithoutOwner(Game game) {
+		SkillFactory skillFactory = game.getFactory(FactoryType.Factory.SKILL);
+		return skillFactory.getSkills().stream()
+			.filter(skill -> modifications(skill).stream().anyMatch(modification -> !modification.isPlayerSkill()))
+			.collect(Collectors.toList());
 	}
 
 	private boolean isEligible(InjuryChainContext context, InjuryNode node, DecisionGroup group,
