@@ -483,6 +483,7 @@ No rules version in the text.
 
 1. **Shared concrete steps.** Split (§3.1). Shared concrete steps and behaviours are duplicated
    into the ruleset packages; they do not call `CommandValidationMechanic`.
+   Exception: the multi-block steps of 0.3, where only the accepted commands differ between the rulesets.
 2. **Feedback for rejected commands.** None for the sender; rejections are logged at warn level (§3.2).
 3. **Inducement purchase limits (10.2).** Taken from the game options and roster data the server already
    has (`InducementType.availability`, roster positions).
