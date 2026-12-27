@@ -55,7 +55,7 @@ public class InjuryModificationCandidateService {
 	public Optional<ChainableInjuryModification> findEligible(InjuryChainContext context, InjuryNode node,
 		DecisionGroup group, Skill skill, String ownerId, EligibilityMode mode) {
 		Player<?> owner = context.getGame().getPlayerById(ownerId);
-		if (owner == null || skill == null || !ownerId.equals(group.getOwnerId()) 
+		if (owner == null || skill == null || !ownerId.equals(group.getOwnerId())
 			|| !(owner.has(skill) || skill instanceof OffensiveAssists)
 			|| owner.isUsed(skill) || node.isApplied(skill, ownerId)) {
 			return Optional.empty();

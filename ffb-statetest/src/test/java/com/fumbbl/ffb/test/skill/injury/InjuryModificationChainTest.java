@@ -859,6 +859,70 @@ public class InjuryModificationChainTest {
 		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
 	}
 
+	@Test
+	public void oldProIsOfferedWhenItNeedsAnOptionalDirtyPlayerToBreakArmour() {
+		for (String setting : new String[]{CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK,
+			CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK}) {
+			GameState state = setUpFoul(attacker -> attacker.skill("Dirty Player").skill("Pro").skill("Old Pro"), 9);
+			foulSetting(state, setting);
+			// armour 3 holds, Old Pro can only reach 8 and needs Dirty Player to break AV 9
+			TestRolls.on(state).armor(2, 1).general(6).injury(2, 1).general(6);
+			foul(state);
+
+			assertEquals("Old Pro", skillUseDialog(state).getSkill().getName());
+			StepEngine.respond(state, useSkill(state, "home1", "Old Pro", true));
+			assertEquals("Dirty Player", skillUseDialog(state).getSkill().getName());
+			StepEngine.respond(state, useSkill(state, "home1", "Dirty Player", true));
+
+			assertNull(state.getGame().getDialogParameter());
+			assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase(), setting);
+		}
+	}
+
+	@Test
+	public void oldProIsOfferedWhenItNeedsAnOptionalSneakyPairToBreakArmour() {
+		GameState state = setUpSneakyPair(PlayerState.PRONE, 9, attacker -> attacker.skill("Pro").skill("Old Pro"),
+			defender -> {
+			});
+		foulSetting(state, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK);
+		// the partner's assist is set to be asked for as well, it could replace A Sneaky Pair
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		TestRolls.on(state).armor(1, 1).general(6).injury(2, 1).general(6);
+		foul(state);
+
+		// Old Pro reaches 7, A Sneaky Pair and the assist add 2
+		assertEquals("Old Pro", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "home1", "Old Pro", true));
+		choose(state, "A Sneaky Pair", "Offensive Assists");
+
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void oldProIsNotOfferedWhenAnOptionalDirtyPlayerCannotHelpEither() {
+		GameState state = setUpFoul(attacker -> attacker.skill("Dirty Player").skill("Pro").skill("Old Pro"), 10);
+		foulSetting(state, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK);
+		// Old Pro can only reach 8, Dirty Player 9
+		TestRolls.on(state).armor(2, 1);
+		foul(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void automaticDirtyPlayerNeededForOldProIsAppliedWithoutAsking() {
+		GameState state = setUpFoul(attacker -> attacker.skill("Dirty Player").skill("Pro").skill("Old Pro"), 9);
+		TestRolls.on(state).armor(2, 1).general(6).injury(2, 1).general(6);
+		foul(state);
+
+		assertEquals("Old Pro", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "home1", "Old Pro", true));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
 	private void choose(GameState state, String... skillNames) {
 		StepEngine.respond(state, new ClientCommandInjuryModificationChoice(
 			Arrays.stream(skillNames).map(name -> skill(state, name)).collect(Collectors.toList())));

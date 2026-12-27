@@ -25,6 +25,7 @@ import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.server.util.bb2025.FoulAssistService;
 import com.fumbbl.ffb.util.StringTool;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -39,6 +40,8 @@ public class OldProChainModification extends ChainableInjuryModification {
 
 	private final SpottedFoulService spottedFoulService = new SpottedFoulService();
 	private final FoulAssistService foulAssistService = new FoulAssistService();
+	private final OptionalSkillModifierService optionalSkillModifierService = new OptionalSkillModifierService();
+	private final InjuryModificationCandidateService candidateService = new InjuryModificationCandidateService();
 
 	public OldProChainModification() {
 		super(validTypes());
@@ -93,7 +96,7 @@ public class OldProChainModification extends ChainableInjuryModification {
 		if (injuryContext.isArmorBroken() != selfInflicted && !spotted) {
 			return false;
 		}
-		return spotted || canChangeResult(context, node, selfInflicted);
+		return spotted || canChangeResult(context, node, selfInflicted, mode);
 	}
 
 	private boolean proAvailable(Game game, Player<?> owner, EligibilityMode mode) {
@@ -107,9 +110,11 @@ public class OldProChainModification extends ChainableInjuryModification {
 	}
 
 	/**
-	 * Optional offensive assists are part of the best case, as they can still be added after the re-roll.
+	 * On fouls the skills and offensive assists the coach is asked for are part of the best case, as they can still be
+	 * added after the re-roll.
 	 */
-	private boolean canChangeResult(InjuryChainContext context, InjuryNode node, boolean selfInflicted) {
+	private boolean canChangeResult(InjuryChainContext context, InjuryNode node, boolean selfInflicted,
+		EligibilityMode mode) {
 		InjuryContext injuryContext = node.getContext();
 		int[] armourRoll = injuryContext.getArmorRoll();
 		int replaceIndex = replaceIndex(armourRoll, selfInflicted);
@@ -118,9 +123,11 @@ public class OldProChainModification extends ChainableInjuryModification {
 		int[] originalRoll = injuryContext.fArmorRoll;
 		boolean originalBroken = injuryContext.isArmorBroken();
 		List<ArmorModifier> originalModifiers = Arrays.asList(injuryContext.getArmorModifiers());
+		List<ArmorModifier> optionalModifiers = optionalFoulModifiers(context, node, mode);
 		try {
 			injuryContext.fArmorRoll = bestCase;
 			addOptionalAssists(context, injuryContext);
+			injuryContext.fArmorModifiers.addAll(optionalModifiers);
 			return DiceInterpreter.getInstance()
 				.isArmourBroken(context.getGameState(), injuryContext) != originalBroken;
 		} finally {
@@ -129,6 +136,30 @@ public class OldProChainModification extends ChainableInjuryModification {
 			injuryContext.fArmorModifiers.addAll(originalModifiers);
 			injuryContext.setArmorBroken(originalBroken);
 		}
+	}
+
+	/**
+	 * Armour modifiers of the attacker's skills set to be asked for (Dirty Player, A Sneaky Pair) that apply to the foul.
+	 */
+	private List<ArmorModifier> optionalFoulModifiers(InjuryChainContext context, InjuryNode node, EligibilityMode mode) {
+		InjuryContext injuryContext = node.getContext();
+		InjuryType injuryType = injuryContext.fInjuryType;
+		Player<?> attacker = context.getGame().getPlayerById(injuryContext.fAttackerId);
+		List<ArmorModifier> modifiers = new ArrayList<>();
+		if (attacker == null || !injuryType.isFoul()) {
+			return modifiers;
+		}
+		attacker.getSkillsIncludingTemporaryOnes().stream()
+			.flatMap(skill -> candidateService.modifications(skill).stream())
+			.filter(modification -> modification instanceof OptionalSkillChainModification
+				&& modification.isValidType(injuryType)
+				&& optionalSkillModifierService.isOptional(context.getGameState(), attacker, modification.getSkill(),
+				injuryType, InjuryPhase.ARMOUR)
+				&& modification.isApplicable(context, node, InjuryPhase.ARMOUR, attacker.getId(), mode))
+			.map(modification -> (OptionalSkillChainModification) modification)
+			.forEach(modification -> modifiers.addAll(
+				modification.armourModifiers(context, node, attacker, context.getDefender(node))));
+		return modifiers;
 	}
 
 	private void addOptionalAssists(InjuryChainContext context, InjuryContext injuryContext) {
