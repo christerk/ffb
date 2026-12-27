@@ -16,7 +16,7 @@ import java.util.List;
  * 
  * @author Kalimar
  */
-public class DialogSetupErrorParameter implements IDialogParameter {
+public class DialogSetupErrorParameter implements TeamDialogParameter {
 
 	private String fTeamId;
 	private final List<String> fSetupErrors;

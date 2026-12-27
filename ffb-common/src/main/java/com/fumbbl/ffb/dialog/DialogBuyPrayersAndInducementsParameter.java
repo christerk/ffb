@@ -11,7 +11,7 @@ import com.fumbbl.ffb.json.UtilJson;
 /**
  * @author Kalimar
  */
-public class DialogBuyPrayersAndInducementsParameter implements IDialogParameter {
+public class DialogBuyPrayersAndInducementsParameter implements TeamDialogParameter {
 
 	private String fTeamId;
 	private int availableGold, pettyCash, treasury;

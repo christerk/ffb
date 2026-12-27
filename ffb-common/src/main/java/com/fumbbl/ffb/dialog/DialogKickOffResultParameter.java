@@ -7,7 +7,7 @@ import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.IJsonOption;
 import com.fumbbl.ffb.json.UtilJson;
 
-public class DialogKickOffResultParameter implements IDialogParameter {
+public class DialogKickOffResultParameter implements TeamDialogParameter {
 
 	private String fTeamId;
 

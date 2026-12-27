@@ -7,7 +7,7 @@ import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.IJsonOption;
 import com.fumbbl.ffb.json.UtilJson;
 
-public class DialogInvalidSolidDefenceParameter implements IDialogParameter {
+public class DialogInvalidSolidDefenceParameter implements TeamDialogParameter {
 
 	private String teamId;
 	private int amount, limit;

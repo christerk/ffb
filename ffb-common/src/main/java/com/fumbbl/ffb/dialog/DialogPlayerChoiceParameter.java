@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * @author Kalimar
  */
-public class DialogPlayerChoiceParameter implements IDialogParameter {
+public class DialogPlayerChoiceParameter implements TeamDialogParameter {
 
 	private String fTeamId;
 	private PlayerChoiceMode fPlayerChoiceMode;

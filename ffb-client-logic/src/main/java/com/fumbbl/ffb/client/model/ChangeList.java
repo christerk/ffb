@@ -23,6 +23,9 @@ public class ChangeList {
 			.addBugfix("Kick-off: The server did not verify that the ball was placed by the kicking coach and in the half of the receiving team")
 			.addBugfix("Kick-off (2016/2020): A ball placed far off the pitch made the server hang")
 			.addBugfix("A command the server failed to handle, e.g. from a spectator, shut down the match or shared replay for everyone. Now only the sender is disconnected")
+			.addBugfix("Re-rolls and skills: The server did not verify that the answer was sent by the coach who was asked, that the skill was offered at all and that the player re-rolling with a skill has it")
+			.addBugfix("Concession: The server did not verify that the answer was sent by the coach who requested the concession, the opponent could close any open dialog this way")
+			.addBugfix("Sending a skill that has no effect on the server shut down the match")
 );
 
 		versions.add(new VersionChangeList("3.7.0")

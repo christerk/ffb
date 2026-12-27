@@ -47,7 +47,8 @@ public abstract class AbstractStepWithReRoll extends AbstractStep implements Has
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_USE_RE_ROLL:
 					ClientCommandUseReRoll useReRollCommand = (ClientCommandUseReRoll) pReceivedCommand.getCommand();
-					if (!isReRollSourceOffered(useReRollCommand.getReRolledAction(), useReRollCommand.getReRollSource(), null)) {
+					if (!commandValidationMechanic().acceptsReRollAnswer(this, pReceivedCommand)
+						|| !isReRollSourceOffered(useReRollCommand.getReRolledAction(), useReRollCommand.getReRollSource(), null)) {
 						break;
 					}
 					setReRolledAction(useReRollCommand.getReRolledAction());
@@ -57,7 +58,8 @@ public abstract class AbstractStepWithReRoll extends AbstractStep implements Has
 					break;
 				case CLIENT_PLAYER_CHOICE:
 					ClientCommandPlayerChoice commandPlayerChoice = (ClientCommandPlayerChoice) pReceivedCommand.getCommand();
-					if (commandPlayerChoice.getPlayerChoiceMode() == PlayerChoiceMode.LORD_OF_CHAOS) {
+					if (commandPlayerChoice.getPlayerChoiceMode() == PlayerChoiceMode.LORD_OF_CHAOS
+						&& commandValidationMechanic().acceptsSingleUseReRollPlayer(this, pReceivedCommand)) {
 						playerIdForSingleUseReRoll = commandPlayerChoice.getPlayerId();
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -66,7 +68,8 @@ public abstract class AbstractStepWithReRoll extends AbstractStep implements Has
 					ClientCommandUseSkill commandUseSkill = (ClientCommandUseSkill) pReceivedCommand.getCommand();
 					if (commandUseSkill.isSkillUsed() && commandUseSkill.getSkill() != null
 						&& commandUseSkill.getSkill().hasSkillProperty(NamedProperties.canRerollSingleDieOncePerPeriod)
-						&& isSingleDieReRollSkillAvailable(commandUseSkill)) {
+						&& isSingleDieReRollSkillAvailable(commandUseSkill)
+						&& commandValidationMechanic().acceptsReRollAnswer(this, pReceivedCommand)) {
 						setReRolledAction(commandUseSkill.getReRolledAction());
 						setReRollSource(commandUseSkill.getSkill().getRerollSource(ReRolledActions.SINGLE_DIE));
 						commandStatus = StepCommandStatus.EXECUTE_STEP;

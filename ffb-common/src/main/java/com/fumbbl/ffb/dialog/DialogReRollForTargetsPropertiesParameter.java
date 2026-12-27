@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public class DialogReRollForTargetsPropertiesParameter implements IDialogParameter, HasReRollProperties {
+public class DialogReRollForTargetsPropertiesParameter implements PlayerDialogParameter, HasReRollProperties {
 
 	private String playerId;
 	private List<String> targetIds = new ArrayList<>();

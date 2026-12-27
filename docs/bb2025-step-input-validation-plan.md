@@ -1,6 +1,6 @@
 # BB2025: Server-Side Validation of Client Input in Steps
 
-Status: **in progress**. WP1 and 12.1 are done, WP2, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
+Status: **in progress**. WP0, WP1 and 12.1 are done, WP2, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
 Scope: **BB2025 only** for steps. `bb2016` and `bb2020` keep their current behaviour (see §3.1).
 The command handlers in WP12 are not ruleset specific and are fixed for all rulesets.
 Basis: audit of all server steps that accept client commands, done by code reading at commit `4a0f9d4`,
@@ -65,14 +65,15 @@ Behaviour changes apply to BB2025 only. Per `AGENTS.md`:
   | Shared today | Classes |
   |---|---|
   | `COMMON` (`step/action`, `step/phase`) | `StepDivingTackle`, `StepDauntless`, `StepDumpOff`, `StepJuggernaut`, `StepWrestle`, `StepCoinChoice`, `StepReceiveChoice` |
-  | `mixed` (BB2020 + BB2025) steps | `StepTentacles`, `StepInitPassing`, `StepAnimalSavagery`, `StepPickMeUp`, `StepUnchannelledFury`, `StepThrowKeg`, `StepDoubleStrength`, `StepDauntlessMultiple`, `StepFoulAppearanceMultiple`, `AbstractStepMultiple` |
+  | `mixed` (BB2020 + BB2025) steps | `StepTentacles`, `StepInitPassing`, `StepAnimalSavagery`, `StepPickMeUp`, `StepUnchannelledFury`, `StepThrowKeg`, `StepDoubleStrength` |
   | Already split | `StepQuickBite`, `StepFirstMoveFuriousOutburst` |
   | `mixed` behaviours | `IndomitableBehaviour`, `BlindRageBehaviour` |
 
   When a step is duplicated, the BB2025 behaviours that hook into it must be re-pointed to the new class:
   `StepModifier.appliesTo` is a class-equality check, and the modifier's generic type and `StepState`
   type name the step class.
-- **Base classes that cannot be split** (`AbstractStep`, `AbstractStepWithReRoll`): delegate the decision
+- **Base classes that cannot be split** (`AbstractStep`, `AbstractStepWithReRoll`) and the multi-block steps in `mixed`
+  (`AbstractStepMultiple`, `StepDauntlessMultiple`, `StepFoulAppearanceMultiple`): delegate the decision
   to a ruleset mechanic whose `bb2016` / `bb2020` implementations keep today's behaviour. This is the
   existing pattern: `AbstractStep.isReRollSourceOffered` → `RollMechanic.isReRollSourceOffered`, which
   returns `true` for `bb2016` and `bb2020`.
@@ -126,7 +127,7 @@ never from the command itself.
 
 | Building block | Location | Purpose |
 |---|---|---|
-| `CommandValidationMechanic` | `mechanic/` + `bb2016`, `bb2020`, `bb2025`; new `Mechanic.Type.COMMAND_VALIDATION` in `ffb-common` | Lets the unsplittable base classes ask the ruleset whether a command is acceptable. `bb2016` / `bb2020` accept everything (today's behaviour). |
+| `CommandValidationMechanic` | `mechanic/` + `mixed` (`bb2016` and `bb2020`), `bb2025`; new `Mechanic.Type.COMMAND_VALIDATION` in `ffb-common` | Lets the unsplittable base classes ask the ruleset whether a command is acceptable. `bb2016` / `bb2020` accept everything (today's behaviour). |
 | `DialogAddresseeService` | `util/bb2025` | Resolves the team entitled to answer the current dialog from its `teamId`, `choosingTeamId` or `playerId`, and tells whether a `ReceivedCommand` comes from that team's coach. Returns "unknown" for dialogs that carry none of these; those steps check the sender explicitly with the `UtilServerSteps.checkCommandIsFrom*` helpers. |
 | `OfferedPlayerChoiceService` | `util/bb2025` | Accepts a `CLIENT_PLAYER_CHOICE` only if the current dialog is a `DialogPlayerChoiceParameter` with the expected `PlayerChoiceMode`, the sender is the coach of its `teamId`, and the selected ids are distinct, a subset of `getPlayerIds()` and within `getMinSelects()` / `getMaxSelects()`. Returns the accepted ids. |
 | `OfferedSkillService` (exists) | `util/` | Already tells whether a skill is offered by the current dialog and to which player. Used for every `CLIENT_USE_SKILL` answer. |
@@ -161,8 +162,19 @@ Update this list in the pull request that implements a row. Entries are in the o
 - [x] **12.1** A failing client command only disconnects its sender (`ServerCommunication.closeSender`), null guards in
   `ServerCommandHandlerJoin` and `ServerCommandHandlerJoinReplay`. Failing internal commands and exceptions in steps
   still shut down the match.
-- [ ] **WP0** Foundations: 0.1 – 0.8 (**next**)
-- [ ] **WP2** Activation, action declaration and action targets: 2.1 – 2.18
+- [x] **WP0** Foundations: 0.1 – 0.8. Tests: `CommandSenderTest` (`ffb-statetest`), `DialogAddresseeServiceTest`,
+  `OfferedPlayerChoiceServiceTest`
+  - 0.4: the check is part of `AbstractStep.handleSkillCommand`, so `StepDauntless`, `StepDumpOff`, `StepJuggernaut` and
+    `StepWrestle` are covered without being split.
+  - 0.3: `AbstractStepMultiple`, `StepDauntlessMultiple` and `StepFoulAppearanceMultiple` stay in `mixed` and ask the
+    mechanic instead of being split, as only the accepted commands differ. The `bb2025` `StepBlockRollMultiple` extends
+    `AbstractStep`, as the base class only handles `LORD_OF_CHAOS`.
+  - 0.2: `StepBalefulHex` (7.4) and `StepCatchScatterThrowIn` (6.12) still react to `LORD_OF_CHAOS`, as their own
+    handlers accept a player choice of any mode.
+  - Dialogs name the asked team via `AddressedDialogParameter` (`TeamDialogParameter`, `PlayerDialogParameter`).
+    `AddressedDialogParameterTest` fails for a new dialog without it and lists the dialogs that do not know who is asked.
+  - `OfferedPlayerChoiceService` is not used by any step yet, that is part of the following packages.
+- [ ] **WP2** Activation, action declaration and action targets: 2.1 – 2.18 (**next**)
   - [ ] 2.4 partly done: `BlockCommandValidator` rejects a block against the acting player, `BlitzTargetValidator` a
     blitz block against another player than the declared target. Open: action, adjacency, team and player state.
 - [ ] **WP4** Block sequence: 4.1 – 4.20
@@ -186,6 +198,9 @@ Update this list in the pull request that implements a row. Entries are in the o
   - [ ] 7.9 partly done: `StepFirstMoveFuriousOutburst` is split and checks the sender of the coordinate. Open: its
     `CLIENT_ACTING_PLAYER` branch, `StepIllCarryYou`, `StepPlaceCarriedPlayer`.
 - [ ] **WP8** Fouls and end of turn: 8.1 – 8.7
+  - [x] 8.7 dropped, no gap: a natural 1 always bans the coach, so `StepBribes` uses the re-roll without asking and never
+    shows `DialogBriberyAndCorruptionParameter` (`BriberyAndCorruptionTest`). `StepEndTurn` shows it, but handles the
+    answer itself without `OfferedReRollSourceService`.
 - [ ] **WP11** Remaining crash-only inputs
 - [ ] **WP12** Command handlers and socket layer: 12.2 – 12.8
 
@@ -209,7 +224,7 @@ limited benefit) / L(ow: crash-only or only hurts the sender).
 |---|---|---|---|---|
 | 0.1 ✔ | H | `step/AbstractStepWithReRoll:44-79` | `CLIENT_USE_RE_ROLL` and the single-die re-roll skill are accepted from either coach. A `null` source ("no re-roll") is always offered (`util/bb2025/OfferedReRollSourceService:86-88`), so the opponent can decline; with a real source he spends the owner's re-roll. | Before the existing checks ask `CommandValidationMechanic` whether the sender is the dialog's addressee (`DialogAddresseeService`). |
 | 0.2 ✔ | H | `step/AbstractStepWithReRoll:58-63` | `CLIENT_PLAYER_CHOICE` / `LORD_OF_CHAOS` returns `EXECUTE_STEP` unconditionally. Effects per step are listed in §6.1. | Ask the mechanic. BB2025 never shows this dialog (`grantsSingleUseTeamRerollWhenOnPitch` is only registered by `skill/bb2020/special/LordOfChaos`), so the BB2025 mechanic rejects the command. |
-| 0.3 | H | `step/mixed/multiblock/AbstractStepMultiple:41-46`, `StepDauntlessMultiple:77-86`, `StepFoulAppearanceMultiple:78-86` | Same as 0.1 / 0.2 for the multi-block steps: re-roll for target without sender check, unconditional `LORD_OF_CHAOS`. | Split (§3.1). BB2025 copies: sender must be the acting coach; no `LORD_OF_CHAOS` branch. `step/bb2025/mutliblock/StepBlockRollMultiple` and `step/bb2020/multiblock/StepBlockRollMultiple` extend `AbstractStepMultiple` today and move to the copy of their own ruleset. |
+| 0.3 ✔ | H | `step/mixed/multiblock/AbstractStepMultiple:41-46`, `StepDauntlessMultiple:77-86`, `StepFoulAppearanceMultiple:78-86` | Same as 0.1 / 0.2 for the multi-block steps: re-roll for target without sender check, unconditional `LORD_OF_CHAOS`. | Ask the mechanic, no split. `step/bb2025/mutliblock/StepBlockRollMultiple` no longer extends `AbstractStepMultiple`. |
 | 0.4 ✔ | H | `step/AbstractStep:147-173` (`handleSkillCommand`) | Dispatches on the skill named in the command. No sender, no "was this offered", no ownership check; the method does not even receive the `ReceivedCommand`. | Add `handleSkillCommand(ReceivedCommand, state)`. BB2025 mechanic requires `OfferedSkillService.isOffered(game, skill)` and the sender to be the coach of `offeringPlayerId`. Migrate all BB2025 callers; remove the old overload once unused. |
 | 0.5 ✔ | L | `step/AbstractStep:151-152` | `usedSkill.getSkillBehaviour()` is `null` for skills without a server behaviour (e.g. Block); `GameState.executeStepHooks:519-520` has the null check, this method does not. | Return `UNHANDLED_COMMAND` if the behaviour is `null`. |
 | 0.6 ✔ | H | `mechanic/bb2025/RollMechanic:311-312` | For skills tracked outside the activation `useReRoll` returns `!pPlayer.isUsed(skill)`; a player who does not own the skill passes. | Require `UtilCards.hasSkill(player, skill)` as well. |
@@ -470,6 +485,7 @@ No rules version in the text.
 
 1. **Shared concrete steps.** Split (§3.1). Shared concrete steps and behaviours are duplicated
    into the ruleset packages; they do not call `CommandValidationMechanic`.
+   Exception: the multi-block steps of 0.3, where only the accepted commands differ between the rulesets.
 2. **Feedback for rejected commands.** None for the sender; rejections are logged at warn level (§3.2).
 3. **Inducement purchase limits (10.2).** Taken from the game options and roster data the server already
    has (`InducementType.availability`, roster positions).
@@ -492,4 +508,3 @@ No rules version in the text.
   longer hang the server, but an illegal target or a missing one from the away coach is not rejected (decision 7).
 - What FUMBBL checks in the authorisation, team-load and game-check requests was not looked at (WP12).
 - Whether an off-pitch pass target ends in an exception or a lost ball (2.6); the fix rejects it either way.
-- 8.7: whether the Bribery and Corruption re-roll answer is dropped today needs a test.

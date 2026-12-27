@@ -16,7 +16,7 @@ import java.util.List;
  *
  * @author Kalimar
  */
-public class DialogBribesParameter implements IDialogParameter {
+public class DialogBribesParameter implements TeamDialogParameter {
 
 	private String fTeamId;
 	private int fMaxNrOfBribes;

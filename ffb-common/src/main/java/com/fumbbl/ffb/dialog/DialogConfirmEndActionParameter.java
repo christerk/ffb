@@ -8,7 +8,7 @@ import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.IJsonOption;
 import com.fumbbl.ffb.json.UtilJson;
 
-public class DialogConfirmEndActionParameter implements IDialogParameter {
+public class DialogConfirmEndActionParameter implements TeamDialogParameter {
 
 	private String fTeamId;
 	private PlayerAction playerAction;

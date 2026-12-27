@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class DialogOpponentBlockSelectionPropertiesParameter implements IDialogParameter {
+public class DialogOpponentBlockSelectionPropertiesParameter implements TeamDialogParameter {
 
 	private String teamId;
 	private List<BlockRollProperties> blockRolls = new ArrayList<>();

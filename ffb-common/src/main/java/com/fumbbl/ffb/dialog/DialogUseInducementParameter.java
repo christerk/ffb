@@ -20,7 +20,7 @@ import java.util.List;
  *
  * @author Kalimar
  */
-public class DialogUseInducementParameter implements IDialogParameter {
+public class DialogUseInducementParameter implements TeamDialogParameter {
 
 	private String fTeamId;
 	private InducementType[] fInducementTypes;
