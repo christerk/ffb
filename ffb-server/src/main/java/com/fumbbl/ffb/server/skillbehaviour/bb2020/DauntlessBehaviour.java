@@ -30,7 +30,7 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.action.block.StepDauntless;
 import com.fumbbl.ffb.server.step.action.block.StepDauntless.StepState;
 import com.fumbbl.ffb.server.step.bb2020.StepStateMultipleRolls;
-import com.fumbbl.ffb.server.step.bb2020.multiblock.StepDauntlessMultiple;
+import com.fumbbl.ffb.server.step.mixed.multiblock.StepDauntlessMultiple;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.skill.common.Dauntless;

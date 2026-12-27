@@ -1,4 +1,4 @@
-package com.fumbbl.ffb.server.step.bb2025.mutliblock;
+package com.fumbbl.ffb.server.step.mixed.multiblock;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
@@ -12,31 +12,35 @@ import com.fumbbl.ffb.net.NetCommandId;
 import com.fumbbl.ffb.net.commands.ClientCommandUseReRollForTarget;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.AbstractStep;
+import com.fumbbl.ffb.server.step.bb2020.StepStateMultipleRolls;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
+import com.fumbbl.ffb.server.step.StepException;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
-import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.step.bb2020.StepStateMultipleRolls;
-import com.fumbbl.ffb.server.util.RejectedCommandLogger;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
+@RulesCollection(RulesCollection.Rules.BB2020)
 @RulesCollection(RulesCollection.Rules.BB2025)
-public class StepDauntlessMultiple extends AbstractStep {
+public class StepFoulAppearanceMultiple extends AbstractStepMultiple {
 
 	private StepStateMultipleRolls state;
 
-	public StepDauntlessMultiple(GameState pGameState) {
+	public StepFoulAppearanceMultiple(GameState pGameState) {
 		super(pGameState);
 		state = new StepStateMultipleRolls();
 	}
 
 	public StepId getId() {
-		return StepId.DAUNTLESS_MULTIPLE;
+		return StepId.FOUL_APPEARANCE_MULTIPLE;
+	}
+
+	@Override
+	protected StepStateMultipleRolls state() {
+		return state;
 	}
 
 	@SuppressWarnings("unchecked")
@@ -44,21 +48,21 @@ public class StepDauntlessMultiple extends AbstractStep {
 	public void init(StepParameterSet pParameterSet) {
 		if (pParameterSet != null) {
 			for (StepParameter parameter : pParameterSet.values()) {
-				if (parameter.getKey() == StepParameterKey.BLOCK_TARGETS) {
-					state.blockTargets.addAll(((List<BlockTarget>) parameter.getValue()).stream().map(BlockTarget::getPlayerId).collect(Collectors.toList()));
+				switch (parameter.getKey()) {
+					case GOTO_LABEL_ON_FAILURE:
+						state.goToLabelOnFailure = (String) parameter.getValue();
+						break;
+					case BLOCK_TARGETS:
+						state.blockTargets.addAll(((List<BlockTarget>) parameter.getValue()).stream().map(BlockTarget::getPlayerId).collect(Collectors.toList()));
+						break;
+					default:
+						break;
 				}
 			}
 		}
-	}
-
-	@Override
-	public boolean setParameter(StepParameter parameter) {
-		if (parameter != null && parameter.getKey() == StepParameterKey.PLAYER_ID_TO_REMOVE) {
-			state.blockTargets.remove((String) parameter.getValue());
-			return true;
+		if (state.goToLabelOnFailure == null) {
+			throw new StepException("StepParameter " + StepParameterKey.GOTO_LABEL_ON_FAILURE + " is not initialized.");
 		}
-
-		return super.setParameter(parameter);
 	}
 
 	@Override
@@ -73,13 +77,13 @@ public class StepDauntlessMultiple extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			if (pReceivedCommand.getId() == NetCommandId.CLIENT_USE_RE_ROLL_FOR_TARGET) {
 				ClientCommandUseReRollForTarget command = (ClientCommandUseReRollForTarget) pReceivedCommand.getCommand();
-				if (!UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
-					new RejectedCommandLogger().log(this, pReceivedCommand, "sender is not the acting coach");
-				} else if (command.getReRolledAction() == ReRolledActions.DAUNTLESS
-					&& isReRollSourceOffered(ReRolledActions.DAUNTLESS, command.getReRollSource(), command.getTargetId())) {
-					state.setReRollSource(command.getReRollSource());
+				if (commandValidationMechanic().acceptsReRollAnswer(this, pReceivedCommand)
+					&& command.getReRolledAction() == ReRolledActions.FOUL_APPEARANCE
+					&& isReRollSourceOffered(ReRolledActions.FOUL_APPEARANCE, command.getReRollSource(), command.getTargetId())) {
+					if (reRollSourceSuccessfully(command.getReRollSource())) {
+						commandStatus = StepCommandStatus.EXECUTE_STEP;
+					}
 					state.reRollTarget = command.getTargetId();
-					commandStatus = StepCommandStatus.EXECUTE_STEP;
 				}
 			}
 		}
@@ -93,6 +97,16 @@ public class StepDauntlessMultiple extends AbstractStep {
 		getGameState().executeStepHooks(this, state);
 	}
 
+	@Override
+	public boolean setParameter(StepParameter parameter) {
+		if (parameter != null && parameter.getKey() == StepParameterKey.PLAYER_ID_TO_REMOVE) {
+			state.blockTargets.remove((String) parameter.getValue());
+			return true;
+		}
+
+		return super.setParameter(parameter);
+	}
+
 	// JSON serialization
 
 	@Override
@@ -103,7 +117,7 @@ public class StepDauntlessMultiple extends AbstractStep {
 	}
 
 	@Override
-	public StepDauntlessMultiple initFrom(IFactorySource source, JsonValue jsonValue) {
+	public StepFoulAppearanceMultiple initFrom(IFactorySource source, JsonValue jsonValue) {
 		super.initFrom(source, jsonValue);
 		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
 		state = new StepStateMultipleRolls().initFrom(source, IJsonOption.STEP_STATE.getFrom(source, jsonObject));

@@ -1,4 +1,4 @@
-package com.fumbbl.ffb.server.step.bb2020.multiblock;
+package com.fumbbl.ffb.server.step.mixed.multiblock;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RulesCollection(RulesCollection.Rules.BB2020)
+@RulesCollection(RulesCollection.Rules.BB2025)
 public class StepDauntlessMultiple extends AbstractStepMultiple {
 
 	private StepStateMultipleRolls state;
@@ -75,7 +76,8 @@ public class StepDauntlessMultiple extends AbstractStepMultiple {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			if (pReceivedCommand.getId() == NetCommandId.CLIENT_USE_RE_ROLL_FOR_TARGET) {
 				ClientCommandUseReRollForTarget command = (ClientCommandUseReRollForTarget) pReceivedCommand.getCommand();
-				if (command.getReRolledAction() == ReRolledActions.DAUNTLESS
+				if (commandValidationMechanic().acceptsReRollAnswer(this, pReceivedCommand)
+					&& command.getReRolledAction() == ReRolledActions.DAUNTLESS
 					&& isReRollSourceOffered(ReRolledActions.DAUNTLESS, command.getReRollSource(), command.getTargetId())) {
 					if (reRollSourceSuccessfully(command.getReRollSource())) {
 						commandStatus = StepCommandStatus.EXECUTE_STEP;

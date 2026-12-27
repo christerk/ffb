@@ -65,14 +65,15 @@ Behaviour changes apply to BB2025 only. Per `AGENTS.md`:
   | Shared today | Classes |
   |---|---|
   | `COMMON` (`step/action`, `step/phase`) | `StepDivingTackle`, `StepDauntless`, `StepDumpOff`, `StepJuggernaut`, `StepWrestle`, `StepCoinChoice`, `StepReceiveChoice` |
-  | `mixed` (BB2020 + BB2025) steps | `StepTentacles`, `StepInitPassing`, `StepAnimalSavagery`, `StepPickMeUp`, `StepUnchannelledFury`, `StepThrowKeg`, `StepDoubleStrength`, `StepDauntlessMultiple`, `StepFoulAppearanceMultiple`, `AbstractStepMultiple` |
+  | `mixed` (BB2020 + BB2025) steps | `StepTentacles`, `StepInitPassing`, `StepAnimalSavagery`, `StepPickMeUp`, `StepUnchannelledFury`, `StepThrowKeg`, `StepDoubleStrength` |
   | Already split | `StepQuickBite`, `StepFirstMoveFuriousOutburst` |
   | `mixed` behaviours | `IndomitableBehaviour`, `BlindRageBehaviour` |
 
   When a step is duplicated, the BB2025 behaviours that hook into it must be re-pointed to the new class:
   `StepModifier.appliesTo` is a class-equality check, and the modifier's generic type and `StepState`
   type name the step class.
-- **Base classes that cannot be split** (`AbstractStep`, `AbstractStepWithReRoll`): delegate the decision
+- **Base classes that cannot be split** (`AbstractStep`, `AbstractStepWithReRoll`) and the multi-block steps in `mixed`
+  (`AbstractStepMultiple`, `StepDauntlessMultiple`, `StepFoulAppearanceMultiple`): delegate the decision
   to a ruleset mechanic whose `bb2016` / `bb2020` implementations keep today's behaviour. This is the
   existing pattern: `AbstractStep.isReRollSourceOffered` → `RollMechanic.isReRollSourceOffered`, which
   returns `true` for `bb2016` and `bb2020`.
@@ -165,8 +166,9 @@ Update this list in the pull request that implements a row. Entries are in the o
   `OfferedPlayerChoiceServiceTest`
   - 0.4: the check is part of `AbstractStep.handleSkillCommand`, so `StepDauntless`, `StepDumpOff`, `StepJuggernaut` and
     `StepWrestle` are covered without being split.
-  - 0.3: `AbstractStepMultiple` is only needed for `LORD_OF_CHAOS` and therefore `bb2020` only, the `bb2025` steps extend
-    `AbstractStep`.
+  - 0.3: `AbstractStepMultiple`, `StepDauntlessMultiple` and `StepFoulAppearanceMultiple` stay in `mixed` and ask the
+    mechanic instead of being split, as only the accepted commands differ. The `bb2025` `StepBlockRollMultiple` extends
+    `AbstractStep`, as the base class only handles `LORD_OF_CHAOS`.
   - 0.2: `StepBalefulHex` (7.4) and `StepCatchScatterThrowIn` (6.12) still react to `LORD_OF_CHAOS`, as their own
     handlers accept a player choice of any mode.
   - `OfferedPlayerChoiceService` is not used by any step yet, that is part of the following packages.
@@ -220,7 +222,7 @@ limited benefit) / L(ow: crash-only or only hurts the sender).
 |---|---|---|---|---|
 | 0.1 ✔ | H | `step/AbstractStepWithReRoll:44-79` | `CLIENT_USE_RE_ROLL` and the single-die re-roll skill are accepted from either coach. A `null` source ("no re-roll") is always offered (`util/bb2025/OfferedReRollSourceService:86-88`), so the opponent can decline; with a real source he spends the owner's re-roll. | Before the existing checks ask `CommandValidationMechanic` whether the sender is the dialog's addressee (`DialogAddresseeService`). |
 | 0.2 ✔ | H | `step/AbstractStepWithReRoll:58-63` | `CLIENT_PLAYER_CHOICE` / `LORD_OF_CHAOS` returns `EXECUTE_STEP` unconditionally. Effects per step are listed in §6.1. | Ask the mechanic. BB2025 never shows this dialog (`grantsSingleUseTeamRerollWhenOnPitch` is only registered by `skill/bb2020/special/LordOfChaos`), so the BB2025 mechanic rejects the command. |
-| 0.3 | H | `step/mixed/multiblock/AbstractStepMultiple:41-46`, `StepDauntlessMultiple:77-86`, `StepFoulAppearanceMultiple:78-86` | Same as 0.1 / 0.2 for the multi-block steps: re-roll for target without sender check, unconditional `LORD_OF_CHAOS`. | Split (§3.1). BB2025 copies: sender must be the acting coach; no `LORD_OF_CHAOS` branch. `step/bb2025/mutliblock/StepBlockRollMultiple` and `step/bb2020/multiblock/StepBlockRollMultiple` extend `AbstractStepMultiple` today and move to the copy of their own ruleset. |
+| 0.3 ✔ | H | `step/mixed/multiblock/AbstractStepMultiple:41-46`, `StepDauntlessMultiple:77-86`, `StepFoulAppearanceMultiple:78-86` | Same as 0.1 / 0.2 for the multi-block steps: re-roll for target without sender check, unconditional `LORD_OF_CHAOS`. | Ask the mechanic, no split. `step/bb2025/mutliblock/StepBlockRollMultiple` no longer extends `AbstractStepMultiple`. |
 | 0.4 ✔ | H | `step/AbstractStep:147-173` (`handleSkillCommand`) | Dispatches on the skill named in the command. No sender, no "was this offered", no ownership check; the method does not even receive the `ReceivedCommand`. | Add `handleSkillCommand(ReceivedCommand, state)`. BB2025 mechanic requires `OfferedSkillService.isOffered(game, skill)` and the sender to be the coach of `offeringPlayerId`. Migrate all BB2025 callers; remove the old overload once unused. |
 | 0.5 ✔ | L | `step/AbstractStep:151-152` | `usedSkill.getSkillBehaviour()` is `null` for skills without a server behaviour (e.g. Block); `GameState.executeStepHooks:519-520` has the null check, this method does not. | Return `UNHANDLED_COMMAND` if the behaviour is `null`. |
 | 0.6 ✔ | H | `mechanic/bb2025/RollMechanic:311-312` | For skills tracked outside the activation `useReRoll` returns `!pPlayer.isUsed(skill)`; a player who does not own the skill passes. | Require `UtilCards.hasSkill(player, skill)` as well. |
