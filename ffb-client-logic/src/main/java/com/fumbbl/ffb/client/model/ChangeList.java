@@ -28,6 +28,7 @@ public class ChangeList {
 			.addBugfix("Re-rolls and skills: The server did not verify that the answer was sent by the coach who was asked, that the skill was offered at all and that the player re-rolling with a skill has it")
 			.addBugfix("Concession: The server did not verify that the answer was sent by the coach who requested the concession, the opponent could close any open dialog this way")
 			.addBugfix("Sending a skill that has no effect on the server shut down the match")
+			.addBugfix("Blitz: The server accepted a block against a different player than the declared blitz target")
 );
 
 		versions.add(new VersionChangeList("3.7.0")
@@ -52,7 +53,6 @@ public class ChangeList {
 			.addBugfix("Chomp: The block menu offered Chomp against an opponent the player had already chomped")
 			.addBugfix("Chomp: The Chomp hotkey had no effect")
 			.addBugfix("Blitz: The hotkeys for Block, Stab, Chainsaw, Projectile Vomit and Breathe Fire were used against the blitzing player instead of the blitz target. In 2016 they apply to the only adjacent opponent that can be blocked")
-			.addBugfix("Blitz: The server accepted a block against a different player than the declared blitz target")
 			.addBugfix("Kick 'Em: During a Kick 'Em blitz the block hotkeys were used against the blitzing player, they now have no effect there")
 			.addBugfix("Block: The server accepted a block of a player against themselves, e.g. sent by a block hotkey during a block action in 2016 and 2020, and rolled the block dice against the acting player")
 			.addBugfix("Squig Rage: A Ball & Chain player forced to block by Squig Rage was forced to follow up")
