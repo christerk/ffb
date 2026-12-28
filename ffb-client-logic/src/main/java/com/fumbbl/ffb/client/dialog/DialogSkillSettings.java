@@ -44,17 +44,14 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 		CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN,
 		CommonProperty.SETTING_DODGE_BLOCK));
 
-	public static final List<CommonProperty> MODIFIER_SETTING_PROPERTIES;
+	public static final List<CommonProperty> MODIFIER_SETTING_PROPERTIES =
+		Collections.unmodifiableList(Arrays.asList(CommonProperty.OPTIONAL_MODIFIER_SETTINGS));
 
 	public static final List<CommonProperty> SETTING_PROPERTIES;
 
 	private static final Map<String, List<CommonProperty>> SECTIONS = new LinkedHashMap<>();
 
 	static {
-		List<CommonProperty> modifierProperties = new ArrayList<>(Arrays.asList(CommonProperty.OPTIONAL_MODIFIER_SETTINGS));
-		modifierProperties.add(CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS);
-		MODIFIER_SETTING_PROPERTIES = Collections.unmodifiableList(modifierProperties);
-
 		List<CommonProperty> properties = new ArrayList<>(RE_ROLL_SETTING_PROPERTIES);
 		properties.addAll(MODIFIER_SETTING_PROPERTIES);
 		SETTING_PROPERTIES = Collections.unmodifiableList(properties);
@@ -346,11 +343,11 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 				"Ask for a forced chain push, a first-turn push into the attacker’s half, or a push into a sideline row or end zone.");
 			descriptions.put(CommonPropertyValue.SETTING_DODGE_BLOCK_NEVER,
 				"Use Dodge or Watch Out! automatically without asking.");
-		} else if (CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS.equals(property)) {
-			descriptions.put(CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_YES,
-				"Apply offensive assists to the armour roll of your fouls.");
-			descriptions.put(CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_NO,
-				"Do not apply offensive assists to the armour roll of your fouls, defensive assists still count.");
+		} else if (CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS.equals(property)) {
+			descriptions.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS,
+				"Apply offensive assists automatically to the armour roll of your fouls.");
+			descriptions.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK,
+				"Ask after the roll and only if offensive assists would break the armour, so they can be declined. Defensive assists always count.");
 		} else if (MODIFIER_SETTING_PROPERTIES.contains(property)) {
 			descriptions.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS,
 				"Use the skill automatically whenever it applies to an armour or injury roll.");

@@ -215,10 +215,7 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 				return commandStatus;
 			}
 			if (!command.isSkillUsed()) {
-				DecisionEdge offered = edges.get(0);
-				if (edges.size() == 1 && offered.getOption().getSkills().size() == 1) {
-					reportDecline(offered);
-				}
+				reportSingleDecline(edges);
 				decline();
 				executeStep();
 				return StepCommandStatus.EXECUTE_STEP;
@@ -241,6 +238,7 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 				return commandStatus;
 			}
 			if (command.getSkills().isEmpty()) {
+				reportSingleDecline(edges);
 				decline();
 				executeStep();
 				return StepCommandStatus.EXECUTE_STEP;
@@ -285,6 +283,11 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 			.anyMatch(ChainableInjuryModification::requiresConditionalReRollSkill);
 	}
 
+	private boolean isPlayerSkill(Skill skill) {
+		return new InjuryModificationCandidateService().modifications(skill).stream()
+			.allMatch(ChainableInjuryModification::isPlayerSkill);
+	}
+
 	private void takeEdge(int childId) {
 		Game game = getGameState().getGame();
 		InjuryResult injuryResult = dropPlayerContext.getInjuryResult();
@@ -325,8 +328,15 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 		offeredGroup = -1;
 	}
 
-	private void reportDecline(DecisionEdge edge) {
-		InjuryNode child = tree().getNode(edge.getChildId());
+	/**
+	 * Only reports the decline if a single skill was offered.
+	 */
+	private void reportSingleDecline(List<DecisionEdge> edges) {
+		DecisionEdge offered = edges.get(0);
+		if (edges.size() > 1 || offered.getOption().getSkills().size() > 1) {
+			return;
+		}
+		InjuryNode child = tree().getNode(offered.getChildId());
 		edgeModifications(child).stream().findFirst().ifPresent(applied ->
 			getResult().addReport(new ReportSkillUse(applied.getPlayerId(), applied.getSkill(), false, applied.getSkillUse())));
 	}
@@ -364,7 +374,8 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 	private void showDialog(DecisionGroup group, List<DecisionEdge> edges) {
 		Game game = getGameState().getGame();
 		InjuryModificationOption first = edges.get(0).getOption();
-		if (edges.size() == 1 && first.getSkills().size() == 1) {
+		// the skill use dialog would call any modification a skill
+		if (edges.size() == 1 && first.getSkills().size() == 1 && isPlayerSkill(first.getSkills().get(0))) {
 			playerId = first.getPlayerIds().get(0);
 			skill = first.getSkills().get(0);
 			UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(playerId, skill, 0), true);

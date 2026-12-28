@@ -31,7 +31,6 @@ import static com.fumbbl.ffb.CommonProperty.SETTING_DODGE_BLOCK;
 import static com.fumbbl.ffb.CommonProperty.SETTING_GAZE_TARGET_PANEL;
 import static com.fumbbl.ffb.CommonProperty.SETTING_MARK_BLITZING_PLAYER;
 import static com.fumbbl.ffb.CommonProperty.SETTING_MARK_USED_PLAYERS;
-import static com.fumbbl.ffb.CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS;
 import static com.fumbbl.ffb.CommonProperty.SETTING_RANGEGRID;
 import static com.fumbbl.ffb.CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN;
 import static com.fumbbl.ffb.CommonProperty.SETTING_RIGHT_CLICK_END_ACTION;
@@ -156,12 +155,6 @@ public class GamePlayMenu extends FfbMenu {
 			modifierEntries.put(IClientPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK, "Ask when it changes the result");
 			menuEntries.put(property, modifierEntries);
 		}
-
-		menuTitles.put(SETTING_OFFENSIVE_FOUL_ASSISTS, SETTING_OFFENSIVE_FOUL_ASSISTS.getValue());
-		Map<String, String> foulAssistEntries = new LinkedHashMap<>();
-		foulAssistEntries.put(IClientPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_YES, "Yes");
-		foulAssistEntries.put(IClientPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_NO, "No");
-		menuEntries.put(SETTING_OFFENSIVE_FOUL_ASSISTS, foulAssistEntries);
 	}
 
 	@Override

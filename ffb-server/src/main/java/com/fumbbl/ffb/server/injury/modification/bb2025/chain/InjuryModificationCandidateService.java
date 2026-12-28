@@ -1,5 +1,8 @@
 package com.fumbbl.ffb.server.injury.modification.bb2025.chain;
 
+import com.fumbbl.ffb.FactoryType;
+import com.fumbbl.ffb.factory.SkillFactory;
+import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.ISkillBehaviour;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.skill.Skill;
@@ -9,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Collects the modifications the coach of a decision group can apply on a node (rule 3 owner, rule 2 re-roll limit,
@@ -34,7 +38,9 @@ public class InjuryModificationCandidateService {
 		if (owner == null) {
 			return candidates;
 		}
-		for (Skill skill : owner.getSkillsIncludingTemporaryOnes()) {
+		List<Skill> skills = new ArrayList<>(owner.getSkillsIncludingTemporaryOnes());
+		skills.addAll(skillsWithoutOwner(context.getGame()));
+		for (Skill skill : skills) {
 			findEligible(context, node, group, skill, ownerId, mode)
 				.ifPresent(modification -> candidates.add(
 					new InjuryModificationCandidate(modification, ownerId, group.getPhase())));
@@ -49,13 +55,24 @@ public class InjuryModificationCandidateService {
 	public Optional<ChainableInjuryModification> findEligible(InjuryChainContext context, InjuryNode node,
 		DecisionGroup group, Skill skill, String ownerId, EligibilityMode mode) {
 		Player<?> owner = context.getGame().getPlayerById(ownerId);
-		if (owner == null || skill == null || !ownerId.equals(group.getOwnerId()) || !owner.has(skill)
+		if (owner == null || skill == null || !ownerId.equals(group.getOwnerId())
 			|| owner.isUsed(skill) || node.isApplied(skill, ownerId)) {
 			return Optional.empty();
 		}
 		return modifications(skill).stream()
+			.filter(modification -> owner.has(skill) || !modification.isPlayerSkill())
 			.filter(modification -> isEligible(context, node, group, modification, ownerId, mode))
 			.findFirst();
+	}
+
+	/**
+	 * The skills only identifying modifications that are no player skills, e.g. offensive assists.
+	 */
+	private List<Skill> skillsWithoutOwner(Game game) {
+		SkillFactory skillFactory = game.getFactory(FactoryType.Factory.SKILL);
+		return skillFactory.getSkills().stream()
+			.filter(skill -> modifications(skill).stream().anyMatch(modification -> !modification.isPlayerSkill()))
+			.collect(Collectors.toList());
 	}
 
 	private boolean isEligible(InjuryChainContext context, InjuryNode node, DecisionGroup group,
