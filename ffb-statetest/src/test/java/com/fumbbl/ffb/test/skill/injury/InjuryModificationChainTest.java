@@ -18,6 +18,8 @@ import com.fumbbl.ffb.net.commands.ClientCommandBlock;
 import com.fumbbl.ffb.net.commands.ClientCommandFoul;
 import com.fumbbl.ffb.net.commands.ClientCommandInjuryModificationChoice;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
+import com.fumbbl.ffb.option.GameOptionBoolean;
+import com.fumbbl.ffb.option.GameOptionId;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.step.IStep;
 import com.fumbbl.ffb.server.step.StepId;
@@ -32,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -679,12 +682,11 @@ public class InjuryModificationChainTest {
 	}
 
 	@Test
-	public void offensiveFoulAssistsAreAppliedUnlessDisabledByTheFoulingCoach() {
-		for (String setting : new String[]{null, CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_YES}) {
+	public void offensiveAssistsAreAppliedAutomaticallyUnlessTheFoulingCoachAsksForThem() {
+		for (String setting : new String[]{null, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ALWAYS}) {
 			GameState state = setUpAssistedFoul(false, 9);
-			state.setGameplaySetting(true, CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS, setting);
-			state.setGameplaySetting(false, CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS,
-				CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_NO);
+			state.setGameplaySetting(true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS, setting);
+			askFor(state, false, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
 			// armour 8 +1 assist breaks AV 9
 			TestRolls.on(state).armor(5, 3).injury(2, 1);
 			foul(state);
@@ -695,9 +697,70 @@ public class InjuryModificationChainTest {
 	}
 
 	@Test
-	public void offensiveFoulAssistsAreIgnoredWhenDisabled() {
+	public void optionalOffensiveAssistsBreakArmourWhenAccepted() {
 		GameState state = setUpAssistedFoul(false, 9);
-		disableOffensiveFoulAssists(state);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		TestRolls.on(state).armor(5, 3).injury(2, 1);
+		foul(state);
+
+		DialogInjuryModificationChoiceParameter dialog = selectionDialog(state);
+		assertEquals(1, dialog.getOptions().size());
+		assertEquals("Breaks Armour", option(dialog, "Offensive Assists").getDescription());
+		assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
+
+		choose(state, "Offensive Assists");
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void declinedOffensiveAssistsKeepArmourIntact() {
+		GameState state = setUpAssistedFoul(false, 9);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		TestRolls.on(state).armor(5, 3);
+		foul(state);
+
+		selectionDialog(state);
+		choose(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void optionalOffensiveAssistsAreNotOfferedWhenTheyChangeNothing() {
+		// armour 7 +1 assist holds AV 9, armour 9 breaks it without assists
+		for (int die : new int[]{2, 4}) {
+			GameState state = setUpAssistedFoul(false, 9);
+			askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+			TestRolls.on(state).armor(5, die).injury(2, 1);
+			foul(state);
+
+			assertNull(state.getGame().getDialogParameter());
+			assertEquals(die == 2 ? PlayerState.PRONE : PlayerState.STUNNED, playerState(state, "away1").getBase());
+		}
+	}
+
+	@Test
+	public void optionalOffensiveAssistsCancelDefensiveAssists() {
+		GameState state = setUpAssistedFoul(true, 8);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		// armour 8 -1 defensive assist holds AV 8, the offensive assist cancels it
+		TestRolls.on(state).armor(5, 3).injury(2, 1);
+		foul(state);
+
+		selectionDialog(state);
+		choose(state, "Offensive Assists");
+
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void optionalOffensiveAssistsAreNotOfferedWhenDefensiveAssistsStillPreventTheBreak() {
+		GameState state = setUpAssistedFoul(true, 9);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		// armour 8 +1 -1 holds AV 9
 		TestRolls.on(state).armor(5, 3);
 		foul(state);
 
@@ -706,10 +769,10 @@ public class InjuryModificationChainTest {
 	}
 
 	@Test
-	public void defensiveFoulAssistsStillCountWhenOffensiveOnesAreDisabled() {
-		GameState state = setUpAssistedFoul(true, 8);
-		disableOffensiveFoulAssists(state);
-		// armour 8 -1 defensive assist holds AV 8
+	public void optionalOffensiveAssistsAreNotOfferedAgainstIronHardSkin() {
+		GameState state = setUpAssistedFoul(false, 9, attacker -> {
+		}, defender -> defender.skill("Iron Hard Skin"));
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
 		TestRolls.on(state).armor(5, 3);
 		foul(state);
 
@@ -717,9 +780,223 @@ public class InjuryModificationChainTest {
 		assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
 	}
 
-	private void disableOffensiveFoulAssists(GameState state) {
-		state.setGameplaySetting(true, CommonProperty.SETTING_OFFENSIVE_FOUL_ASSISTS,
-			CommonPropertyValue.SETTING_OFFENSIVE_FOUL_ASSISTS_NO);
+	@Test
+	public void optionalOffensiveAssistsAndDirtyPlayerAreCombinedWhenBothAreNeeded() {
+		GameState state = setUpAssistedFoul(false, 10, attacker -> attacker.skill("Dirty Player"), defender -> {
+		});
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_DIRTY_PLAYER);
+		// armour 8 +1 +1 breaks AV 10
+		TestRolls.on(state).armor(5, 3).injury(2, 1);
+		foul(state);
+
+		assertEquals(Collections.singletonList("Dirty Player + Offensive Assists"),
+			selectionDialog(state).getOptions().stream().map(InjuryModificationOption::getLabel).collect(Collectors.toList()));
+		choose(state, "Dirty Player", "Offensive Assists");
+
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void optionalOffensiveAssistsKeepAutomaticDirtyPlayerForTheInjuryRoll() {
+		GameState state = setUpAssistedFoul(false, 9, attacker -> attacker.skill("Dirty Player"), defender -> {
+		});
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		// either breaks armour 8, injury 7 +1 from Dirty Player knocks out
+		TestRolls.on(state).armor(5, 3).injury(4, 3);
+		foul(state);
+
+		assertNotNull(option(selectionDialog(state), "Dirty Player"));
+		choose(state, "Offensive Assists");
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void automaticDirtyPlayerStaysAutomaticWhenOffensiveAssistsAreNotNeeded() {
+		GameState state = setUpAssistedFoul(true, 8, attacker -> attacker.skill("Dirty Player"), defender -> {
+		});
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		// armour 9 -1 breaks AV 8 without any help, Dirty Player applies to injury 7
+		TestRolls.on(state).armor(5, 4).injury(4, 3);
+		foul(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void optionalOffensiveAssistsAreOfferedAfterAnOldProReRoll() {
+		GameState state = setUpAssistedFoul(false, 9, attacker -> attacker.skill("Pro").skill("Old Pro"), defender -> {
+		});
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		// armour 3 holds, Old Pro can only reach 8 and needs the assist to break AV 9
+		// the re-rolled die and the injury are rolled up front, the Pro roll follows
+		TestRolls.on(state).armor(2, 1).general(6).injury(2, 1).general(6);
+		foul(state);
+
+		assertEquals("Old Pro", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "home1", "Old Pro", true));
+		selectionDialog(state);
+		choose(state, "Offensive Assists");
+
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void acceptedOffensiveAssistsAreKeptForADwarfenGritReRoll() {
+		GameState state = setUpAssistedFoul(false, 9, attacker -> {
+		}, defender -> defender.skill("Dwarfen Grit"));
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		// both armour rolls are 8 and only break AV 9 with the assist
+		TestRolls.on(state).armor(5, 3).injury(2, 1).armor(6, 2);
+		foul(state);
+
+		choose(state, "Offensive Assists");
+		assertEquals("Dwarfen Grit", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "away1", "Dwarfen Grit", true));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void optionalOffensiveAssistsKeepAutomaticDirtyPlayerForTheInjuryRollAfterADwarfenGritReRoll() {
+		GameState state = setUpAssistedFoul(false, 9, attacker -> attacker.skill("Dirty Player"),
+			defender -> defender.skill("Dwarfen Grit"));
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		// armour 9 breaks without any help, the re-rolled 8 needs the assist or Dirty Player
+		TestRolls.on(state).armor(5, 4).injury(4, 3).armor(5, 3);
+		foul(state);
+
+		assertEquals("Dwarfen Grit", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "away1", "Dwarfen Grit", true));
+
+		assertNotNull(option(selectionDialog(state), "Dirty Player"));
+		choose(state, "Offensive Assists");
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void oldProIsOfferedWhenItNeedsAnOptionalDirtyPlayerToBreakArmour() {
+		for (String setting : new String[]{CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK,
+			CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK}) {
+			GameState state = setUpFoul(attacker -> attacker.skill("Dirty Player").skill("Pro").skill("Old Pro"), 9);
+			foulSetting(state, setting);
+			// armour 3 holds, Old Pro can only reach 8 and needs Dirty Player to break AV 9
+			TestRolls.on(state).armor(2, 1).general(6).injury(2, 1).general(6);
+			foul(state);
+
+			assertEquals("Old Pro", skillUseDialog(state).getSkill().getName());
+			StepEngine.respond(state, useSkill(state, "home1", "Old Pro", true));
+			assertEquals("Dirty Player", skillUseDialog(state).getSkill().getName());
+			StepEngine.respond(state, useSkill(state, "home1", "Dirty Player", true));
+
+			assertNull(state.getGame().getDialogParameter());
+			assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase(), setting);
+		}
+	}
+
+	@Test
+	public void oldProIsOfferedWhenItNeedsAnOptionalSneakyPairToBreakArmour() {
+		GameState state = setUpSneakyPair(PlayerState.PRONE, 9, attacker -> attacker.skill("Pro").skill("Old Pro"),
+			defender -> {
+			});
+		foulSetting(state, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK);
+		// the partner's assist is set to be asked for as well, it could replace A Sneaky Pair
+		askFor(state, true, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
+		TestRolls.on(state).armor(1, 1).general(6).injury(2, 1).general(6);
+		foul(state);
+
+		// Old Pro reaches 7, A Sneaky Pair and the assist add 2
+		assertEquals("Old Pro", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "home1", "Old Pro", true));
+		choose(state, "A Sneaky Pair", "Offensive Assists");
+
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void oldProIsNotOfferedWhenAnOptionalDirtyPlayerCannotHelpEither() {
+		GameState state = setUpFoul(attacker -> attacker.skill("Dirty Player").skill("Pro").skill("Old Pro"), 10);
+		foulSetting(state, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK);
+		// Old Pro can only reach 8, Dirty Player 9
+		TestRolls.on(state).armor(2, 1);
+		foul(state);
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void automaticDirtyPlayerNeededForOldProIsAppliedWithoutAsking() {
+		GameState state = setUpFoul(attacker -> attacker.skill("Dirty Player").skill("Pro").skill("Old Pro"), 9);
+		TestRolls.on(state).armor(2, 1).general(6).injury(2, 1).general(6);
+		foul(state);
+
+		assertEquals("Old Pro", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "home1", "Old Pro", true));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void oldProIsOfferedWhenItNeedsAnOptionalMightyBlowToBreakArmour() {
+		// armour 3 holds, Old Pro can only reach 8 and needs Mighty Blow to break AV 9
+		assertOldProIsFollowedBy("Mighty Blow", CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW, 9);
+	}
+
+	@Test
+	public void oldProIsOfferedWhenItNeedsOptionalClawsToBreakArmour() {
+		// armour 3 holds, Old Pro can only reach 8 and needs Claws to break AV 10
+		assertOldProIsFollowedBy("Claws", CommonProperty.SETTING_OPTIONAL_CLAWS, 10);
+	}
+
+	private void assertOldProIsFollowedBy(String skillName, CommonProperty setting, int defenderArmour) {
+		GameState state = setUpBothDown(attacker -> attacker.skill(skillName).skill("Pro").skill("Old Pro"), defender -> {
+		}, defenderArmour);
+		askFor(state, true, setting);
+		TestRolls.on(state).armor(2, 1).general(6).injury(2, 1).general(6);
+		blockBothDown(state);
+
+		assertEquals("Old Pro", skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "home1", "Old Pro", true));
+		assertEquals(skillName, skillUseDialog(state).getSkill().getName());
+		StepEngine.respond(state, useSkill(state, "home1", skillName, true));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "away1").getBase());
+	}
+
+	@Test
+	public void oldProIsOnlyOfferedWithOptionalMightyBlowOnTopOfClawsIfTheyStack() {
+		for (boolean doesNotStack : new boolean[]{true, false}) {
+			GameState state = setUpBothDown(attacker -> attacker.skill("Claws").skill("Mighty Blow").skill("Pro")
+				.skill("Old Pro"), defender -> {
+			}, 9);
+			state.getGame().getOptions().addOption(
+				new GameOptionBoolean(GameOptionId.CLAW_DOES_NOT_STACK).setValue(doesNotStack));
+			askFor(state, true, CommonProperty.SETTING_OPTIONAL_MIGHTY_BLOW);
+			// Old Pro can only reach 7, which needs both Claws and Mighty Blow
+			TestRolls.on(state).armor(1, 1).general(6).injury(2, 1);
+			blockBothDown(state);
+
+			if (doesNotStack) {
+				assertNull(state.getGame().getDialogParameter());
+				assertEquals(PlayerState.PRONE, playerState(state, "away1").getBase());
+			} else {
+				assertEquals("Old Pro", skillUseDialog(state).getSkill().getName());
+			}
+		}
+	}
+
+	private void choose(GameState state, String... skillNames) {
+		StepEngine.respond(state, new ClientCommandInjuryModificationChoice(
+			Arrays.stream(skillNames).map(name -> skill(state, name)).collect(Collectors.toList())));
 	}
 
 	@Test
@@ -968,14 +1245,21 @@ public class InjuryModificationChainTest {
 	}
 
 	private GameState setUpAssistedFoul(boolean defensiveAssist, int defenderArmour) {
+		return setUpAssistedFoul(defensiveAssist, defenderArmour, attacker -> {
+		}, defender -> {
+		});
+	}
+
+	private GameState setUpAssistedFoul(boolean defensiveAssist, int defenderArmour,
+		Consumer<GameStateBuilder.PlayerDef> attackerSkills, Consumer<GameStateBuilder.PlayerDef> defenderSkills) {
 		return new GameStateBuilder(testServer.getGameState())
 			.withRule("BB2025")
 			.withTeam(true, team -> team
-				.player("home1", player -> player.at(7, 7).stats(6, 3, 3, 5, 8))
+				.player("home1", player -> attackerSkills.accept(player.at(7, 7).stats(6, 3, 3, 5, 8)))
 				.player("home2", player -> player.at(9, 7).stats(6, 3, 3, 5, 8)))
 			.withTeam(false, team -> {
-				team.player("away1", player -> player.at(8, 7).stats(6, 3, 3, 5, defenderArmour)
-					.state(new PlayerState(PlayerState.PRONE).changeActive(true)));
+				team.player("away1", player -> defenderSkills.accept(player.at(8, 7).stats(6, 3, 3, 5, defenderArmour)
+					.state(new PlayerState(PlayerState.PRONE).changeActive(true))));
 				if (defensiveAssist) {
 					team.player("away2", player -> player.at(6, 7).stats(6, 3, 3, 5, 8));
 				}
@@ -1059,6 +1343,22 @@ public class InjuryModificationChainTest {
 
 	private void askFor(GameState state, boolean home, CommonProperty setting) {
 		state.setGameplaySetting(home, setting, CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK);
+	}
+
+	@Test
+	public void ramIsOfferedInsteadOfAutomaticMightyBlowAfterADwarfenGritReRoll() {
+		GameState state = setUpBothDown(attacker -> attacker.skill("Mighty Blow").skill("Ram"),
+			defender -> defender.skill("Dwarfen Grit"), 9);
+		// armour 9 breaks without any help, the re-rolled 8 needs Ram or Mighty Blow, which knocks out on injury 7
+		TestRolls.on(state).armor(5, 4).injury(4, 3).armor(5, 3);
+		blockBothDown(state);
+		StepEngine.respond(state, useSkill(state, "away1", "Dwarfen Grit", true));
+
+		assertNotNull(option(selectionDialog(state), "Mighty Blow"));
+		choose(state, "Ram");
+
+		assertTrue(skillUsed(state, "home1", "Ram"));
+		assertEquals(PlayerState.KNOCKED_OUT, playerState(state, "away1").getBase());
 	}
 
 	private GameState setUpBothDown(Consumer<GameStateBuilder.PlayerDef> attacker,

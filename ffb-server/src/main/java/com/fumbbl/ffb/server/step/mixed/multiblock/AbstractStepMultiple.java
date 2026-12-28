@@ -40,7 +40,8 @@ public abstract class AbstractStepMultiple extends AbstractStep implements HasId
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			if (pReceivedCommand.getId() == NetCommandId.CLIENT_PLAYER_CHOICE) {
 				ClientCommandPlayerChoice commandPlayerChoice = (ClientCommandPlayerChoice) pReceivedCommand.getCommand();
-				if (commandPlayerChoice.getPlayerChoiceMode() == PlayerChoiceMode.LORD_OF_CHAOS) {
+				if (commandPlayerChoice.getPlayerChoiceMode() == PlayerChoiceMode.LORD_OF_CHAOS
+					&& commandValidationMechanic().acceptsSingleUseReRollPlayer(this, pReceivedCommand)) {
 					state().setId(commandPlayerChoice.getPlayerId());
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 				}

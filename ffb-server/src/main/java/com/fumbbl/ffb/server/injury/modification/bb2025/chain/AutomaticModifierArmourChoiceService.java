@@ -8,7 +8,9 @@ import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.model.skill.SkillUsageType;
 import com.fumbbl.ffb.modifiers.ArmorModifier;
+import com.fumbbl.ffb.server.util.bb2025.FoulAssistService;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -19,7 +21,8 @@ import java.util.stream.Collectors;
 /**
  * The automatically applied armour modifiers of Mighty Blow on blocks, and of Dirty Player and A Sneaky Pair on fouls,
  * are offered on the armour roll instead, if the attacker could use an unused skill limited to once per drive, half
- * or game on that roll. The coach then decides which skill to spend. Otherwise they stay automatic. The skills always
+ * or game or offensive assists they are asked for on that roll. The coach then decides what to spend, e.g. assists to
+ * keep Dirty Player for the injury roll. Otherwise they stay automatic. The skills always
  * stay automatic on the injury roll, their injury modifiers apply whenever their armour modifiers were not used.
  */
 public class AutomaticModifierArmourChoiceService {
@@ -36,6 +39,7 @@ public class AutomaticModifierArmourChoiceService {
 	private final InjuryNodeEvaluationService evaluationService;
 	private final InjuryModificationCandidateService candidateService;
 	private final InjuryModificationCombinationService combinationService;
+	private final FoulAssistService foulAssistService = new FoulAssistService();
 
 	public AutomaticModifierArmourChoiceService(InjuryNodeEvaluationService evaluationService,
 		InjuryModificationCandidateService candidateService, InjuryModificationCombinationService combinationService) {
@@ -45,35 +49,42 @@ public class AutomaticModifierArmourChoiceService {
 	}
 
 	/**
-	 * Takes the automatically applied modifiers off the armour roll of the evaluated root and offers their skills
-	 * there, if an option of the attacker's armour decision then contains a limited skill.
+	 * Takes the automatically applied modifiers off the armour roll of the evaluated node, the root or a re-rolled
+	 * armour, and offers their skills there, if an option of the attacker's armour decision then contains a limited skill
+	 * or optional assists.
 	 */
-	public void decide(InjuryChainContext context, InjuryContext template, InjuryNode root) {
+	public void decide(InjuryChainContext context, InjuryContext template, InjuryNode node) {
 		InjuryTree tree = context.getTree();
 		String attackerId = tree.getAttackerRoleId();
-		InjuryContext rootContext = root.getContext();
-		if (attackerId == null || !attackerId.equals(rootContext.fAttackerId) || rootContext.getArmorRoll() == null) {
+		InjuryContext nodeContext = node.getContext();
+		if (attackerId == null || !attackerId.equals(nodeContext.fAttackerId) || nodeContext.getArmorRoll() == null) {
 			return;
 		}
 		Player<?> attacker = context.getGame().getPlayerById(attackerId);
-		List<ArmorModifier> automatic = automaticModifiers(rootContext);
+		List<ArmorModifier> automatic = automaticModifiers(nodeContext);
 		if (attacker == null || automatic.isEmpty()) {
 			return;
 		}
 		List<Skill> automaticSkills = automatic.stream().map(ArmorModifier::getRegisteredTo).distinct()
 			.collect(Collectors.toList());
-		List<Skill> limitedSkills = limitedArmourSkills(attacker, automaticSkills, rootContext.fInjuryType);
+		List<Skill> limitedSkills = limitedArmourSkills(attacker, automaticSkills, nodeContext.fInjuryType);
+		if (nodeContext.fInjuryType.isFoul() && foulAssistService.isOptional(context.getGameState(), attacker)) {
+			limitedSkills.add(foulAssistService.assistSkill(context.getGame()));
+		}
 		if (limitedSkills.isEmpty()) {
 			return;
 		}
 
-		root.getRemovedArmourModifiers().addAll(automatic);
-		automaticSkills.forEach(tree::offerOnArmour);
-		evaluationService.evaluate(context, template, root);
-		if (!limitedSkillOffered(context, template, root, attackerId, limitedSkills)) {
-			root.getRemovedArmourModifiers().removeAll(automatic);
-			automaticSkills.forEach(tree::removeOfferOnArmour);
-			evaluationService.evaluate(context, template, root);
+		node.getRemovedArmourModifiers().addAll(automatic);
+		// offers are shared by the whole tree, keep those of other nodes
+		List<Skill> newlyOffered = automaticSkills.stream().filter(skill -> !tree.isOfferedOnArmour(skill))
+			.collect(Collectors.toList());
+		newlyOffered.forEach(tree::offerOnArmour);
+		evaluationService.evaluate(context, template, node);
+		if (!limitedSkillOffered(context, template, node, attackerId, limitedSkills)) {
+			node.getRemovedArmourModifiers().removeAll(automatic);
+			newlyOffered.forEach(tree::removeOfferOnArmour);
+			evaluationService.evaluate(context, template, node);
 		}
 	}
 
@@ -111,6 +122,6 @@ public class AutomaticModifierArmourChoiceService {
 				.anyMatch(modification -> modification.ownerSide() == OwnerSide.ATTACKER
 					&& modification.phases().contains(InjuryPhase.ARMOUR)
 					&& modification.isValidType(injuryType)))
-			.collect(Collectors.toList());
+			.collect(Collectors.toCollection(ArrayList::new));
 	}
 }

@@ -15,7 +15,7 @@ import com.fumbbl.ffb.model.skill.Skill;
 import java.util.ArrayList;
 import java.util.List;
 
-public class DialogSelectSkillParameter implements IDialogParameter {
+public class DialogSelectSkillParameter implements PlayerDialogParameter {
 
 	private final List<Skill> skills = new ArrayList<>();
 	private String playerId;

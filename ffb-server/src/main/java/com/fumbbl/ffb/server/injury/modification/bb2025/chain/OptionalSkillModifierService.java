@@ -23,7 +23,7 @@ import java.util.Optional;
  * BB2025: regular skills the coach owning them can choose to be asked for in the skill settings. Their modifiers are
  * excluded from the base evaluation of the injury types and offered as chain modifications instead. Without injury
  * modification chains or with the skill set to be used automatically nothing changes. A Sneaky Pair shares the setting
- * of Dirty Player on fouls and has its own setting for stabs.
+ * of Dirty Player on fouls and has its own setting for stabs. Offensive assists on fouls are treated like such a skill.
  */
 public class OptionalSkillModifierService {
 
@@ -37,6 +37,7 @@ public class OptionalSkillModifierService {
 		SETTINGS.put(NamedProperties.affectsEitherArmourOrInjuryOnTtm, CommonProperty.SETTING_OPTIONAL_LETHAL_FLIGHT);
 		SETTINGS.put(NamedProperties.affectsEitherArmourOrInjuryOnDodge, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
 		SETTINGS.put(NamedProperties.affectsEitherArmourOrInjuryOnJump, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+		SETTINGS.put(NamedProperties.appliesOffensiveFoulAssists, CommonProperty.SETTING_OPTIONAL_FOUL_ASSISTS);
 	}
 
 	/**

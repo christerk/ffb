@@ -76,6 +76,14 @@ public abstract class ChainableInjuryModification {
 		return false;
 	}
 
+	/**
+	 * Whether this is a skill the player has to own. Otherwise it is available to every player it applies to and not
+	 * presented as a skill, {@link #getSkill()} then only identifies it in options, commands and reports.
+	 */
+	public boolean isPlayerSkill() {
+		return true;
+	}
+
 	public boolean isValidType(InjuryType injuryType) {
 		return injuryType != null && (validForAllInjuryTypes || validInjuryTypes.contains(injuryType.getClass()));
 	}

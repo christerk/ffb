@@ -19,6 +19,7 @@ import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.net.ReplaySessionManager;
 import com.fumbbl.ffb.server.net.ServerCommunication;
 import com.fumbbl.ffb.util.ArrayTool;
+import com.fumbbl.ffb.util.StringTool;
 import org.eclipse.jetty.websocket.api.Session;
 
 import java.util.Arrays;
@@ -43,6 +44,26 @@ public class ServerCommandHandlerJoinReplay extends ServerCommandHandler {
 		ReplaySessionManager sessionManager = getServer().getReplaySessionManager();
 		ServerCommunication communication = getServer().getCommunication();
 		ServerSketchManager sketchManager = getServer().getSketchManager();
+
+		if (clientCommandJoinReplay.getReplayName() == null) {
+			getServer().getDebugLog().log(IServerLogLevel.WARN, clientCommandJoinReplay.getGameId(),
+				"Rejected replay join request from coach " + clientCommandJoinReplay.getCoach() + ": replay name is missing");
+			return true;
+		}
+
+		if (clientCommandJoinReplay.getCoach() == null) {
+			getServer().getDebugLog().log(IServerLogLevel.WARN, clientCommandJoinReplay.getGameId(),
+				"Rejected replay join request: coach is missing");
+			return true;
+		}
+
+		String joinedReplay = sessionManager.replayNameForSession(receivedCommand.getSession());
+		if (StringTool.isProvided(joinedReplay)) {
+			getServer().getDebugLog().log(IServerLogLevel.WARN, clientCommandJoinReplay.getGameId(),
+				"Rejected replay join request from coach " + clientCommandJoinReplay.getCoach()
+					+ ": session already joined replay " + joinedReplay);
+			return true;
+		}
 
 		synchronized (sessionManager) {
 			ReplayCache replayCache = getServer().getReplayCache();

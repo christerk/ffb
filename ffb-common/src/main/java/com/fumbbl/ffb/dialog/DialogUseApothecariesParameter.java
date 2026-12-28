@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class DialogUseApothecariesParameter implements IDialogParameter {
+public class DialogUseApothecariesParameter implements TeamDialogParameter {
 
 	private String teamId;
 	private List<InjuryDescription> injuryDescriptions = new ArrayList<>();

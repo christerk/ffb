@@ -77,7 +77,7 @@ public class InjuryNodeEvaluationService {
 	/**
 	 * With Claws among the modifiers the rule of {@link ClawArmourService} applies, like in the base evaluation of blocks.
 	 */
-	private boolean isArmourBroken(GameState gameState, InjuryContext injuryContext) {
+	boolean isArmourBroken(GameState gameState, InjuryContext injuryContext) {
 		DiceInterpreter interpreter = DiceInterpreter.getInstance();
 		Optional<ArmorModifier> claws = Arrays.stream(injuryContext.getArmorModifiers())
 			.filter(modifier -> modifier.isRegisteredToSkillWithProperty(NamedProperties.reducesArmourToFixedValue))

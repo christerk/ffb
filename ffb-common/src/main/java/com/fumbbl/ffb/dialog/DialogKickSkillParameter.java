@@ -12,7 +12,7 @@ import com.fumbbl.ffb.json.UtilJson;
  * 
  * @author Kalimar
  */
-public class DialogKickSkillParameter implements IDialogParameter {
+public class DialogKickSkillParameter implements PlayerDialogParameter {
 
 	private String fPlayerId;
 	private FieldCoordinate fBallCoordinate;

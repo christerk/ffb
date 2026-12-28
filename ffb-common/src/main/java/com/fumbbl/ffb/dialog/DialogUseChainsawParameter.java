@@ -7,7 +7,7 @@ import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.IJsonOption;
 import com.fumbbl.ffb.json.UtilJson;
 
-public class DialogUseChainsawParameter implements IDialogParameter {
+public class DialogUseChainsawParameter implements TeamDialogParameter {
 
 	private String teamId;
 

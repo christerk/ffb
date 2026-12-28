@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
  * 
  * @author Kalimar
  */
-public class DialogUseApothecaryParameter implements IDialogParameter {
+public class DialogUseApothecaryParameter implements PlayerDialogParameter {
 
 	private String fPlayerId;
 	private PlayerState fPlayerState;

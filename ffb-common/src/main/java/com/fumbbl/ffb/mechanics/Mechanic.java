@@ -17,6 +17,6 @@ public interface Mechanic extends INamedObject {
 		APOTHECARY, THROW_IN,
 
 		// Server
-		ROLL, SETUP, STATE
+		ROLL, SETUP, STATE, COMMAND_VALIDATION
 	}
 }

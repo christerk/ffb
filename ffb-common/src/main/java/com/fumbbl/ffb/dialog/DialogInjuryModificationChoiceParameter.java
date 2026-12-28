@@ -16,7 +16,7 @@ import java.util.List;
  * Asks a coach which of several ways to modify an armour or injury roll should be used, if any.
  * The options are sorted by the server and must be shown in that order.
  */
-public class DialogInjuryModificationChoiceParameter implements IDialogParameter {
+public class DialogInjuryModificationChoiceParameter implements TeamDialogParameter {
 
 	private String teamId;
 	private String defenderId;

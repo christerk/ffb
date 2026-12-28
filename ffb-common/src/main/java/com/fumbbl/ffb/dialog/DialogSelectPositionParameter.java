@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public class DialogSelectPositionParameter implements IDialogParameter {
+public class DialogSelectPositionParameter implements TeamDialogParameter {
 
 	private final List<String> positions = new ArrayList<>();
 	private PositionChoiceMode positionChoiceMode;

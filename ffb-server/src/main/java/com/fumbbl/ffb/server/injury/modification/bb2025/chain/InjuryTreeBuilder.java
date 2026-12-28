@@ -18,6 +18,7 @@ public class InjuryTreeBuilder {
 	private final InjuryModificationCandidateService candidateService;
 	private final InjuryModificationCombinationService combinationService;
 	private final DecisionGroupService groupService;
+	private final AutomaticModifierArmourChoiceService automaticModifierService;
 
 	public InjuryTreeBuilder() {
 		this(new InjuryNodeEvaluationService(), new InjuryModificationOrderingService());
@@ -36,6 +37,8 @@ public class InjuryTreeBuilder {
 		this.candidateService = candidateService;
 		this.combinationService = combinationService;
 		this.groupService = groupService;
+		this.automaticModifierService =
+			new AutomaticModifierArmourChoiceService(evaluationService, candidateService, combinationService);
 	}
 
 	public InjuryTree build(GameState gameState, ModificationAwareInjuryTypeServer<?> typeServer, InjuryContext template,
@@ -48,8 +51,7 @@ public class InjuryTreeBuilder {
 			fromCoordinate);
 		InjuryNode root = tree.addNode(new InjuryNode());
 		evaluationService.evaluate(context, template, root);
-		new AutomaticModifierArmourChoiceService(evaluationService, candidateService, combinationService)
-			.decide(context, template, root);
+		automaticModifierService.decide(context, template, root);
 		expand(context, template, root);
 		tree.setCurrentId(root.getId());
 		return tree;
@@ -78,6 +80,9 @@ public class InjuryTreeBuilder {
 				}
 				InjuryNode child = tree.addNode(builtOption.getChild());
 				child.setParentId(node.getId());
+				if (child.isArmourReRolled() && !node.isArmourReRolled()) {
+					automaticModifierService.decide(context, template, child);
+				}
 				group.addEdge(new DecisionEdge(builtOption.getOption(), child.getId()));
 				children.add(child);
 			}

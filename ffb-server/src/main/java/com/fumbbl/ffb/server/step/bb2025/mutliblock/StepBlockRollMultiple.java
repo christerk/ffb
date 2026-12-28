@@ -46,6 +46,7 @@ import com.fumbbl.ffb.report.mixed.ReportBlockReRoll;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.mechanic.RollMechanic;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
+import com.fumbbl.ffb.server.step.AbstractStep;
 import com.fumbbl.ffb.server.step.IStepLabel;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
@@ -53,9 +54,7 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
-import com.fumbbl.ffb.server.step.mixed.multiblock.AbstractStepMultiple;
 import com.fumbbl.ffb.server.step.generator.Sequence;
-import com.fumbbl.ffb.server.step.mixed.SingleReRollUseState;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
@@ -78,7 +77,7 @@ import java.util.stream.Collectors;
 import static com.fumbbl.ffb.server.step.StepParameter.from;
 
 @RulesCollection(RulesCollection.Rules.BB2025)
-public class StepBlockRollMultiple extends AbstractStepMultiple {
+public class StepBlockRollMultiple extends AbstractStep {
 
 	private State state = new State();
 	private final Set<StepParameterKey> parameterToConsume = new HashSet<>();
@@ -92,12 +91,6 @@ public class StepBlockRollMultiple extends AbstractStepMultiple {
 	public StepBlockRollMultiple(GameState pGameState, StepAction defaultStepResult) {
 		super(pGameState, defaultStepResult);
 	}
-
-	@Override
-	protected SingleReRollUseState state() {
-		return state;
-	}
-
 
 	@Override
 	public StepId getId() {
@@ -163,9 +156,8 @@ public class StepBlockRollMultiple extends AbstractStepMultiple {
 						&& !isReRollSourceOffered(ReRolledActions.BLOCK, command.getReRollSource(), command.getTargetId())) {
 						break;
 					}
-					if (reRollSourceSuccessfully(command.getReRollSource())) {
-						stepCommandStatus = StepCommandStatus.EXECUTE_STEP;
-					}
+					state.reRollSource = command.getReRollSource();
+					stepCommandStatus = StepCommandStatus.EXECUTE_STEP;
 
 					state.selectedTarget = command.getTargetId();
 					state.blockRolls.stream().filter(roll -> roll.getTargetId().equals(command.getTargetId()))
@@ -544,11 +536,11 @@ public class StepBlockRollMultiple extends AbstractStepMultiple {
 		return this;
 	}
 
-	private static class State implements IJsonSerializable, SingleReRollUseState {
+	private static class State implements IJsonSerializable {
 		private List<BlockRollProperties> blockRolls = new ArrayList<>();
 		private boolean firstRun = true, attackerTeamSelects = true;
 		private ReRollSource reRollSource;
-		private String selectedTarget, playerIdForSingleUseReRoll;
+		private String selectedTarget;
 
 		@Override
 		public JsonObject toJsonValue() {
@@ -560,7 +552,6 @@ public class StepBlockRollMultiple extends AbstractStepMultiple {
 			IJsonOption.FIRST_RUN.addTo(jsonObject, firstRun);
 			IJsonOption.RE_ROLL_SOURCE.addTo(jsonObject, reRollSource);
 			IJsonOption.ATTACKER_SELECTS.addTo(jsonObject, attackerTeamSelects);
-			IJsonOption.PLAYER_ID_SINGLE_USE_RE_ROLL.addTo(jsonObject, playerIdForSingleUseReRoll);
 			return jsonObject;
 		}
 
@@ -574,23 +565,7 @@ public class StepBlockRollMultiple extends AbstractStepMultiple {
 			firstRun = IJsonOption.FIRST_RUN.getFrom(source, jsonObject);
 			reRollSource = (ReRollSource) IJsonOption.RE_ROLL_SOURCE.getFrom(source, jsonObject);
 			attackerTeamSelects = IJsonOption.ATTACKER_SELECTS.getFrom(source, jsonObject);
-			playerIdForSingleUseReRoll = IJsonOption.PLAYER_ID_SINGLE_USE_RE_ROLL.getFrom(source, jsonObject);
 			return this;
-		}
-
-		@Override
-		public void setReRollSource(ReRollSource reRollSource) {
-			this.reRollSource = reRollSource;
-		}
-
-		@Override
-		public String getId() {
-			return playerIdForSingleUseReRoll;
-		}
-
-		@Override
-		public void setId(String playerId) {
-			playerIdForSingleUseReRoll = playerId;
 		}
 	}
 }

@@ -14,7 +14,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class DialogReRollPropertiesParameter implements IDialogParameter, HasReRollProperties {
+public class DialogReRollPropertiesParameter implements PlayerDialogParameter, HasReRollProperties {
 
 	private String playerId, defaultValueKey;
 	private ReRolledAction reRolledAction;
