@@ -16,8 +16,8 @@ import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.IconCache;
 import com.fumbbl.ffb.client.PlayerIconFactory;
-import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.UserInterface;
+import com.fumbbl.ffb.client.util.UtilClientGraphics;
 import com.fumbbl.ffb.inducement.Card;
 import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.mechanics.SkillMechanic;
@@ -37,6 +37,7 @@ import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 
 import javax.swing.JPanel;
+
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -83,15 +84,14 @@ public class PlayerDetailComponent extends JPanel {
 
 	private Dimension size;
 	private final DimensionProvider dimensionProvider;
-	private final StyleProvider styleProvider;
 	private Font skillUsedFont;
 
-	public PlayerDetailComponent(SideBarComponent pSideBar, DimensionProvider dimensionProvider, StyleProvider styleProvider, FontCache fontCache) {
+	public PlayerDetailComponent(SideBarComponent pSideBar, DimensionProvider dimensionProvider, FontCache fontCache) {
 		fSideBar = pSideBar;
 		this.fontCache = fontCache;
 		fRefreshNecessary = true;
 		this.dimensionProvider = dimensionProvider;
-		this.styleProvider = styleProvider;
+		setOpaque(false);
 	}
 
 	public void initLayout() {
@@ -109,46 +109,25 @@ public class PlayerDetailComponent extends JPanel {
 		fRefreshNecessary = true;
 	}
 
-	private void drawBackground() {
+	private void drawPlayerOverlay() {
 		Graphics2D g2d = fImage.createGraphics();
 		GraphicsEnhancer.applyAAHints(g2d);
+
 		IconCache iconCache = getSideBar().getClient().getUserInterface().getIconCache();
 
 		String swapSetting = fSideBar.getClient().getProperty(CommonProperty.SETTING_SWAP_TEAM_COLORS);
 		boolean swapColors = IClientPropertyValue.SETTING_SWAP_TEAM_COLORS_ON.equals(swapSetting);
 
-		if (styleProvider.getFrameBackground() == null) {
-			BufferedImage background;
+		Game game = getSideBar().getClient().getGame();
+		boolean homePlayer = (fPlayer.getTeam() == null) || game.getTeamHome().hasPlayer(fPlayer);
 
-			boolean homeSide = getSideBar().isHomeSide();
-			if (swapColors) {
-				homeSide = !homeSide;
-			}
-			if (homeSide) {
-				background = iconCache.getIconByProperty(IIconProperty.SIDEBAR_BACKGROUND_PLAYER_DETAIL_RED, dimensionProvider);
-			} else {
-				background =
-					iconCache.getIconByProperty(IIconProperty.SIDEBAR_BACKGROUND_PLAYER_DETAIL_BLUE, dimensionProvider);
-			}
-			g2d.drawImage(background, 0, 0, size.width, size.height, null);
-		} else {
-			g2d.setColor(styleProvider.getFrameBackground());
-			g2d.fillRect(0, 0, size.width, size.height);
-		}
-		if (fPlayer != null) {
-			BufferedImage overlay;
-			Game game = getSideBar().getClient().getGame();
-			boolean homePlayer = (fPlayer.getTeam() == null) || game.getTeamHome().hasPlayer(fPlayer);
-			if (swapColors) {
-				homePlayer = !homePlayer;
-			}
-			if (homePlayer) {
-				overlay = iconCache.getIconByProperty(IIconProperty.SIDEBAR_OVERLAY_PLAYER_DETAIL_RED, dimensionProvider);
-			} else {
-				overlay = iconCache.getIconByProperty(IIconProperty.SIDEBAR_OVERLAY_PLAYER_DETAIL_BLUE, dimensionProvider);
-			}
-			g2d.drawImage(overlay, 0, 0, size.width, size.height, null);
-		}
+		String property = homePlayer != swapColors
+				? IIconProperty.SIDEBAR_OVERLAY_PLAYER_DETAIL_RED
+				: IIconProperty.SIDEBAR_OVERLAY_PLAYER_DETAIL_BLUE;
+
+		BufferedImage overlay = iconCache.getIconByProperty(property, dimensionProvider);
+		g2d.drawImage(overlay, 0, 0, size.width, size.height, null);
+
 		g2d.dispose();
 	}
 
@@ -611,8 +590,9 @@ public class PlayerDetailComponent extends JPanel {
 		}
 		if (fRefreshNecessary) {
 			fPlayer = getDisplayedPlayer(displayMode);
-			drawBackground();
+			UtilClientGraphics.clearImage(fImage);
 			if (fPlayer != null) {
+				drawPlayerOverlay();
 				drawPlayerName();
 				drawPlayerPortraitAndPosition();
 				drawPlayerStats();

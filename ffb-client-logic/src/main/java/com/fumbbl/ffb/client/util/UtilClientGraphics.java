@@ -2,9 +2,11 @@ package com.fumbbl.ffb.client.util;
 
 import com.fumbbl.ffb.client.StyleProvider;
 
+import java.awt.AlphaComposite;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.geom.Rectangle2D;
+import java.awt.image.BufferedImage;
 
 /**
  * @author Kalimar
@@ -22,6 +24,13 @@ public class UtilClientGraphics {
 		FontMetrics metrics = pG2d.getFontMetrics();
 		Rectangle2D bounds = metrics.getStringBounds(pText, pG2d);
 		return ((pWidth - (int) bounds.getWidth()) / 2);
+	}
+
+	public static void clearImage(BufferedImage image) {
+		Graphics2D g2d = image.createGraphics();
+		g2d.setComposite(AlphaComposite.Clear);
+		g2d.fillRect(0, 0, image.getWidth(), image.getHeight());
+		g2d.dispose();
 	}
 
 }

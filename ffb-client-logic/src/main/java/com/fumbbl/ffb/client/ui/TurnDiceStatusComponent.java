@@ -1,9 +1,7 @@
 package com.fumbbl.ffb.client.ui;
 
 import com.fumbbl.ffb.ClientMode;
-import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.FactoryType;
-import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.TurnMode;
@@ -111,6 +109,7 @@ public class TurnDiceStatusComponent extends JPanel
 		fRefreshNecessary = true;
 		this.dimensionProvider = dimensionProvider;
 		this.styleProvider = styleProvider;
+		setOpaque(false);
 	}
 
 	public void initLayout() {
@@ -138,32 +137,6 @@ public class TurnDiceStatusComponent extends JPanel
 
 	private int statusTextWidth() {
 		return size.width - dimensionProvider.scale(10);
-	}
-
-	private void drawBackground() {
-		Graphics2D g2d = fImage.createGraphics();
-		if (styleProvider.getFrameBackground() == null) {
-			IconCache iconCache = getSideBar().getClient().getUserInterface().getIconCache();
-			BufferedImage background;
-
-			String swapSetting = fSideBar.getClient().getProperty(CommonProperty.SETTING_SWAP_TEAM_COLORS);
-			boolean swapColors = IClientPropertyValue.SETTING_SWAP_TEAM_COLORS_ON.equals(swapSetting);
-
-			boolean homeSide = getSideBar().isHomeSide();
-			if (swapColors) {
-				homeSide = !homeSide;
-			}
-			if (homeSide) {
-				background = iconCache.getIconByProperty(IIconProperty.SIDEBAR_BACKGROUND_TURN_DICE_STATUS_RED, dimensionProvider);
-			} else {
-				background = iconCache.getIconByProperty(IIconProperty.SIDEBAR_BACKGROUND_TURN_DICE_STATUS_BLUE, dimensionProvider);
-			}
-			g2d.drawImage(background, 0, 0, size.width, size.height, null);
-		} else {
-			g2d.setColor(styleProvider.getFrameBackground());
-			g2d.fillRect(0, 0, size.width, size.height);
-		}
-		g2d.dispose();
 	}
 
 	private void drawEndTurnButton() {
@@ -216,7 +189,9 @@ public class TurnDiceStatusComponent extends JPanel
 			IconCache iconCache = getSideBar().getClient().getUserInterface().getIconCache();
 			BufferedImage buttonImage = iconCache.getIconByProperty(
 					fButtonSelected ? IIconProperty.SIDEBAR_TURN_BUTTON_SELECTED : IIconProperty.SIDEBAR_TURN_BUTTON, dimensionProvider);
+			g2d.setComposite(AlphaComposite.Src);
 			g2d.drawImage(buttonImage, buttonArea.x, buttonArea.y, buttonArea.width, buttonArea.height, null);
+			g2d.setComposite(AlphaComposite.SrcOver);
 			g2d.setFont(buttonFont);
 			g2d.setColor(isEndTurnPending() ? Color.GRAY : Color.BLACK);
 			FontMetrics metrics = g2d.getFontMetrics();
@@ -388,7 +363,7 @@ public class TurnDiceStatusComponent extends JPanel
 			fWaitingForOpponent = game.isWaitingForOpponent();
 			fFinished = game.getFinished();
 			fEndTurnButtonHidden = clientData.isEndTurnButtonHidden();
-			drawBackground();
+			UtilClientGraphics.clearImage(fImage);
 			if (getSideBar().isHomeSide()) {
 				if (ClientMode.PLAYER == client.getMode()) {
 					if (fHomePlaying) {

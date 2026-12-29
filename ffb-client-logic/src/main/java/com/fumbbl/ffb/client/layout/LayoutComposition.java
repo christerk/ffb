@@ -45,6 +45,7 @@ final class LayoutComposition {
 
 	LayoutPanel arrange(boolean horizontal, LayoutPanel... components) {
 		LayoutPanel panel = new LayoutPanel(layout -> referenceSize(layout, horizontal, components));
+		panel.setOpaque(false);
 		GroupLayout group = new GroupLayout(panel);
 		panel.setLayout(group);
 

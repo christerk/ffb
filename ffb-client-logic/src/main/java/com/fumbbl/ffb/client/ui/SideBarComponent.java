@@ -1,6 +1,9 @@
 package com.fumbbl.ffb.client.ui;
 
 import com.fumbbl.ffb.BoxType;
+import com.fumbbl.ffb.CommonProperty;
+import com.fumbbl.ffb.IClientPropertyValue;
+import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.client.ClientLayout;
 import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.DugoutDimensionProvider;
@@ -18,8 +21,11 @@ import javax.swing.BoxLayout;
 
 import java.awt.Dimension;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionListener;
+import java.awt.image.BufferedImage;
 
 /**
  * @author Kalimar
@@ -43,14 +49,15 @@ public class SideBarComponent extends LayoutPanel implements MouseMotionListener
 													DugoutDimensionProvider dugoutDimensionProvider, StyleProvider styleProvider, FontCache fontCache,
 													MarkerService markerService) {
 		super(Component.SIDEBAR);
+		setOpaque(false);
 		fClient = pClient;
 		this.styleProvider = styleProvider;
 		this.uiDimensionProvider = uiDimensionProvider;
 		fHomeSide = pHomeSide;
-		fPlayerDetail = new PlayerDetailComponent(this, uiDimensionProvider, styleProvider, fontCache);
+		fPlayerDetail = new PlayerDetailComponent(this, uiDimensionProvider, fontCache);
 		fBoxComponent = new BoxComponent(this, uiDimensionProvider, dugoutDimensionProvider, styleProvider, fontCache, markerService);
-		fBoxButtons = new BoxButtonComponent(this, uiDimensionProvider, styleProvider, fontCache);
-		fResourceComponent = new ResourceComponent(this, uiDimensionProvider, styleProvider);
+		fBoxButtons = new BoxButtonComponent(this, uiDimensionProvider, fontCache);
+		fResourceComponent = new ResourceComponent(this, uiDimensionProvider);
 		fTurnDiceStatusComponent = new TurnDiceStatusComponent(this, uiDimensionProvider, styleProvider);
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		addComponents();
@@ -189,16 +196,6 @@ public class SideBarComponent extends LayoutPanel implements MouseMotionListener
 		fTurnDiceStatusComponent.refresh();
 	}
 
-	@Override
-	protected void paintComponent(Graphics graphics) {
-			super.paintComponent(graphics);
-
-			if (styleProvider.getFrameBackground() != null) {
-					graphics.setColor(styleProvider.getFrameBackground());
-					graphics.fillRect(0, 0, getWidth(), getHeight());
-			}
-	}
-
 	public Player<?> getPlayer() {
 		return fPlayerDetail.getPlayer();
 	}
@@ -209,6 +206,32 @@ public class SideBarComponent extends LayoutPanel implements MouseMotionListener
 
 	public void mouseDragged(MouseEvent pMouseEvent) {
 		getClient().getUserInterface().getMouseEntropySource().reportMousePosition(pMouseEvent);
+	}
+
+	@Override
+	protected void paintComponent(Graphics graphics) {
+		super.paintComponent(graphics);
+
+		if (styleProvider.getFrameBackground() != null) {
+			return;
+		}
+
+		String swapSetting = fClient.getProperty(CommonProperty.SETTING_SWAP_TEAM_COLORS);
+		boolean swapColors = IClientPropertyValue.SETTING_SWAP_TEAM_COLORS_ON.equals(swapSetting);
+
+		String property = fHomeSide != swapColors
+				? IIconProperty.SIDEBAR_BANNER_RED
+				: IIconProperty.SIDEBAR_BANNER_BLUE;
+
+		BufferedImage banner = fClient.getUserInterface().getIconCache().getUnscaledIconByProperty(property);
+
+		int width = getWidth();
+		int height = (int) Math.round((double) width * banner.getHeight() / banner.getWidth());
+
+		Graphics2D g2d = (Graphics2D) graphics.create();
+		g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		g2d.drawImage(banner, 0, 0, width, height, null);
+		g2d.dispose();
 	}
 
 }

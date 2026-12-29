@@ -20,6 +20,7 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.util.StringTool;
 
 import javax.swing.ToolTipManager;
+
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -77,6 +78,7 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 	public ScoreBarComponent(FantasyFootballClient pClient, DimensionProvider dimensionProvider,
 													 StyleProvider styleProvider, FontCache fontCache) {
 		super(Component.SCORE_BOARD);
+		setOpaque(false);
 		fClient = pClient;
 		this.dimensionProvider = dimensionProvider;
 		this.styleProvider = styleProvider;
@@ -85,21 +87,6 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 		fRefreshNecessary = true;
 		addMouseMotionListener(this);
 		this.fontCache = fontCache;
-	}
-
-	private void drawBackground() {
-		Graphics2D g2d = fImage.createGraphics();
-		if (styleProvider.getFrameBackground() == null) {
-			IconCache iconCache = getClient().getUserInterface().getIconCache();
-			String scorebarBackground = dimensionProvider.getLayout() ==
-				ClientLayout.SQUARE ? IIconProperty.SCOREBAR_BACKGROUND_SQUARE : IIconProperty.SCOREBAR_BACKGROUND;
-			BufferedImage background = iconCache.getIconByProperty(scorebarBackground, dimensionProvider);
-			g2d.drawImage(background, 0, 0, fImage.getWidth(), fImage.getHeight(), null);
-		} else {
-			g2d.setColor(styleProvider.getFrameBackground());
-			g2d.fillRect(0, 0, fImage.getWidth(), fImage.getHeight());
-		}
-		g2d.dispose();
 	}
 
 	private int lineHeight() {
@@ -378,7 +365,7 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 
 			spectators.clear();
 			spectators.addAll(clientData.getSpectators());
-			drawBackground();
+			UtilClientGraphics.clearImage(fImage);
 			drawTurn();
 			drawScore();
 			drawSpectators();

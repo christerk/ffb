@@ -1,20 +1,19 @@
 package com.fumbbl.ffb.client.ui;
 
 import com.fumbbl.ffb.BoxType;
-import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.FieldCoordinate;
-import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.IconCache;
-import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.util.UtilClientGraphics;
 import com.fumbbl.ffb.model.FieldModel;
 
 import javax.swing.JPanel;
 import javax.swing.ToolTipManager;
+
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -44,12 +43,10 @@ public class BoxButtonComponent extends JPanel implements MouseListener, MouseMo
 	private BoxType fOpenBox;
 	private BoxType fSelectedBox;
 	private final DimensionProvider dimensionProvider;
-	private final StyleProvider styleProvider;
 	private Font buttonFont;
 	private Dimension size;
 
-	public BoxButtonComponent(SideBarComponent pSideBar, DimensionProvider dimensionProvider, StyleProvider styleProvider,
-	                          FontCache fontCache) {
+	public BoxButtonComponent(SideBarComponent pSideBar, DimensionProvider dimensionProvider, FontCache fontCache) {
 		fSideBar = pSideBar;
 		this.fontCache = fontCache;
 		fButtonLocations = new HashMap<>();
@@ -57,8 +54,8 @@ public class BoxButtonComponent extends JPanel implements MouseListener, MouseMo
 		addMouseListener(this);
 		addMouseMotionListener(this);
 		this.dimensionProvider = dimensionProvider;
-		this.styleProvider = styleProvider;
 		ToolTipManager.sharedInstance().registerComponent(this);
+		setOpaque(false);
 	}
 
 	public void initLayout() {
@@ -111,31 +108,6 @@ public class BoxButtonComponent extends JPanel implements MouseListener, MouseMo
 		return boxType;
 	}
 
-	private void drawBackground() {
-		Graphics2D g2d = fImage.createGraphics();
-		if (styleProvider.getFrameBackground() == null) {
-			IconCache iconCache = getSideBar().getClient().getUserInterface().getIconCache();
-			BufferedImage background;
-			String swapSetting = fSideBar.getClient().getProperty(CommonProperty.SETTING_SWAP_TEAM_COLORS);
-			boolean swapColors = IClientPropertyValue.SETTING_SWAP_TEAM_COLORS_ON.equals(swapSetting);
-
-			boolean homeSide = getSideBar().isHomeSide();
-			if (swapColors) {
-				homeSide = !homeSide;
-			}
-			if (homeSide) {
-				background = iconCache.getIconByProperty(IIconProperty.SIDEBAR_BACKGROUND_BOX_BUTTONS_RED, dimensionProvider);
-			} else {
-				background = iconCache.getIconByProperty(IIconProperty.SIDEBAR_BACKGROUND_BOX_BUTTONS_BLUE, dimensionProvider);
-			}
-			g2d.drawImage(background, 0, 0, size.width, size.height, null);
-		} else {
-			g2d.setColor(styleProvider.getFrameBackground());
-			g2d.fillRect(0, 0, size.width, size.height);
-		}
-		g2d.dispose();
-	}
-
 	private void drawButton(BoxType pBox) {
 		if (pBox != null) {
 			Graphics2D g2d = fImage.createGraphics();
@@ -148,7 +120,9 @@ public class BoxButtonComponent extends JPanel implements MouseListener, MouseMo
 			} else {
 				buttonImage = iconCache.getIconByProperty(IIconProperty.SIDEBAR_BOX_BUTTON, dimensionProvider);
 			}
+			g2d.setComposite(AlphaComposite.Src);
 			g2d.drawImage(buttonImage, buttonLocation.x, buttonLocation.y, buttonLocation.width, buttonLocation.height, null);
+			g2d.setComposite(AlphaComposite.SrcOver);
 			g2d.setFont(buttonFont);
 			g2d.setColor(Color.BLACK);
 			FontMetrics metrics = g2d.getFontMetrics();
@@ -168,7 +142,7 @@ public class BoxButtonComponent extends JPanel implements MouseListener, MouseMo
 	public void refresh() {
 		buttonFont = fontCache.font(Font.BOLD, 11, dimensionProvider);
 
-		drawBackground();
+		UtilClientGraphics.clearImage(fImage);
 		drawButton(BoxType.RESERVES);
 		drawButton(BoxType.OUT);
 		repaint();

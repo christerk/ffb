@@ -1,10 +1,9 @@
 package com.fumbbl.ffb.client.ui;
 
-import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.FactoryType;
-import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.client.*;
+import com.fumbbl.ffb.client.util.UtilClientGraphics;
 import com.fumbbl.ffb.factory.PrayerFactory;
 import com.fumbbl.ffb.inducement.Card;
 import com.fumbbl.ffb.inducement.Inducement;
@@ -16,6 +15,7 @@ import com.fumbbl.ffb.util.StringTool;
 
 import javax.swing.JPanel;
 import javax.swing.ToolTipManager;
+
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -46,17 +46,15 @@ public class ResourceComponent extends JPanel {
 	private final Map<InducementType, Integer> inducementValues = new HashMap<>();
 
 	private final DimensionProvider dimensionProvider;
-	private final StyleProvider styleProvider;
 	private Dimension size;
 
-	public ResourceComponent(SideBarComponent pSideBar, DimensionProvider dimensionProvider,
-			StyleProvider styleProvider) {
+	public ResourceComponent(SideBarComponent pSideBar, DimensionProvider dimensionProvider) {
 		this.dimensionProvider = dimensionProvider;
 		fSideBar = pSideBar;
 		fSlots = createResourceSlots();
 		fRefreshNecessary = true;
-		this.styleProvider = styleProvider;
 		ToolTipManager.sharedInstance().registerComponent(this);
+		setOpaque(false);
 	}
 
 	public void initLayout() {
@@ -125,31 +123,6 @@ public class ResourceComponent extends JPanel {
 
 	public SideBarComponent getSideBar() {
 		return fSideBar;
-	}
-
-	private void drawBackground() {
-		Graphics2D g2d = fImage.createGraphics();
-		if (styleProvider.getFrameBackground() == null) {
-			IconCache iconCache = getSideBar().getClient().getUserInterface().getIconCache();
-			BufferedImage background;
-			String swapSetting = fSideBar.getClient().getProperty(CommonProperty.SETTING_SWAP_TEAM_COLORS);
-			boolean swapColors = IClientPropertyValue.SETTING_SWAP_TEAM_COLORS_ON.equals(swapSetting);
-
-			boolean homeSide = getSideBar().isHomeSide();
-			if (swapColors) {
-				homeSide = !homeSide;
-			}
-			if (homeSide) {
-				background = iconCache.getIconByProperty(IIconProperty.SIDEBAR_BACKGROUND_RESOURCE_RED, dimensionProvider);
-			} else {
-				background = iconCache.getIconByProperty(IIconProperty.SIDEBAR_BACKGROUND_RESOURCE_BLUE, dimensionProvider);
-			}
-			g2d.drawImage(background, 0, 0, size.width, size.height, null);
-		} else {
-			g2d.setColor(styleProvider.getFrameBackground());
-			g2d.fillRect(0, 0, size.width, size.height);
-		}
-		g2d.dispose();
 	}
 
 	private void drawSlot(ResourceSlot pSlot) {
@@ -295,7 +268,7 @@ public class ResourceComponent extends JPanel {
 		if (game.getHalf() > 0) {
 			updateSlots();
 			if (fRefreshNecessary) {
-				drawBackground();
+				UtilClientGraphics.clearImage(fImage);
 				for (int i = 0; i < fNrOfSlots; i++) {
 					drawSlot(fSlots[i]);
 				}
@@ -303,7 +276,7 @@ public class ResourceComponent extends JPanel {
 				fRefreshNecessary = false;
 			}
 		} else {
-			drawBackground();
+			UtilClientGraphics.clearImage(fImage);
 			repaint();
 		}
 	}

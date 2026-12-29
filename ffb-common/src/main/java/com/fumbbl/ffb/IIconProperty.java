@@ -71,7 +71,12 @@ public interface IIconProperty {
 	String GAME_SPLASH_SCREEN = "game.splashscreen";
 	String GAME_TRAP_DOOR = "game.trapdoor";
 
+	// Backgrounds
+	String BACKGROUND_STONE = "background.stone";
+
 	// Sidebar
+	String SIDEBAR_BANNER_RED = "sidebar.banner.red";
+	String SIDEBAR_BANNER_BLUE = "sidebar.banner.blue";
 	String SIDEBAR_BOX_BUTTON = "sidebar.box.button";
 	String SIDEBAR_BOX_BUTTON_SELECTED = "sidebar.box.button.selected";
 	String SIDEBAR_TURN_BUTTON = "sidebar.turn.button";
@@ -79,18 +84,10 @@ public interface IIconProperty {
 	String SIDEBAR_STATUS_WAITING = "sidebar.status.waiting";
 	String SIDEBAR_STATUS_PLAYING = "sidebar.status.playing";
 	String SIDEBAR_STATUS_REF = "sidebar.status.ref";
-	String SIDEBAR_BACKGROUND_PLAYER_DETAIL_RED = "sidebar.background.player.detail.red";
 	String SIDEBAR_OVERLAY_PLAYER_DETAIL_RED = "sidebar.overlay.player.detail.red";
-	String SIDEBAR_BACKGROUND_BOX_BUTTONS_RED = "sidebar.background.box.buttons.red";
-	String SIDEBAR_BACKGROUND_TURN_DICE_STATUS_RED = "sidebar.background.turn.dice.status.red";
-	String SIDEBAR_BACKGROUND_RESOURCE_RED = "sidebar.background.resource.red";
 	String SIDEBAR_BACKGROUND_BOX = "sidebar.background.box";
 	String SIDEBAR_BACKGROUND_PLAYER_PORTRAIT = "sidebar.background.player.portrait";
-	String SIDEBAR_BACKGROUND_PLAYER_DETAIL_BLUE = "sidebar.background.player.detail.blue";
 	String SIDEBAR_OVERLAY_PLAYER_DETAIL_BLUE = "sidebar.overlay.player.detail.blue";
-	String SIDEBAR_BACKGROUND_BOX_BUTTONS_BLUE = "sidebar.background.box.buttons.blue";
-	String SIDEBAR_BACKGROUND_TURN_DICE_STATUS_BLUE = "sidebar.background.turn.dice.status.blue";
-	String SIDEBAR_BACKGROUND_RESOURCE_BLUE = "sidebar.background.resource.blue";
 	String SIDEBAR_OVERLAY_PLAYER_CARD = "sidebar.overlay.player.card";
 
 	// Resources

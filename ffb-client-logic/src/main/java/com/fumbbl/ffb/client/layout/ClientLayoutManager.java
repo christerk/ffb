@@ -7,8 +7,10 @@ import com.fumbbl.ffb.client.UserInterface;
 import javax.swing.JComponent;
 import javax.swing.JDesktopPane;
 import javax.swing.JLayeredPane;
+import javax.swing.SwingUtilities;
 
 import java.awt.Dimension;
+import java.awt.geom.Area;
 
 import static com.fumbbl.ffb.client.Component.*;
 
@@ -24,7 +26,7 @@ public abstract class ClientLayoutManager {
 
 	// Composition
 	private final LayoutComposition composition;
-	private final JLayeredPane root = new JLayeredPane();
+	private final LayoutRoot root;
 	LayoutPanel content;
 
 	// Components
@@ -50,6 +52,8 @@ public abstract class ClientLayoutManager {
 		this.userInterface = userInterface;
 		this.desktop = userInterface.getDesktop();
 		this.settings = settings;
+
+		root = new LayoutRoot(userInterface.getIconCache(), userInterface.getStyleProvider());
 
 		homeSidebar = userInterface.getSideBarHome();
 		awaySidebar = userInterface.getSideBarAway();
@@ -212,9 +216,21 @@ public abstract class ClientLayoutManager {
 		content.setBounds(0, 0, width, height);
 		root.validate();
 
+		root.setBackgroundArea(backgroundArea(), runtimeGuiScale());
+
 		appliedSize = desktop.getSize();
 
 		userInterface.refreshLayout(runtimeGuiScale(), pitchScale());
+	}
+
+	private Area backgroundArea() {
+		Area area = new Area();
+
+		for (LayoutPanel panel : new LayoutPanel[] { homeSidebar, awaySidebar, score }) {
+			area.add(new Area(SwingUtilities.convertRectangle(panel.getParent(), panel.getBounds(), root)));
+		}
+
+		return area;
 	}
 
 	private void sizeComponents() {
