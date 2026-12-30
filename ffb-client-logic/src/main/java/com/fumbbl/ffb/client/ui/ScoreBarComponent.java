@@ -26,6 +26,7 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionListener;
 import java.awt.geom.Rectangle2D;
@@ -54,6 +55,8 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 	private Rectangle coachBannedAway;
 	private Rectangle cheeringFansHome;
 	private Rectangle cheeringFansAway;
+	private Rectangle plankHome;
+	private Rectangle plankAway;
 
 	private final FantasyFootballClient fClient;
 
@@ -96,6 +99,16 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 	private void drawScore() {
 		Graphics2D g2d = fImage.createGraphics();
 		GraphicsEnhancer.applyAAHints(g2d);
+
+		if (styleProvider.getFrameBackground() == null) {
+			IconCache iconCache = getClient().getUserInterface().getIconCache();
+			BufferedImage home = iconCache.getUnscaledIconByProperty(IIconProperty.SCOREBAR_PLANK_HOME);
+			BufferedImage away = iconCache.getUnscaledIconByProperty(IIconProperty.SCOREBAR_PLANK_AWAY);
+
+			g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+			g2d.drawImage(home, plankHome.x, plankHome.y, plankHome.width, plankHome.height, null);
+			g2d.drawImage(away, plankAway.x, plankAway.y, plankAway.width, plankAway.height, null);
+		}
 		String scoreHome = Integer.toString(fScoreHome);
 		String scoreAway = Integer.toString(fScoreAway);
 		g2d.setFont(scoreFont);
@@ -283,6 +296,10 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 		int left = 0;
 		int center = getWidth() / 2;
 		int right = getWidth();
+
+		int plankY = dimensionProvider.getLayout() == ClientLayout.SQUARE ? 32 : 0;
+		plankHome = anchoredBounds(center, -126, plankY, 108, 32);
+		plankAway = anchoredBounds(center, 18, plankY, 108, 32);
 
 		switch (dimensionProvider.getLayout()) {
 			case SQUARE:

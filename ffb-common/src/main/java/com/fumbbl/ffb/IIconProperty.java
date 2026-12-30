@@ -114,8 +114,6 @@ public interface IIconProperty {
 	String DICE_BLOCK_6 = "dice.block.6";
 
 	// Scorebar
-	String SCOREBAR_BACKGROUND = "scorebar.background";
-	String SCOREBAR_BACKGROUND_SQUARE = "scorebar.background.square";
 	String SCOREBAR_SPECTATORS = "scorebar.spectators";
 	String SCOREBAR_COACH_BANNED_HOME = "scorebar.coachBanned.home";
 	String SCOREBAR_COACH_BANNED_AWAY = "scorebar.coachBanned.away";
@@ -125,6 +123,8 @@ public interface IIconProperty {
 	String SCOREBAR_CHEERING_FANS_AWAY_1 = "scorebar.cheeringFans.away.1";
 	String SCOREBAR_CHEERING_FANS_AWAY_2 = "scorebar.cheeringFans.away.2";
 	String SCOREBAR_CHEERING_FANS_AWAY_3 = "scorebar.cheeringFans.away.3";
+	String SCOREBAR_PLANK_HOME = "scorebar.plank.home";
+	String SCOREBAR_PLANK_AWAY = "scorebar.plank.away";
 
 	// Weather
 	String WEATHER_BLIZZARD = "weather.blizzard";
