@@ -260,9 +260,11 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 			}
 			if (StringTool.isProvided(weatherIconProperty)) {
 				IconCache iconCache = getClient().getUserInterface().getIconCache();
-				BufferedImage weatherIcon = iconCache.getIconByProperty(weatherIconProperty, dimensionProvider);
+				BufferedImage weatherIcon = iconCache.getUnscaledIconByProperty(weatherIconProperty);
 				Graphics2D g2d = fImage.createGraphics();
-				g2d.drawImage(weatherIcon, weatherLocation.x, weatherLocation.y, null);
+				g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+				g2d.drawImage(weatherIcon, weatherLocation.x, weatherLocation.y,
+						weatherLocation.width, weatherLocation.height, null);
 				g2d.dispose();
 			}
 		}
@@ -308,7 +310,7 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 				spectatorLocation = anchoredBounds(left, 1, 64, 66, 32);
 				cheeringFansHome = anchoredBounds(center, -42, 64, 32, 32);
 				cheeringFansAway = anchoredBounds(center, 0, 64, 32, 32);
-				weatherLocation = anchoredBounds(right, -100, 64, 100, 32);
+				weatherLocation = anchoredBounds(right, -40, 64, 40, 32);
 				break;
 
 			default:
@@ -317,7 +319,7 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 				coachBannedAway = anchoredBounds(center, 130, 0, 32, 32);
 				cheeringFansAway = anchoredBounds(center, 172, 0, 32, 32);
 				spectatorLocation = anchoredBounds(right, -177, 0, 66, 32);
-				weatherLocation = anchoredBounds(right, -101, 0, 100, 32);
+				weatherLocation = anchoredBounds(right, -41, 0, 40, 32);
 				break;
 		}
 		fRefreshNecessary = true;
@@ -379,6 +381,16 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 			fCoachBannedAway = game.getTurnDataAway().isCoachBanned();
 			fCheeringFansBlockAssistHome = game.getTurnDataHome().getCheeringFansBlockAssist();
 			fCheeringFansBlockAssistAway = game.getTurnDataAway().getCheeringFansBlockAssist();
+
+			// TEMPORARY - Scorebar layout testing
+			spectatorCount = 123;
+			fCoachBannedHome = true;
+			fCoachBannedAway = true;
+			fCheeringFansBlockAssistHome = 3;
+			fCheeringFansBlockAssistAway = 3;
+			fScoreHome = 12;
+			fScoreAway = 10;
+			fWeather = Weather.NICE;
 
 			spectators.clear();
 			spectators.addAll(clientData.getSpectators());
