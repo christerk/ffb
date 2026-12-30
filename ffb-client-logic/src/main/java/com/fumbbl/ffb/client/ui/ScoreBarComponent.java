@@ -115,15 +115,15 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 		FontMetrics fontMetrics = g2d.getFontMetrics();
 		Rectangle2D boundsHome = fontMetrics.getStringBounds(scoreHome, g2d);
 		int x;
-		int scoreOffset = dimensionProvider.scale(40);
-		x = ((fImage.getWidth() - (int) boundsHome.getWidth()) / 2) - scoreOffset;
+		int scoreInset = dimensionProvider.scale(22);
+		x = plankHome.x + plankHome.width - scoreInset - (int) boundsHome.getWidth() / 2;
 		int y = ((lineHeight() + fontMetrics.getHeight()) / 2) - fontMetrics.getDescent() - 1;
 		if (dimensionProvider.getLayout() == ClientLayout.SQUARE) {
 			y += lineHeight();
 		}
 		UtilClientGraphics.drawShadowedText(g2d, scoreHome, x, y, styleProvider);
 		Rectangle2D boundsAway = fontMetrics.getStringBounds(scoreAway, g2d);
-		x = ((fImage.getWidth() - (int) boundsAway.getWidth()) / 2) + scoreOffset;
+		x = plankAway.x + scoreInset - (int) boundsAway.getWidth() / 2;
 		UtilClientGraphics.drawShadowedText(g2d, scoreAway, x, y, styleProvider);
 		g2d.dispose();
 	}
@@ -301,8 +301,8 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 		int right = getWidth();
 
 		int plankY = dimensionProvider.getLayout() == ClientLayout.SQUARE ? 32 : 0;
-		plankHome = anchoredBounds(center, -126, plankY, 108, 32);
 		plankAway = anchoredBounds(center, 18, plankY, 108, 32);
+		plankHome = mirroredBounds(plankAway);
 
 		switch (dimensionProvider.getLayout()) {
 			case SQUARE:
@@ -315,10 +315,11 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 				break;
 
 			default:
-				cheeringFansHome = anchoredBounds(center, -208, 0, 32, 32);
-				coachBannedHome = anchoredBounds(center, -166, 0, 32, 32);
-				coachBannedAway = anchoredBounds(center, 130, 0, 32, 32);
-				cheeringFansAway = anchoredBounds(center, 172, 0, 32, 32);
+				coachBannedAway = anchoredBounds(plankAway.x + plankAway.width, 8, 0, 32, 32);
+				coachBannedHome = mirroredBounds(coachBannedAway);
+				cheeringFansAway = anchoredBounds(coachBannedAway.x + coachBannedAway.width, 10, 0, 32, 32);
+				cheeringFansHome = mirroredBounds(cheeringFansAway);
+
 				spectatorLocation = anchoredBounds(right, -132, 0, 81, 32);
 				weatherLocation = anchoredBounds(right, -41, 0, 40, 32);
 				break;
@@ -333,6 +334,11 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 		Rectangle bounds = dimensionProvider.scale(new Rectangle(x, y, width, height));
 		bounds.x += anchorX;
 		return bounds;
+	}
+
+	private Rectangle mirroredBounds(Rectangle bounds) {
+		return new Rectangle(getWidth() - bounds.x - bounds.width,
+				bounds.y, bounds.width, bounds.height);
 	}
 
 	public void refresh() {
