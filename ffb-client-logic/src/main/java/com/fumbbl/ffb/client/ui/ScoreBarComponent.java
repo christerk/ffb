@@ -185,7 +185,8 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 			g2d.drawImage(spectatorsImage, spectatorLocation.x, spectatorLocation.y, null);
 			g2d.setFont(spectatorFont);
 			String spectatorString = Integer.toString(spectatorCount);
-			UtilClientGraphics.drawShadowedText(g2d, spectatorString, spectatorLocation.x + dimensionProvider.scale(68), spectatorLocation.y + dimensionProvider.scale(21), styleProvider);
+			UtilClientGraphics.drawShadowedText(g2d, spectatorString, spectatorLocation.x + dimensionProvider.scale(61),
+					spectatorLocation.y + dimensionProvider.scale(21), styleProvider);
 			g2d.dispose();
 		}
 	}
@@ -307,9 +308,9 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 			case SQUARE:
 				coachBannedHome = anchoredBounds(left, 1, 0, 36, 32);
 				coachBannedAway = anchoredBounds(right, -37, 0, 36, 32);
-				spectatorLocation = anchoredBounds(left, 1, 64, 66, 32);
+				spectatorLocation = anchoredBounds(left, 1, 64, 81, 32);
 				cheeringFansHome = anchoredBounds(center, -42, 64, 32, 32);
-				cheeringFansAway = anchoredBounds(center, 0, 64, 32, 32);
+				cheeringFansAway = anchoredBounds(center, 10, 64, 32, 32);
 				weatherLocation = anchoredBounds(right, -40, 64, 40, 32);
 				break;
 
@@ -318,7 +319,7 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 				coachBannedHome = anchoredBounds(center, -166, 0, 32, 32);
 				coachBannedAway = anchoredBounds(center, 130, 0, 32, 32);
 				cheeringFansAway = anchoredBounds(center, 172, 0, 32, 32);
-				spectatorLocation = anchoredBounds(right, -177, 0, 66, 32);
+				spectatorLocation = anchoredBounds(right, -132, 0, 81, 32);
 				weatherLocation = anchoredBounds(right, -41, 0, 40, 32);
 				break;
 		}
@@ -383,7 +384,7 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 			fCheeringFansBlockAssistAway = game.getTurnDataAway().getCheeringFansBlockAssist();
 
 			// TEMPORARY - Scorebar layout testing
-			spectatorCount = 123;
+			spectatorCount = 35;
 			fCoachBannedHome = true;
 			fCoachBannedAway = true;
 			fCheeringFansBlockAssistHome = 3;
