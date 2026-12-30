@@ -167,7 +167,6 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 		} else {
 			x = 4;
 			if (x + length + 2 * gap > cheeringFansHome.x - dimensionProvider.scale(4)) {
-				turn = turn.replace(" / ", "/");
 				half = period;
 				gap = dimensionProvider.scale(4);
 				turnBounds = metricsInts.getStringBounds(turn, g2d);
