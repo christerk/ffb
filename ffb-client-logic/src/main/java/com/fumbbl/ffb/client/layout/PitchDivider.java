@@ -17,6 +17,7 @@ final class PitchDivider extends JPanel {
 	private static final int HANDLE_WIDTH = 40;
 	private static final int HANDLE_HEIGHT = 5;
 	private static final double DEFAULT_PITCH_FACTOR = 1.0;
+	private static final double MIN_PITCH_FACTOR = 0.88;
 
 	private final FantasyFootballClient client;
 	private final CommonProperty pitchFactorProperty;
@@ -29,7 +30,7 @@ final class PitchDivider extends JPanel {
 		this.client = layout.userInterface.getClient();
 		this.pitchFactorProperty = pitchFactorProperty;
 
-		pitchFactor = Double.parseDouble(client.getProperty(pitchFactorProperty));
+		pitchFactor = Math.max(MIN_PITCH_FACTOR, Double.parseDouble(client.getProperty(pitchFactorProperty)));
 		setBackground(Color.GRAY);
 		setCursor(Cursor.getPredefinedCursor(Cursor.S_RESIZE_CURSOR));
 
@@ -91,7 +92,7 @@ final class PitchDivider extends JPanel {
 		double maximumFactor = maximumPitchWidth / (layout.pitch.width * layout.viewportScale);
 		double requestedFactor = requestedHeight / (layout.pitch.height * layout.viewportScale);
 
-		pitchFactor = Math.min(requestedFactor, maximumFactor);
+		pitchFactor = Math.min(Math.max(requestedFactor, MIN_PITCH_FACTOR), maximumFactor);
 
 		layout.resizeWidth();
 	}

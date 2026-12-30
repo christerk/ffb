@@ -146,31 +146,40 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 		int yText = ((lineHeight() + metricsText.getHeight()) / 2) - metricsText.getDescent();
 		Rectangle2D turnPrefixBounds = metricsText.getStringBounds(_TURN, g2d);
 
-		String half;
+		String period;
 		if (game.getHalf() > 2) {
-			half = "of Overtime";
+			period = "Overtime";
 		} else if (game.getHalf() > 1) {
-			half = "of 2nd half";
+			period = "2nd half";
 		} else {
-			half = "of 1st half";
+			period = "1st half";
 		}
 
+		String half = "of " + period;
 		Rectangle2D halfBounds = metricsText.getStringBounds(half, g2d);
+
+		int gap = dimensionProvider.scale(10);
+		int length = (int) (turnPrefixBounds.getWidth() + turnBounds.getWidth() + halfBounds.getWidth());
 
 		int x;
 		if (dimensionProvider.getLayout() == ClientLayout.SQUARE) {
-			int length = (int) (turnPrefixBounds.getWidth() + turnBounds.getWidth() + halfBounds.getWidth() + dimensionProvider.scale(20));
-			x = (getWidth() - length) / 2;
+			x = (getWidth() - length - dimensionProvider.scale(20)) / 2;
 		} else {
 			x = 4;
+			if (x + length + 2 * gap > cheeringFansHome.x - dimensionProvider.scale(4)) {
+				turn = turn.replace(" / ", "/");
+				half = period;
+				gap = dimensionProvider.scale(4);
+				turnBounds = metricsInts.getStringBounds(turn, g2d);
+			}
 		}
 
 		g2d.setFont(turnTextFont);
 		UtilClientGraphics.drawShadowedText(g2d, _TURN, x, yText, styleProvider);
-		x += (int) (turnPrefixBounds.getWidth() + dimensionProvider.scale(10));
+		x += (int) turnPrefixBounds.getWidth() + gap;
 		g2d.setFont(turnNumberFont);
 		UtilClientGraphics.drawShadowedText(g2d, turn, x, yInts, styleProvider);
-		x += (int) (turnBounds.getWidth() + dimensionProvider.scale(10));
+		x += (int) turnBounds.getWidth() + gap;
 		g2d.setFont(turnTextFont);
 		UtilClientGraphics.drawShadowedText(g2d, half, x, yText, styleProvider);
 		g2d.dispose();
@@ -319,7 +328,6 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 				coachBannedHome = mirroredBounds(coachBannedAway);
 				cheeringFansAway = anchoredBounds(coachBannedAway.x + coachBannedAway.width, 10, 0, 32, 32);
 				cheeringFansHome = mirroredBounds(cheeringFansAway);
-
 				spectatorLocation = anchoredBounds(right, -132, 0, 81, 32);
 				weatherLocation = anchoredBounds(right, -41, 0, 40, 32);
 				break;
