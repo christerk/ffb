@@ -21,15 +21,21 @@ final class PitchDivider extends JPanel {
 	private final FantasyFootballClient client;
 	private final CommonProperty pitchFactorProperty;
 	private double pitchFactor;
+	private final double minPitchFactor;
+	private final double maxPitchFactor;
 
 	private final ClientLayoutManager layout;
 
-	PitchDivider(ClientLayoutManager layout, CommonProperty pitchFactorProperty) {
+	PitchDivider(ClientLayoutManager layout, CommonProperty pitchFactorProperty,
+			double minPitchFactor, double maxPitchFactor) {
 		this.layout = layout;
 		this.client = layout.userInterface.getClient();
 		this.pitchFactorProperty = pitchFactorProperty;
+		this.minPitchFactor = minPitchFactor;
+		this.maxPitchFactor = maxPitchFactor;
 
-		pitchFactor = Double.parseDouble(client.getProperty(pitchFactorProperty));
+		double savedFactor = Double.parseDouble(client.getProperty(pitchFactorProperty));
+		pitchFactor = Math.min(Math.max(savedFactor, minPitchFactor), maxPitchFactor);
 		setBackground(Color.GRAY);
 		setCursor(Cursor.getPredefinedCursor(Cursor.S_RESIZE_CURSOR));
 
@@ -88,10 +94,10 @@ final class PitchDivider extends JPanel {
 			return;
 		}
 
-		double maximumFactor = maximumPitchWidth / (layout.pitch.width * layout.viewportScale);
+		double maximumFactor = Math.min(maxPitchFactor, maximumPitchWidth / (layout.pitch.width * layout.viewportScale));
 		double requestedFactor = requestedHeight / (layout.pitch.height * layout.viewportScale);
 
-		pitchFactor = Math.min(requestedFactor, maximumFactor);
+		pitchFactor = Math.min(Math.max(requestedFactor, minPitchFactor), maximumFactor);
 
 		layout.resizeWidth();
 	}

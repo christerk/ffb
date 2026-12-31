@@ -14,10 +14,11 @@ final class LandscapeLayout extends ClientLayoutManager {
 		super(userInterface, settings);
 
 		// this will go once we work on wide layout.
-		pitchDivider = new PitchDivider(this,
-				layout == ClientLayout.WIDE
-						? CommonProperty.SETTING_WIDE_PITCH_FACTOR
-						: CommonProperty.SETTING_LANDSCAPE_PITCH_FACTOR);
+		if (layout == ClientLayout.WIDE) {
+			pitchDivider = new PitchDivider(this, CommonProperty.SETTING_WIDE_PITCH_FACTOR, 0.7, 1.10);
+		} else {
+			pitchDivider = new PitchDivider(this, CommonProperty.SETTING_LANDSCAPE_PITCH_FACTOR, 0.88, 1.40);
+		}
 
 		setContent(
 				row(

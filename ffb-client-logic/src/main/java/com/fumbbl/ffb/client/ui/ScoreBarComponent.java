@@ -20,11 +20,13 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.util.StringTool;
 
 import javax.swing.ToolTipManager;
+
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionListener;
 import java.awt.geom.Rectangle2D;
@@ -53,6 +55,8 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 	private Rectangle coachBannedAway;
 	private Rectangle cheeringFansHome;
 	private Rectangle cheeringFansAway;
+	private Rectangle plankHome;
+	private Rectangle plankAway;
 
 	private final FantasyFootballClient fClient;
 
@@ -77,6 +81,7 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 	public ScoreBarComponent(FantasyFootballClient pClient, DimensionProvider dimensionProvider,
 													 StyleProvider styleProvider, FontCache fontCache) {
 		super(Component.SCORE_BOARD);
+		setOpaque(false);
 		fClient = pClient;
 		this.dimensionProvider = dimensionProvider;
 		this.styleProvider = styleProvider;
@@ -87,21 +92,6 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 		this.fontCache = fontCache;
 	}
 
-	private void drawBackground() {
-		Graphics2D g2d = fImage.createGraphics();
-		if (styleProvider.getFrameBackground() == null) {
-			IconCache iconCache = getClient().getUserInterface().getIconCache();
-			String scorebarBackground = dimensionProvider.getLayout() ==
-				ClientLayout.SQUARE ? IIconProperty.SCOREBAR_BACKGROUND_SQUARE : IIconProperty.SCOREBAR_BACKGROUND;
-			BufferedImage background = iconCache.getIconByProperty(scorebarBackground, dimensionProvider);
-			g2d.drawImage(background, 0, 0, fImage.getWidth(), fImage.getHeight(), null);
-		} else {
-			g2d.setColor(styleProvider.getFrameBackground());
-			g2d.fillRect(0, 0, fImage.getWidth(), fImage.getHeight());
-		}
-		g2d.dispose();
-	}
-
 	private int lineHeight() {
 		return dimensionProvider.scale(32);
 	}
@@ -109,21 +99,31 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 	private void drawScore() {
 		Graphics2D g2d = fImage.createGraphics();
 		GraphicsEnhancer.applyAAHints(g2d);
+
+		if (styleProvider.getFrameBackground() == null) {
+			IconCache iconCache = getClient().getUserInterface().getIconCache();
+			BufferedImage home = iconCache.getUnscaledIconByProperty(IIconProperty.SCOREBAR_PLANK_HOME);
+			BufferedImage away = iconCache.getUnscaledIconByProperty(IIconProperty.SCOREBAR_PLANK_AWAY);
+
+			g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+			g2d.drawImage(home, plankHome.x, plankHome.y, plankHome.width, plankHome.height, null);
+			g2d.drawImage(away, plankAway.x, plankAway.y, plankAway.width, plankAway.height, null);
+		}
 		String scoreHome = Integer.toString(fScoreHome);
 		String scoreAway = Integer.toString(fScoreAway);
 		g2d.setFont(scoreFont);
 		FontMetrics fontMetrics = g2d.getFontMetrics();
 		Rectangle2D boundsHome = fontMetrics.getStringBounds(scoreHome, g2d);
 		int x;
-		int scoreOffset = dimensionProvider.scale(40);
-		x = ((fImage.getWidth() - (int) boundsHome.getWidth()) / 2) - scoreOffset;
+		int scoreInset = dimensionProvider.scale(22);
+		x = plankHome.x + plankHome.width - scoreInset - (int) boundsHome.getWidth() / 2;
 		int y = ((lineHeight() + fontMetrics.getHeight()) / 2) - fontMetrics.getDescent() - 1;
 		if (dimensionProvider.getLayout() == ClientLayout.SQUARE) {
 			y += lineHeight();
 		}
 		UtilClientGraphics.drawShadowedText(g2d, scoreHome, x, y, styleProvider);
 		Rectangle2D boundsAway = fontMetrics.getStringBounds(scoreAway, g2d);
-		x = ((fImage.getWidth() - (int) boundsAway.getWidth()) / 2) + scoreOffset;
+		x = plankAway.x + scoreInset - (int) boundsAway.getWidth() / 2;
 		UtilClientGraphics.drawShadowedText(g2d, scoreAway, x, y, styleProvider);
 		g2d.dispose();
 	}
@@ -146,31 +146,39 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 		int yText = ((lineHeight() + metricsText.getHeight()) / 2) - metricsText.getDescent();
 		Rectangle2D turnPrefixBounds = metricsText.getStringBounds(_TURN, g2d);
 
-		String half;
+		String period;
 		if (game.getHalf() > 2) {
-			half = "of Overtime";
+			period = "Overtime";
 		} else if (game.getHalf() > 1) {
-			half = "of 2nd half";
+			period = "2nd half";
 		} else {
-			half = "of 1st half";
+			period = "1st half";
 		}
 
+		String half = "of " + period;
 		Rectangle2D halfBounds = metricsText.getStringBounds(half, g2d);
+
+		int gap = dimensionProvider.scale(10);
+		int length = (int) (turnPrefixBounds.getWidth() + turnBounds.getWidth() + halfBounds.getWidth());
 
 		int x;
 		if (dimensionProvider.getLayout() == ClientLayout.SQUARE) {
-			int length = (int) (turnPrefixBounds.getWidth() + turnBounds.getWidth() + halfBounds.getWidth() + dimensionProvider.scale(20));
-			x = (getWidth() - length) / 2;
+			x = (getWidth() - length - dimensionProvider.scale(20)) / 2;
 		} else {
 			x = 4;
+			if (x + length + 2 * gap > cheeringFansHome.x - dimensionProvider.scale(4)) {
+				half = period;
+				gap = dimensionProvider.scale(4);
+				turnBounds = metricsInts.getStringBounds(turn, g2d);
+			}
 		}
 
 		g2d.setFont(turnTextFont);
 		UtilClientGraphics.drawShadowedText(g2d, _TURN, x, yText, styleProvider);
-		x += (int) (turnPrefixBounds.getWidth() + dimensionProvider.scale(10));
+		x += (int) turnPrefixBounds.getWidth() + gap;
 		g2d.setFont(turnNumberFont);
 		UtilClientGraphics.drawShadowedText(g2d, turn, x, yInts, styleProvider);
-		x += (int) (turnBounds.getWidth() + dimensionProvider.scale(10));
+		x += (int) turnBounds.getWidth() + gap;
 		g2d.setFont(turnTextFont);
 		UtilClientGraphics.drawShadowedText(g2d, half, x, yText, styleProvider);
 		g2d.dispose();
@@ -185,7 +193,8 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 			g2d.drawImage(spectatorsImage, spectatorLocation.x, spectatorLocation.y, null);
 			g2d.setFont(spectatorFont);
 			String spectatorString = Integer.toString(spectatorCount);
-			UtilClientGraphics.drawShadowedText(g2d, spectatorString, spectatorLocation.x + dimensionProvider.scale(68), spectatorLocation.y + dimensionProvider.scale(21), styleProvider);
+			UtilClientGraphics.drawShadowedText(g2d, spectatorString, spectatorLocation.x + dimensionProvider.scale(61),
+					spectatorLocation.y + dimensionProvider.scale(21), styleProvider);
 			g2d.dispose();
 		}
 	}
@@ -260,9 +269,11 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 			}
 			if (StringTool.isProvided(weatherIconProperty)) {
 				IconCache iconCache = getClient().getUserInterface().getIconCache();
-				BufferedImage weatherIcon = iconCache.getIconByProperty(weatherIconProperty, dimensionProvider);
+				BufferedImage weatherIcon = iconCache.getUnscaledIconByProperty(weatherIconProperty);
 				Graphics2D g2d = fImage.createGraphics();
-				g2d.drawImage(weatherIcon, weatherLocation.x, weatherLocation.y, null);
+				g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+				g2d.drawImage(weatherIcon, weatherLocation.x, weatherLocation.y,
+						weatherLocation.width, weatherLocation.height, null);
 				g2d.dispose();
 			}
 		}
@@ -297,23 +308,27 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 		int center = getWidth() / 2;
 		int right = getWidth();
 
+		int plankY = dimensionProvider.getLayout() == ClientLayout.SQUARE ? 32 : 0;
+		plankAway = anchoredBounds(center, 18, plankY, 108, 32);
+		plankHome = mirroredBounds(plankAway);
+
 		switch (dimensionProvider.getLayout()) {
 			case SQUARE:
 				coachBannedHome = anchoredBounds(left, 1, 0, 36, 32);
 				coachBannedAway = anchoredBounds(right, -37, 0, 36, 32);
-				spectatorLocation = anchoredBounds(left, 1, 64, 66, 32);
+				spectatorLocation = anchoredBounds(left, 1, 64, 81, 32);
 				cheeringFansHome = anchoredBounds(center, -42, 64, 32, 32);
-				cheeringFansAway = anchoredBounds(center, 0, 64, 32, 32);
-				weatherLocation = anchoredBounds(right, -100, 64, 100, 32);
+				cheeringFansAway = anchoredBounds(center, 10, 64, 32, 32);
+				weatherLocation = anchoredBounds(right, -40, 64, 40, 32);
 				break;
 
 			default:
-				cheeringFansHome = anchoredBounds(center, -208, 0, 32, 32);
-				coachBannedHome = anchoredBounds(center, -166, 0, 32, 32);
-				coachBannedAway = anchoredBounds(center, 130, 0, 32, 32);
-				cheeringFansAway = anchoredBounds(center, 172, 0, 32, 32);
-				spectatorLocation = anchoredBounds(right, -177, 0, 66, 32);
-				weatherLocation = anchoredBounds(right, -101, 0, 100, 32);
+				coachBannedAway = anchoredBounds(plankAway.x + plankAway.width, 8, 0, 32, 32);
+				coachBannedHome = mirroredBounds(coachBannedAway);
+				cheeringFansAway = anchoredBounds(coachBannedAway.x + coachBannedAway.width, 10, 0, 32, 32);
+				cheeringFansHome = mirroredBounds(cheeringFansAway);
+				spectatorLocation = anchoredBounds(right, -132, 0, 81, 32);
+				weatherLocation = anchoredBounds(right, -41, 0, 40, 32);
 				break;
 		}
 		fRefreshNecessary = true;
@@ -326,6 +341,11 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 		Rectangle bounds = dimensionProvider.scale(new Rectangle(x, y, width, height));
 		bounds.x += anchorX;
 		return bounds;
+	}
+
+	private Rectangle mirroredBounds(Rectangle bounds) {
+		return new Rectangle(getWidth() - bounds.x - bounds.width,
+				bounds.y, bounds.width, bounds.height);
 	}
 
 	public void refresh() {
@@ -378,7 +398,7 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 
 			spectators.clear();
 			spectators.addAll(clientData.getSpectators());
-			drawBackground();
+			UtilClientGraphics.clearImage(fImage);
 			drawTurn();
 			drawScore();
 			drawSpectators();

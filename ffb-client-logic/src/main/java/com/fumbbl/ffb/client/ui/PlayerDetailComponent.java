@@ -16,8 +16,8 @@ import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FontCache;
 import com.fumbbl.ffb.client.IconCache;
 import com.fumbbl.ffb.client.PlayerIconFactory;
-import com.fumbbl.ffb.client.StyleProvider;
 import com.fumbbl.ffb.client.UserInterface;
+import com.fumbbl.ffb.client.util.UtilClientGraphics;
 import com.fumbbl.ffb.inducement.Card;
 import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.mechanics.SkillMechanic;
@@ -37,12 +37,14 @@ import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 
 import javax.swing.JPanel;
+
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.font.FontRenderContext;
 import java.awt.font.LineBreakMeasurer;
 import java.awt.font.TextAttribute;
@@ -82,16 +84,20 @@ public class PlayerDetailComponent extends JPanel {
 	private boolean fRefreshNecessary;
 
 	private Dimension size;
+	private Rectangle movementBounds;
+	private Rectangle strengthBounds;
+	private Rectangle agilityBounds;
+	private Rectangle passingBounds;
+	private Rectangle armourBounds;
 	private final DimensionProvider dimensionProvider;
-	private final StyleProvider styleProvider;
 	private Font skillUsedFont;
 
-	public PlayerDetailComponent(SideBarComponent pSideBar, DimensionProvider dimensionProvider, StyleProvider styleProvider, FontCache fontCache) {
+	public PlayerDetailComponent(SideBarComponent pSideBar, DimensionProvider dimensionProvider, FontCache fontCache) {
 		fSideBar = pSideBar;
 		this.fontCache = fontCache;
 		fRefreshNecessary = true;
 		this.dimensionProvider = dimensionProvider;
-		this.styleProvider = styleProvider;
+		setOpaque(false);
 	}
 
 	public void initLayout() {
@@ -107,48 +113,51 @@ public class PlayerDetailComponent extends JPanel {
 		size = getSize();
 		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
 		fRefreshNecessary = true;
+
+		// The original overlay has an extra pixel between AG and PA
+		// to preserve equal outer margins.
+		movementBounds = statBounds(5);
+		strengthBounds = statBounds(33);
+		agilityBounds = statBounds(61);
+		passingBounds = statBounds(90);
+		armourBounds = statBounds(118);
 	}
 
-	private void drawBackground() {
+	private Rectangle statBounds(int x) {
+		Rectangle reference = new Rectangle(x, 192, 22, 14);
+
+		Dimension overlay = Component.PLAYER_DETAIL_OVERLAY.dimension(dimensionProvider.getLayout());
+
+		double scaleX = (double) size.width / overlay.width;
+		double scaleY = (double) size.height / overlay.height;
+
+		int left = (int) Math.round(reference.getMinX() * scaleX);
+		int top = (int) Math.round(reference.getMinY() * scaleY);
+		int right = (int) Math.round(reference.getMaxX() * scaleX);
+		int bottom = (int) Math.round(reference.getMaxY() * scaleY);
+
+		return new Rectangle(left, top, right - left, bottom - top);
+	}
+
+	private void drawPlayerOverlay() {
 		Graphics2D g2d = fImage.createGraphics();
 		GraphicsEnhancer.applyAAHints(g2d);
+
 		IconCache iconCache = getSideBar().getClient().getUserInterface().getIconCache();
 
 		String swapSetting = fSideBar.getClient().getProperty(CommonProperty.SETTING_SWAP_TEAM_COLORS);
 		boolean swapColors = IClientPropertyValue.SETTING_SWAP_TEAM_COLORS_ON.equals(swapSetting);
 
-		if (styleProvider.getFrameBackground() == null) {
-			BufferedImage background;
+		Game game = getSideBar().getClient().getGame();
+		boolean homePlayer = (fPlayer.getTeam() == null) || game.getTeamHome().hasPlayer(fPlayer);
 
-			boolean homeSide = getSideBar().isHomeSide();
-			if (swapColors) {
-				homeSide = !homeSide;
-			}
-			if (homeSide) {
-				background = iconCache.getIconByProperty(IIconProperty.SIDEBAR_BACKGROUND_PLAYER_DETAIL_RED, dimensionProvider);
-			} else {
-				background =
-					iconCache.getIconByProperty(IIconProperty.SIDEBAR_BACKGROUND_PLAYER_DETAIL_BLUE, dimensionProvider);
-			}
-			g2d.drawImage(background, 0, 0, size.width, size.height, null);
-		} else {
-			g2d.setColor(styleProvider.getFrameBackground());
-			g2d.fillRect(0, 0, size.width, size.height);
-		}
-		if (fPlayer != null) {
-			BufferedImage overlay;
-			Game game = getSideBar().getClient().getGame();
-			boolean homePlayer = (fPlayer.getTeam() == null) || game.getTeamHome().hasPlayer(fPlayer);
-			if (swapColors) {
-				homePlayer = !homePlayer;
-			}
-			if (homePlayer) {
-				overlay = iconCache.getIconByProperty(IIconProperty.SIDEBAR_OVERLAY_PLAYER_DETAIL_RED, dimensionProvider);
-			} else {
-				overlay = iconCache.getIconByProperty(IIconProperty.SIDEBAR_OVERLAY_PLAYER_DETAIL_BLUE, dimensionProvider);
-			}
-			g2d.drawImage(overlay, 0, 0, size.width, size.height, null);
-		}
+		String property = homePlayer != swapColors
+				? IIconProperty.SIDEBAR_OVERLAY_PLAYER_DETAIL_RED
+				: IIconProperty.SIDEBAR_OVERLAY_PLAYER_DETAIL_BLUE;
+
+		BufferedImage overlay = iconCache.getIconByProperty(property, dimensionProvider);
+		g2d.drawImage(overlay, 0, 0, size.width, size.height, null);
+
 		g2d.dispose();
 	}
 
@@ -162,7 +171,7 @@ public class PlayerDetailComponent extends JPanel {
 			final AttributedString attStr = new AttributedString(getPlayer().getName());
 			attStr.addAttribute(TextAttribute.FONT, g2d.getFont());
 			final LineBreakMeasurer measurer = new LineBreakMeasurer(attStr.getIterator(),
-				new FontRenderContext(null, false, true));
+					new FontRenderContext(null, false, true));
 			TextLayout layoutLine1 = measurer.nextLayout(size.width - (2 * x));
 			if (layoutLine1 != null) {
 				int yLine1 = y + fontMetrics.getHeight() - fontMetrics.getDescent();
@@ -199,13 +208,13 @@ public class PlayerDetailComponent extends JPanel {
 			}
 			String positionNameString = positionName.toString();
 			String keywords = "(" + getPlayer().getPosition().getKeywords().stream()
-				.sorted().map(Keyword::getDisplayName).collect(Collectors.joining(", ")) + ")";
+					.sorted().map(Keyword::getDisplayName).collect(Collectors.joining(", ")) + ")";
 			g2d.setFont(positionFont);
 			GraphicsEnhancer.applyAAHints(g2d);
 			FontMetrics metrics = g2d.getFontMetrics();
 			BufferedImage playerPortrait = iconCache.getIconByUrl(portraitUrl, dimensionProvider);
-			BufferedImage portraitBackground =
-				iconCache.getIconByProperty(IIconProperty.SIDEBAR_BACKGROUND_PLAYER_PORTRAIT, dimensionProvider);
+			BufferedImage portraitBackground = iconCache.getIconByProperty(IIconProperty.SIDEBAR_BACKGROUND_PLAYER_PORTRAIT,
+					dimensionProvider);
 			if (playerPortrait != null) {
 				drawPortrait(x, y, g2d, playerPortrait);
 			} else {
@@ -216,11 +225,11 @@ public class PlayerDetailComponent extends JPanel {
 			g2d.setColor(Color.BLACK);
 			g2d.drawString(positionNameString, -(y + portraitDimension.height - 4), portraitDimension.width + x);
 			g2d.drawString(keywords, -(y + portraitDimension.height - 4),
-				portraitDimension.width + metrics.getHeight() + x);
+					portraitDimension.width + metrics.getHeight() + x);
 			g2d.setColor(Color.WHITE);
 			g2d.drawString(positionNameString, -(y + portraitDimension.height - 5), portraitDimension.width + x - 1);
 			g2d.drawString(keywords, -(y + portraitDimension.height - 5),
-				portraitDimension.width + metrics.getHeight() + x - 1);
+					portraitDimension.width + metrics.getHeight() + x - 1);
 			g2d.dispose();
 		}
 	}
@@ -236,9 +245,8 @@ public class PlayerDetailComponent extends JPanel {
 			// Scale portrait to fit both width and height
 
 			float scale = Math.max(
-				(float) portraitWidth / (float) canvasWidth,
-				(float) portraitHeight / (float) canvasHeight
-			);
+					(float) portraitWidth / (float) canvasWidth,
+					(float) portraitHeight / (float) canvasHeight);
 
 			portraitWidth = (int) Math.floor(portraitWidth / scale);
 			portraitHeight = (int) Math.floor(portraitHeight / scale);
@@ -254,13 +262,11 @@ public class PlayerDetailComponent extends JPanel {
 
 		if (fPlayer != null) {
 
-			Dimension offset = dimensionProvider.dimension(Component.PLAYER_STAT_OFFSET);
-			int x = offset.width, y = offset.height;
 			Graphics2D g2d = fImage.createGraphics();
 			GraphicsEnhancer.applyAAHints(g2d);
 			Game game = getSideBar().getClient().getGame();
 			StatsMechanic mechanic = (StatsMechanic) game.getRules().getFactory(FactoryType.Factory.MECHANIC)
-				.forName(Mechanic.Type.STAT.name());
+					.forName(Mechanic.Type.STAT.name());
 
 			boolean moveIsRed = false;
 			int movement = getPlayer().getMovementWithModifiers(game);
@@ -284,37 +290,27 @@ public class PlayerDetailComponent extends JPanel {
 				}
 			}
 
-			int statBoxWidth = dimensionProvider.dimension(Component.PLAYER_STAT_BOX).width;
-			int[] statSpacings;
-			if (dimensionProvider.isPitchPortrait()) {
-				statSpacings = new int[]{1, 1, 3, 4};
-			} else {
-				statSpacings = new int[]{0, 0, 1, 1};
-			}
-
 			Player<?> player = getPlayer();
 			Position position = player.getPosition();
 			int movementModifier = movement - position.getMovement();
-			drawStatBox(g2d, x, y, moveLeft, moveIsRed, StatsDrawingModifier.positiveImproves(movementModifier));
+			drawStatBox(g2d, movementBounds, moveLeft, moveIsRed, StatsDrawingModifier.positiveImproves(movementModifier));
 
 			int strengthModifier = strength - position.getStrength();
-			drawStatBox(g2d, x + dimensionProvider.scale(statSpacings[0]) + statBoxWidth, y, strength, false,
-				StatsDrawingModifier.positiveImproves(strengthModifier));
+			drawStatBox(g2d, strengthBounds, strength, false, StatsDrawingModifier.positiveImproves(strengthModifier));
 
 			int agilityModifier = agility - position.getAgility();
-			drawStatBox(g2d, x + dimensionProvider.scale(statSpacings[1]) + (statBoxWidth * 2), y, agility, false,
-				mechanic.agilityModifier(agilityModifier), mechanic.statSuffix());
+			drawStatBox(g2d, agilityBounds, agility, false, mechanic.agilityModifier(agilityModifier), mechanic.statSuffix());
 
 			if (mechanic.drawPassing()) {
 				int passing = getPlayer().getPassingWithModifiers(game);
 				int passingModifier = passing - position.getPassing();
-				drawStatBox(g2d, x + dimensionProvider.scale(statSpacings[2]) + (statBoxWidth * 3), y, passing, false,
-					StatsDrawingModifier.positiveImpairs(passingModifier), mechanic.statSuffix());
+				drawStatBox(g2d, passingBounds, passing, false, StatsDrawingModifier.positiveImpairs(passingModifier),
+						mechanic.statSuffix());
 			}
 
 			int armourModifier = armour - position.getArmour();
-			drawStatBox(g2d, x + dimensionProvider.scale(statSpacings[3]) + (statBoxWidth * 4), y, armour, false,
-				StatsDrawingModifier.positiveImproves(armourModifier), mechanic.statSuffix());
+			drawStatBox(g2d, armourBounds, armour, false, StatsDrawingModifier.positiveImproves(armourModifier),
+					mechanic.statSuffix());
 
 			g2d.dispose();
 
@@ -333,9 +329,9 @@ public class PlayerDetailComponent extends JPanel {
 			Game game = getSideBar().getClient().getGame();
 			PlayerResult playerResult = game.getGameResult().getPlayerResult(getPlayer());
 			if ((playerResult != null) && ((playerResult.getSeriousInjury() != null)
-				&& (InjuryAttribute.NI == playerResult.getSeriousInjury().getInjuryAttribute())
-				|| ((playerResult.getSeriousInjuryDecay() != null)
-				&& (InjuryAttribute.NI == playerResult.getSeriousInjuryDecay().getInjuryAttribute())))) {
+					&& (InjuryAttribute.NI == playerResult.getSeriousInjury().getInjuryAttribute())
+					|| ((playerResult.getSeriousInjuryDecay() != null)
+							&& (InjuryAttribute.NI == playerResult.getSeriousInjuryDecay().getInjuryAttribute())))) {
 				decreases++;
 			}
 		}
@@ -347,6 +343,8 @@ public class PlayerDetailComponent extends JPanel {
 		if (nigglingInjuries > 0) {
 			Graphics2D g2d = fImage.createGraphics();
 			GraphicsEnhancer.applyAAHints(g2d);
+			double scale = dimensionProvider.effectiveScale();
+			g2d.scale(scale, scale);
 			int x = 9;
 			int y = 36;
 			for (int i = 0; i < nigglingInjuries; i++) {
@@ -367,9 +365,9 @@ public class PlayerDetailComponent extends JPanel {
 			Graphics2D g2d = fImage.createGraphics();
 			GraphicsEnhancer.applyAAHints(g2d);
 			IconCache iconCache = getSideBar().getClient().getUserInterface().getIconCache();
-			BufferedImage overlayCard =
-				iconCache.getIconByProperty(IIconProperty.SIDEBAR_OVERLAY_PLAYER_CARD, dimensionProvider);
-			g2d.drawImage(overlayCard, 76, 36, null);
+			BufferedImage overlayCard = iconCache.getIconByProperty(IIconProperty.SIDEBAR_OVERLAY_PLAYER_CARD,
+					dimensionProvider);
+			g2d.drawImage(overlayCard, dimensionProvider.scale(76), dimensionProvider.scale(36), null);
 			g2d.dispose();
 		}
 	}
@@ -383,8 +381,8 @@ public class PlayerDetailComponent extends JPanel {
 			GraphicsEnhancer.applyAAHints(g2d);
 			FontMetrics metrics = g2d.getFontMetrics();
 			Game game = getSideBar().getClient().getGame();
-			SkillMechanic mechanic =
-				(SkillMechanic) game.getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.SKILL.name());
+			SkillMechanic mechanic = (SkillMechanic) game.getFactory(FactoryType.Factory.MECHANIC)
+					.forName(Mechanic.Type.SKILL.name());
 
 			PlayerResult playerResult = game.getGameResult().getPlayerResult(getPlayer());
 			StringBuilder sppInfo = new StringBuilder();
@@ -423,7 +421,7 @@ public class PlayerDetailComponent extends JPanel {
 			Set<String> usedSkills = new HashSet<>();
 			for (SkillDisplayInfo skillInfo : getPlayer().skillInfos()) {
 				if ((SkillCategory.STAT_INCREASE != skillInfo.getSkill().getCategory())
-					&& (SkillCategory.STAT_DECREASE != skillInfo.getSkill().getCategory())) {
+						&& (SkillCategory.STAT_DECREASE != skillInfo.getSkill().getCategory())) {
 					switch (skillInfo.getCategory()) {
 						case PLAYER:
 							acquiredSkills.add(skillInfo.getInfo());
@@ -438,8 +436,8 @@ public class PlayerDetailComponent extends JPanel {
 				}
 				Skill unusedProSkill = getPlayer().getSkillWithProperty(NamedProperties.canRerollOncePerTurn);
 				if (((getPlayer() == actingPlayer.getPlayer()) && actingPlayer.isSkillUsed(skillInfo.getSkill()))
-					|| ((skillInfo.getSkill() == unusedProSkill) && playerState.hasUsedPro()) ||
-					getPlayer().isUsed(skillInfo.getSkill())) {
+						|| ((skillInfo.getSkill() == unusedProSkill) && playerState.hasUsedPro()) ||
+						getPlayer().isUsed(skillInfo.getSkill())) {
 					usedSkills.add(skillInfo.getInfo());
 				}
 			}
@@ -450,7 +448,7 @@ public class PlayerDetailComponent extends JPanel {
 				modifications.add(cardEffect.getName());
 			}
 			modifications.addAll(
-				getPlayer().getEnhancementSources().stream().sorted(Comparator.naturalOrder()).collect(Collectors.toList()));
+					getPlayer().getEnhancementSources().stream().sorted(Comparator.naturalOrder()).collect(Collectors.toList()));
 
 			acquiredSkills.removeAll(modifications);
 			rosterSkills.removeAll(modifications);
@@ -529,14 +527,18 @@ public class PlayerDetailComponent extends JPanel {
 		parts.add((parts.isEmpty() ? "" : "  ") + line.toString().trim());
 	}
 
-	private void drawStatBox(Graphics2D pG2d, int pX, int pY, int pValue, boolean pStatIsRed, StatsDrawingModifier modifier) {
-		drawStatBox(pG2d, pX, pY, pValue, pStatIsRed, modifier, "");
+	private void drawStatBox(Graphics2D pG2d, Rectangle bounds, int pValue, boolean pStatIsRed,
+			StatsDrawingModifier modifier) {
+		drawStatBox(pG2d, bounds, pValue, pStatIsRed, modifier, "");
 	}
 
-	private void drawStatBox(Graphics2D pG2d, int pX, int pY, int pValue, boolean pStatIsRed, StatsDrawingModifier modifier, String suffix) {
+	private void drawStatBox(Graphics2D pG2d, Rectangle bounds, int pValue, boolean pStatIsRed,
+			StatsDrawingModifier modifier, String suffix) {
 		if (fPlayer != null) {
-			Dimension statBox = dimensionProvider.dimension(Component.PLAYER_STAT_BOX);
-			int innerHeight = dimensionProvider.dimension(Component.PLAYER_STAT_BOX_MISC).height;
+			int left = bounds.x;
+			int right = bounds.x + bounds.width;
+			int top = bounds.y;
+			int bottom = bounds.y + bounds.height;
 
 			pG2d.setColor(Color.BLACK);
 			pG2d.setFont(statFont);
@@ -544,45 +546,37 @@ public class PlayerDetailComponent extends JPanel {
 			if (modifier.isImprovement()) {
 				pG2d.setColor(Color.GREEN);
 				if (modifier.getAbsoluteModifier() > 1) {
-					pG2d.fillRect(pX + 2, pY + statBox.height - innerHeight - 2, statBox.width - 6,
-						innerHeight);
+					pG2d.fill(bounds);
 				} else {
-					pG2d.fillPolygon(new int[]{pX + 2, pX + 2, pX + statBox.width - 3},
-						new int[]{pY + statBox.height - innerHeight - 2, pY + statBox.height - 2,
-							pY + statBox.height - 2},
-						3);
+					pG2d.fillPolygon(new int[] { left, left, right },
+							new int[] { top, bottom, bottom }, 3);
 				}
 			}
 			if (modifier.isImpairment()) {
 				pG2d.setColor(Color.RED);
 				if (modifier.getAbsoluteModifier() > 1) {
-					pG2d.fillRect(pX + 2, pY + statBox.height - innerHeight - 2, statBox.width - 6,
-						innerHeight);
+					pG2d.fill(bounds);
 				} else {
-					pG2d.fillPolygon(new int[]{pX + 2, pX + statBox.width - 3, pX + statBox.width - 3},
-						new int[]{pY + statBox.height - innerHeight - 2,
-							pY + statBox.height - innerHeight - 2, pY + statBox.height - 2},
-						3);
+					pG2d.fillPolygon(new int[] { left, right, right },
+							new int[] { top, top, bottom }, 3);
 				}
 			}
 
 			Color statColor = pStatIsRed ? (modifier.isImpairment() ? Color.cyan : Color.RED) : Color.BLACK;
 			String statText = pValue == 0 ? "-" : pValue + suffix;
-			if (pValue == 0) {
-				// Move the dash more central
-				pY -= 1;
-			}
-			drawCenteredText(pG2d, pX + (statBox.width / 2), pY + statBox.height - 4, statColor,
-				statText);
+			drawCenteredText(pG2d, bounds, statColor, statText);
 		}
 	}
 
-	private void drawCenteredText(Graphics2D pG2d, int pX, int pY, Color pColor, String pText) {
-		FontMetrics metrics = pG2d.getFontMetrics();
-		Rectangle2D numberBounds = metrics.getStringBounds(pText, pG2d);
-		int x = (int) (pX - (numberBounds.getWidth() / 2));
+	private void drawCenteredText(Graphics2D pG2d, Rectangle bounds, Color pColor, String pText) {
+		TextLayout layout = new TextLayout(pText, pG2d.getFont(), pG2d.getFontRenderContext());
+		Rectangle2D textBounds = layout.getBounds();
+
+		float x = (float) (bounds.getCenterX() - textBounds.getCenterX());
+		float y = (float) (bounds.getCenterY() - textBounds.getCenterY());
+
 		pG2d.setColor(pColor);
-		pG2d.drawString(pText, x, pY);
+		layout.draw(pG2d, x, y);
 	}
 
 	private void drawShadowedLayout(Graphics2D pG2d, TextLayout pTextLayout, int pX, int pY) {
@@ -611,8 +605,9 @@ public class PlayerDetailComponent extends JPanel {
 		}
 		if (fRefreshNecessary) {
 			fPlayer = getDisplayedPlayer(displayMode);
-			drawBackground();
+			UtilClientGraphics.clearImage(fImage);
 			if (fPlayer != null) {
+				drawPlayerOverlay();
 				drawPlayerName();
 				drawPlayerPortraitAndPosition();
 				drawPlayerStats();
@@ -648,7 +643,7 @@ public class PlayerDetailComponent extends JPanel {
 			ClientData clientData = getSideBar().getClient().getClientData();
 			UserInterface userInterface = getSideBar().getClient().getUserInterface();
 			SideBarComponent otherSideBar = getSideBar().isHomeSide() ? userInterface.getSideBarAway()
-				: userInterface.getSideBarHome();
+					: userInterface.getSideBarHome();
 			if (otherSideBar.isBoxOpen()) {
 				displayMode = _DISPLAY_SELECTED_PLAYER;
 				if ((clientData.getSelectedPlayer() == null) && (game.getActingPlayer().getPlayer() != null)) {

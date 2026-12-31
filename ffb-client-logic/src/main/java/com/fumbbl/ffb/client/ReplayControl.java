@@ -16,7 +16,6 @@ import java.awt.image.BufferedImage;
 public class ReplayControl extends JPanel implements MouseInputListener {
 
 	private final FantasyFootballClient fClient;
-	private BufferedImage fImage;
 	private boolean fActive;
 	private ReplayButton fButtonSkipBackward;
 	private ReplayButton fButtonFastBackward;
@@ -25,7 +24,6 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 	private ReplayButton fButtonPlayForward;
 	private ReplayButton fButtonFastForward;
 	private ReplayButton fButtonSkipForward;
-	private Dimension size;
 
 	private int iconGap;
 
@@ -43,8 +41,7 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 	}
 
 	public void initLayout() {
-		size = dimensionProvider.dimension(Component.REPLAY_CONTROL);
-		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
+		Dimension size = dimensionProvider.dimension(Component.REPLAY_CONTROL);
 
 		setLayout(null);
 		setMinimumSize(size);
@@ -54,26 +51,33 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 		iconGap = dimensionProvider.dimension(Component.REPLAY_ICON_GAP).width;
 		iconWidth = dimensionProvider.dimension(Component.REPLAY_ICON).width;
 
-		fButtonPause = new ReplayButton(new Point((int) ((size.width / 2.0f) - ((float) iconWidth / 2)), 1), IIconProperty.REPLAY_PAUSE,
-			IIconProperty.REPLAY_PAUSE_ACTIVE, IIconProperty.REPLAY_PAUSE_SELECTED,  IIconProperty.REPLAY_PAUSE_DISABLED, isActive(fButtonPause) );
-		fButtonPlayBackward = new ReplayButton(new Point(fButtonPause.getPosition().x - iconWidth - iconGap, 1),
-			IIconProperty.REPLAY_PLAY_BACKWARD, IIconProperty.REPLAY_PLAY_BACKWARD_ACTIVE,
-			IIconProperty.REPLAY_PLAY_BACKWARD_SELECTED, IIconProperty.REPLAY_PLAY_BACKWARD_DISABLED, isActive(fButtonPlayBackward));
-		fButtonFastBackward = new ReplayButton(new Point(fButtonPlayBackward.getPosition().x - iconWidth - iconGap, 1),
-			IIconProperty.REPLAY_FAST_BACKWARD, IIconProperty.REPLAY_FAST_BACKWARD_ACTIVE,
-			IIconProperty.REPLAY_FAST_BACKWARD_SELECTED, IIconProperty.REPLAY_FAST_BACKWARD_DISABLED, isActive(fButtonFastBackward));
-		fButtonSkipBackward = new ReplayButton(new Point(fButtonFastBackward.getPosition().x - iconWidth - iconGap, 1),
-			IIconProperty.REPLAY_SKIP_BACKWARD, IIconProperty.REPLAY_SKIP_BACKWARD_ACTIVE,
-			IIconProperty.REPLAY_SKIP_BACKWARD_SELECTED, IIconProperty.REPLAY_SKIP_BACKWARD_DISABLED, isActive(fButtonSkipBackward));
-		fButtonPlayForward = new ReplayButton(new Point(fButtonPause.getPosition().x + iconWidth + iconGap, 1),
-			IIconProperty.REPLAY_PLAY_FORWARD, IIconProperty.REPLAY_PLAY_FORWARD_ACTIVE,
-			IIconProperty.REPLAY_PLAY_FORWARD_SELECTED, IIconProperty.REPLAY_PLAY_FORWARD_DISABLED, isActive(fButtonPlayForward));
-		fButtonFastForward = new ReplayButton(new Point(fButtonPlayForward.getPosition().x + iconWidth + iconGap, 1),
-			IIconProperty.REPLAY_FAST_FORWARD, IIconProperty.REPLAY_FAST_FORWARD_ACTIVE,
-			IIconProperty.REPLAY_FAST_FORWARD_SELECTED, IIconProperty.REPLAY_FAST_FORWARD_DISABLED, isActive(fButtonFastForward));
-		fButtonSkipForward = new ReplayButton(new Point(fButtonFastForward.getPosition().x + iconWidth + iconGap, 1),
-			IIconProperty.REPLAY_SKIP_FORWARD, IIconProperty.REPLAY_SKIP_FORWARD_ACTIVE,
-			IIconProperty.REPLAY_SKIP_FORWARD_SELECTED, IIconProperty.REPLAY_SKIP_FORWARD_DISABLED, isActive(fButtonSkipForward));
+		fButtonPause = new ReplayButton(0, IIconProperty.REPLAY_PAUSE,
+				IIconProperty.REPLAY_PAUSE_ACTIVE, IIconProperty.REPLAY_PAUSE_SELECTED, IIconProperty.REPLAY_PAUSE_DISABLED,
+				isActive(fButtonPause));
+		fButtonPlayBackward = new ReplayButton(-1,
+				IIconProperty.REPLAY_PLAY_BACKWARD, IIconProperty.REPLAY_PLAY_BACKWARD_ACTIVE,
+				IIconProperty.REPLAY_PLAY_BACKWARD_SELECTED, IIconProperty.REPLAY_PLAY_BACKWARD_DISABLED,
+				isActive(fButtonPlayBackward));
+		fButtonFastBackward = new ReplayButton(-2,
+				IIconProperty.REPLAY_FAST_BACKWARD, IIconProperty.REPLAY_FAST_BACKWARD_ACTIVE,
+				IIconProperty.REPLAY_FAST_BACKWARD_SELECTED, IIconProperty.REPLAY_FAST_BACKWARD_DISABLED,
+				isActive(fButtonFastBackward));
+		fButtonSkipBackward = new ReplayButton(-3,
+				IIconProperty.REPLAY_SKIP_BACKWARD, IIconProperty.REPLAY_SKIP_BACKWARD_ACTIVE,
+				IIconProperty.REPLAY_SKIP_BACKWARD_SELECTED, IIconProperty.REPLAY_SKIP_BACKWARD_DISABLED,
+				isActive(fButtonSkipBackward));
+		fButtonPlayForward = new ReplayButton(1,
+				IIconProperty.REPLAY_PLAY_FORWARD, IIconProperty.REPLAY_PLAY_FORWARD_ACTIVE,
+				IIconProperty.REPLAY_PLAY_FORWARD_SELECTED, IIconProperty.REPLAY_PLAY_FORWARD_DISABLED,
+				isActive(fButtonPlayForward));
+		fButtonFastForward = new ReplayButton(2,
+				IIconProperty.REPLAY_FAST_FORWARD, IIconProperty.REPLAY_FAST_FORWARD_ACTIVE,
+				IIconProperty.REPLAY_FAST_FORWARD_SELECTED, IIconProperty.REPLAY_FAST_FORWARD_DISABLED,
+				isActive(fButtonFastForward));
+		fButtonSkipForward = new ReplayButton(3,
+				IIconProperty.REPLAY_SKIP_FORWARD, IIconProperty.REPLAY_SKIP_FORWARD_ACTIVE,
+				IIconProperty.REPLAY_SKIP_FORWARD_SELECTED, IIconProperty.REPLAY_SKIP_FORWARD_DISABLED,
+				isActive(fButtonSkipForward));
 
 		enableButtons(fActive);
 	}
@@ -83,19 +87,29 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 	}
 
 	public void refresh() {
+		repaint();
+	}
+
+	@Override
+	protected void paintComponent(Graphics graphics) {
+		super.paintComponent(graphics);
+
+		Dimension size = getSize();
 		ClientReplayer replayer = getClient().getReplayer();
-		Graphics2D g2d = fImage.createGraphics();
+		Graphics2D g2d = (Graphics2D) graphics.create();
 		GraphicsEnhancer.applyAAHints(g2d);
+
 		g2d.setPaint(new GradientPaint(0, 0, Color.WHITE, size.width / 2.0f, 0, new Color(128, 128, 128), false));
 		g2d.fillRect(0, 0, size.width / 2, size.height);
 		g2d.setPaint(new GradientPaint(size.width / 2.0f, 0, new Color(128, 128, 128), size.width, 0, Color.WHITE, false));
 		g2d.fillRect(size.width / 2, 0, size.width, size.height);
-		if (replayer.isRunning()) {
+
+		if (replayer != null && replayer.isRunning()) {
 			g2d.setColor(Color.BLACK);
 			FontCache fontCache = getClient().getUserInterface().getFontCache();
 			g2d.setFont(fontCache.font(Font.BOLD, 12, dimensionProvider));
 			String speed = ((replayer.getReplaySpeed() > 0) ? replayer.getReplaySpeed() : "0.5") +
-				"x";
+					"x";
 			Rectangle2D bounds = g2d.getFontMetrics().getStringBounds(speed, g2d);
 			if (replayer.isReplayDirectionForward()) {
 				g2d.drawString(speed, size.width - (int) bounds.getWidth() - 7, 18);
@@ -103,6 +117,7 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 				g2d.drawString(speed, 7, 18);
 			}
 		}
+
 		fButtonSkipBackward.draw(g2d);
 		fButtonFastBackward.draw(g2d);
 		fButtonPlayBackward.draw(g2d);
@@ -110,8 +125,8 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 		fButtonPlayForward.draw(g2d);
 		fButtonFastForward.draw(g2d);
 		fButtonSkipForward.draw(g2d);
+
 		g2d.dispose();
-		repaint();
 	}
 
 	private class ReplayButton {
@@ -125,11 +140,11 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 		private final String fIconPropertySelected;
 		private final String iconPropertyDisabled;
 
-		private final Point fPosition;
+		private final int offset;
 
-		public ReplayButton(Point pPosition, String pIconProperty, String pIconPropertyActive,
+		public ReplayButton(int offset, String pIconProperty, String pIconPropertyActive,
 												String pIconPropertySelected, String iconPropertyDisabled, boolean active) {
-			fPosition = pPosition;
+			this.offset = offset;
 			fIconProperty = pIconProperty;
 			fIconPropertyActive = pIconPropertyActive;
 			fIconPropertySelected = pIconPropertySelected;
@@ -162,8 +177,8 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 			fSelected = pSelected;
 		}
 
-		public Point getPosition() {
-			return fPosition;
+		private int x() {
+			return (getWidth() - iconWidth) / 2 + offset * (iconWidth + iconGap);
 		}
 
 		public void draw(Graphics2D pGraphics2D) {
@@ -178,7 +193,7 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 			} else {
 				icon = iconCache.getIconByProperty(fIconProperty, dimensionProvider);
 			}
-			pGraphics2D.drawImage(icon, fPosition.x, fPosition.y, null);
+			pGraphics2D.drawImage(icon, x(), 1, null);
 		}
 
 		public boolean selectOnMouseOver(MouseEvent pMouseEvent) {
@@ -201,8 +216,8 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 		}
 
 		public boolean isMouseOver(MouseEvent pMouseEvent) {
-			return ((pMouseEvent.getX() >= (fPosition.x - (iconGap / 2)))
-				&& (pMouseEvent.getX() < (fPosition.x + iconWidth + (iconGap / 2))));
+			int left = x() - iconGap / 2;
+			return pMouseEvent.getX() >= left && pMouseEvent.getX() < left + iconWidth + iconGap;
 		}
 
 		public boolean activateOnMouseOver(MouseEvent pMouseEvent) {
@@ -219,10 +234,6 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 			return changed;
 		}
 
-	}
-
-	protected void paintComponent(Graphics pGraphics) {
-		pGraphics.drawImage(fImage, 0, 0, null);
 	}
 
 	private void deActivateAll() {
@@ -290,7 +301,6 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 		changed |= fButtonSkipForward.selectOnMouseOver(pMouseEvent);
 		if (changed) {
 			refresh();
-			repaint();
 		}
 	}
 
@@ -306,7 +316,6 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 	public void mouseExited(MouseEvent pMouseEvent) {
 		deSelectAll();
 		refresh();
-		repaint();
 	}
 
 	public void mousePressed(MouseEvent pMouseEvent) {
@@ -322,7 +331,6 @@ public class ReplayControl extends JPanel implements MouseInputListener {
 		changed |= fButtonSkipForward.activateOnMouseOver(pMouseEvent);
 		if (changed) {
 			refresh();
-			repaint();
 		}
 	}
 
