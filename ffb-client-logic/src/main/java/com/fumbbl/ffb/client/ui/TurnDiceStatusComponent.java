@@ -125,8 +125,8 @@ public class TurnDiceStatusComponent extends JPanel
 		size = getSize();
 		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
 
-		Dimension buttonDimension = dimensionProvider.dimension(Component.END_TURN_BUTTON);
-		buttonArea = new Rectangle(1, 1, buttonDimension.width, buttonDimension.height);
+		int buttonHeight = dimensionProvider.dimension(Component.END_TURN_BUTTON).height;
+		buttonArea = new Rectangle(0, 1, size.width, buttonHeight);
 
 		fRefreshNecessary = true;
 	}
@@ -229,7 +229,7 @@ public class TurnDiceStatusComponent extends JPanel
 			}
 			if (imageProperty != null) {
 				BufferedImage statusImage = iconCache.getIconByProperty(imageProperty, dimensionProvider);
-				g2d.drawImage(statusImage, buttonArea.x, buttonArea.y, buttonArea.width, size.height, null);
+				g2d.drawImage(statusImage, 0, 0, size.width, size.height, null);
 			}
 			g2d.setColor(Color.BLACK);
 			g2d.setFont(statusTitleFont);
