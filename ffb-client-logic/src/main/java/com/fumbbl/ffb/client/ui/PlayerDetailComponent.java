@@ -326,6 +326,8 @@ public class PlayerDetailComponent extends JPanel {
 		if (nigglingInjuries > 0) {
 			Graphics2D g2d = fImage.createGraphics();
 			GraphicsEnhancer.applyAAHints(g2d);
+			double scale = dimensionProvider.effectiveScale();
+			g2d.scale(scale, scale);
 			int x = 9;
 			int y = 36;
 			for (int i = 0; i < nigglingInjuries; i++) {
@@ -348,7 +350,7 @@ public class PlayerDetailComponent extends JPanel {
 			IconCache iconCache = getSideBar().getClient().getUserInterface().getIconCache();
 			BufferedImage overlayCard =
 				iconCache.getIconByProperty(IIconProperty.SIDEBAR_OVERLAY_PLAYER_CARD, dimensionProvider);
-			g2d.drawImage(overlayCard, 76, 36, null);
+			g2d.drawImage(overlayCard, dimensionProvider.scale(76), dimensionProvider.scale(36), null);
 			g2d.dispose();
 		}
 	}
