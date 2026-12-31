@@ -1,82 +1,71 @@
 # Phase 20 — Windowed GUI component audit
 
-**25 December 2026 · Static review · No implementation changes**
+**Static review · 25 December 2026**
 
-The main functional risks are selecting the wrong reserve player after a scale change and losing access to replay controls in narrow layouts. Both can occur even when Swing assigns the expected component bounds.
+**Updated after manual checks · 31 December 2026**
 
-This review covers the windowed GUI and setup hit testing. Pitch and player rendering are covered by Phase 20.1. All percentages below refer to runtime GUI scale. Pixel examples follow from the code. No live client tests were run for this audit.
+This audit covers the windowed client, sidebar rendering and setup hit testing. Phase 20.1 covers pitch and player rendering.
 
-## Geometry and input findings from code
+The two main risks were selecting the wrong reserve player after resizing and losing access to replay controls in a narrow window. The reserve selection fix was already recorded in the original audit. Replay controls now use the available width.
 
-### Window constraints
+The measurements below describe the original findings. Percentages in those examples refer to the effective GUI scale, which combines the GUI setting and the window scale. The manual checks were visual and interactive. Exact boundary cases worth repeating are listed separately.
 
-`ClientLayoutManager` assigns the same truncated width to both Landscape and Wide sidebars at a given runtime GUI scale. The previous calculator rounded their edges separately. A steady sidebar width can still leave a child drawing outside its buffer.
-
-On a GUI preference change, `resizeWidth()` requests the preferred content width and uses it to lay out the root. `WindowSizing` skips the request when maximized. If the root exceeds the desktop, centering can put both outer edges off screen even when each sidebar receives its preferred width.
-
-`PitchDivider` positions its handle relative to the root and limits pitch width after reserving the sidebars. Its vertical bounds allow a one-pixel pitch or a one-pixel log/chat row. They do not guarantee usable controls.
+## Findings and changes
 
 ### Reserve and Out boxes
 
-**Fixed**
+**Fixed.** After scaling down, hovering over a slot could identify one player while pressing near its top selected the player above. `BoxComponent` retained the largest title height in `fMaxTitleOffset`. That stale offset reached `ReserveBoxViewport` through `UtilClientPlayerDrag` and `SetupDragHitTester`.
 
-`BoxComponent` draws rows below the current title but retains the largest title height ever measured in `fMaxTitleOffset`. `UtilClientPlayerDrag` passes that value through `SetupDragHitTester` to `ReserveBoxViewport`. After scaling down, hovering can identify one player while pressing near the top of the same slot selects the player above.
+Two boundaries matter when reviewing the fix. A point just above the first row could map to row zero through integer division. The column clamp could also select the last player from the unused right margin. In a 145 px box, three 48 px columns leave one such pixel.
 
-Two other differences exist between slot rectangles and drag coordinates. Integer division maps points just above the first row into that row. The column clamp maps any unused right margin to the last column. For example, three 48 px columns leave one pixel unused in a 145 px Landscape box.
+### Sidebar rendering
 
-### Sidebar components
+`SideBarComponent` assigns child bounds before creating their image buffers. The clipping occurred inside individual components.
 
-`SideBarComponent` lays out its children before creating their buffers. The reserve box and player details share bounds. No allocation defect was established in the sidebar itself.
+| Component | Original finding | Change |
+| --- | --- | --- |
+| `BoxButtonComponent` | At 75% in Landscape, the right button started at x = 55 and spanned 54 px in a 108 px buffer. | Reserve and Out split the actual width. The right button receives any odd pixel. Painting and mouse input use the same rectangles. |
+| `TurnDiceStatusComponent` | At 35%, End Turn started at x = 1 in a 50 px buffer and was itself 50 px wide. Waiting and referee images lost their bottom row. | The button uses the available width and its scaled height. Status artwork fills the component from the origin. |
+| `PlayerDetailComponent` | At 50%, the card started at x = 76 in a 72 px panel. Niggling injury markers kept fixed positions and sizes. | The card position and injury marker geometry now scale with the GUI. |
 
-| Component                 | Finding                                                                                                                                                                                                                                   |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BoxButtonComponent`      | At 75% in Landscape, the right button starts at x = 55 and spans 54 px in a 108 px buffer. The final column is clipped on both sides.                                                                                                     |
-| `TurnDiceStatusComponent` | At 35% in Landscape, End Turn starts at x = 1 and spans 50 px in a 50 px buffer. Waiting and referee artwork starts at y = 1 and uses the full buffer height, losing the bottom row.                                                      |
-| `PlayerDetailComponent`   | At 50% in Landscape, the card overlay starts at x = 76 in a 72 px panel. Injury markers retain fixed positions and sizes. Stat highlights use fixed insets inside scaled boxes.                                                           |
-| `ResourceComponent`       | The resource section absorbs the height rounding remainder. The grid has 12 slots and displays up to four counters per slot. A thirteenth distinct slot would exceed the array. Whether current game states can require one remains open. |
+**Player stats.** The old code multiplied a rounded box width and applied fixed insets. Stat values and highlights could drift away from the white areas of the overlay. Both now use the same rectangles, calculated from the rendered panel size when graphics are initialized.
 
-### ScoreBarComponent
+Both 145 × 430 overlays have 22 × 14 px stat interiors at y = 192. Their left edges are at x = 5, 33, 61, 90 and 118. The extra pixel between AG and PA is present in both images. The artwork is unchanged. A faint one-pixel fringe remained visible at some scales.
 
-At 100% runtime GUI scale and 600 px wide in Landscape or Wide, the following rectangles overlap when the indicators are present. Ranges include both endpoints.
+### Scorebar and pitch divider
 
-| Indicator          | Horizontal range |
-| ------------------ | ---------------- |
-| Spectators         | 423–488 px       |
-| Away Cheering Fans | 472–503 px       |
-| Weather            | 499–598 px       |
+**Updated.** At 600 px wide and 100% in Landscape or Wide, the original spectator area (x = 423–488) overlapped Away Cheering Fans (472–503), which also overlapped weather (499–598). The tooltip regions intersected. In Square, fans and weather overlapped by 2 px at the 260 px reference width.
 
-The tooltip regions overlap as well. Cheering Fans takes precedence where they intersect. At Square's 260 px reference width, Away Cheering Fans and weather overlap by 2 px. The spectator count begins outside the spectator tooltip rectangle. The turn text and scores have no collision check against neighboring indicators.
+The score stays centered. Team indicators, the spectator count and weather use revised positions. Turn text can use tighter spacing. The divider now limits how far the pitch can shrink or expand to leave room for the scorebar and chat.
+
+| Layout | Minimum pitch factor | Maximum pitch factor |
+| --- | ---: | ---: |
+| Landscape | 0.88 | 1.40 |
+| Wide | 0.70 | 1.10 |
 
 ### Replay controls
 
-**In progress.**
+**Button positioning fixed.** Skip Forward originally started at x = 314 in a 300 px control at 100% in Landscape. `ReplayControl` now paints at its actual size. Drawing and hit testing use button positions relative to the centered Pause button. The bar failed to appear once when entering replay while spectating. Subsequent manual checks of playback and resizing passed, and the initial failure could not be reproduced.
 
-`ReplayControl` positions its buttons using the scaled reference width. At 100% in Landscape, Skip Forward starts at x = 314 and is inaccessible in a 300 px control. At 50%, the speed label baseline remains at y = 18 in a 13 px buffer. Hit testing uses horizontal bounds only. An odd icon gap leaves a one-pixel strip between adjacent hit areas.
+## Manual validation
 
-## Chat and log
+| Area | Observed result |
+| --- | --- |
+| Landscape and Wide | No persistent sidebar clipping was reported after changing GUI scale, maximizing or restoring the window. |
+| Scorebar and divider | Checked the full set of indicators, including two-digit scores, with the divider near its limits. Also checked the Square arrangement. |
+| Sidebar content | Long names, keywords, skill lists, crowded Out boxes, multiple dice rolls and resource counters remained usable in the cases inspected. |
+| Chat input and popups | Input padding, emoji selection and autocomplete looked correct. The emoji picker closes intentionally when the chat bounds change. |
+| Menus | Help remained accessible as the window narrowed. |
 
-- `LogComponent` and `ChatComponent` delegate positioning to Swing. Chat input padding is calculated only at construction.
-- `ChatLogDocument` recreates named styles. Indentation and paragraph spacing remain fixed. `ChatLogTextPane` does not recreate existing `OffsetIcon` images or offsets on scale changes. Check earlier and newly appended messages side by side for font and emoji size differences.
-- `ChatLogScrollPane` tests whether the current position minus the previous maximum is less than two. This is also true far above the bottom, so new content can interrupt reading.
+## Targeted checks for reviewers
 
-## Checks requiring live validation
+- **Setup selection.** Scale down, then compare hover and drag selection near a row boundary. Check that the unused right margin selects nobody.
+- **Window sizing.** In Landscape at 1,000 × 712 and 75% effective scale, compare preferred and actual widths at pitch heights of 440–443 px. With the window maximized, preview a GUI setting change from 25% to 100%. Check both outer edges before confirming, then repeat with Cancel and in Wide. `WindowSizing` skips resize requests while maximized.
+- **Replay.** Try Skip Forward at 300 px width. At 50% effective scale, check the speed label in both directions. The original baseline was y = 18 in a 13 px buffer. Check adjacent hit areas when the icon gap is odd.
+- **Scorebar.** With all indicators present, verify that hovering the spectator count, fans and weather shows the corresponding tooltip in Landscape and Square.
 
-| Area               | What to check                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Layout and divider | Repeat the 1,000 × 712, 75% Landscape check at pitch heights 440–443 px. Compare preferred and actual widths. Raise GUI preference from 25% to 100% with a constrained window and compare root and desktop bounds. Check divider alignment with a horizontally offset root, maximize/restore and preview cancellation. Repeat in Wide. The retired calculator's deficits remain unverified in the current layout. |
-| Sidebar            | Check crowded Out categories (eight rows at 48 px leave 46 px for five titles in Landscape), Wide dugout icons, long names, keywords, skill lists, multiple dice rolls and status messages. Check the expandable background in image mode.                                                                                                                                                                        |
-| Resources          | Check both teams with small icons and multiple counters. Counter offsets use slot dimensions relative to the icon origin. Include additional inducement capacity in the redesign discussion.                                                                                                                                                                                                                      |
-| Chat popups        | Check `ChatButtonComponent` and `EmojiPicker` near desktop edges, including fifth-row visibility. Check `Autocomplete` for clipped rows and stale popup bounds during resizing.                                                                                                                                                                                                                                   |
-| Menu               | `GameMenuBar` rebuilds menus on scale changes. `FfbMenu` delegates sizing and uses scalable player icons. Check access to the rightmost menus in narrow windows.                                                                                                                                                                                                                                                  |
+## Deferred work
 
-## Architectural considerations for modernization
-
-Evaluate standardizing component responsibilities around Swing's native layout lifecycle.
-
-- `initLayout()` — Preferred dimensions and scale-dependent configuration.
-- `doLayout()` — Internal geometry derived from actual component bounds.
-- `paintComponent()` — Rendering using the calculated geometry.
-
-Evaluate the need for backing buffers individually. Simple components may benefit from direct painting.
-
-Use `ReplayControl` as the initial reference implementation before extending this approach to other components.
+- **Chat and log.** Existing text and emoji can retain their previous size after a scale change. Review this separately alongside the scroll condition in `ChatLogScrollPane`, which can move readers to the bottom when new content arrives.
+- **Resource capacity.** `ResourceComponent` has 12 slots with up to four counters per slot. Whether a legal game state needs a thirteenth distinct slot remains open.
+- **Fullscreen and modernization.** Revisit player overlay interpolation and the remaining stat fringe. Use `ReplayControl` as a reference when deciding which components can paint directly and which benefit from a backing image.
