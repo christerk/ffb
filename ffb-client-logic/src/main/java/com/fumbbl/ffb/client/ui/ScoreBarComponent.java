@@ -396,16 +396,6 @@ public class ScoreBarComponent extends LayoutPanel implements MouseMotionListene
 			fCheeringFansBlockAssistHome = game.getTurnDataHome().getCheeringFansBlockAssist();
 			fCheeringFansBlockAssistAway = game.getTurnDataAway().getCheeringFansBlockAssist();
 
-			// TEMPORARY - Scorebar layout testing
-			spectatorCount = 35;
-			fCoachBannedHome = true;
-			fCoachBannedAway = true;
-			fCheeringFansBlockAssistHome = 3;
-			fCheeringFansBlockAssistAway = 3;
-			fScoreHome = 12;
-			fScoreAway = 10;
-			fWeather = Weather.NICE;
-
 			spectators.clear();
 			spectators.addAll(clientData.getSpectators());
 			UtilClientGraphics.clearImage(fImage);
