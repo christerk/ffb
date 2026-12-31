@@ -71,16 +71,16 @@ public class BoxButtonComponent extends JPanel implements MouseListener, MouseMo
 		size = getSize();
 		fImage = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
 
-		Dimension button = dimensionProvider.dimension(Component.BOX_BUTTON);
+		int middle = size.width / 2;
+		Rectangle left = new Rectangle(0, 0, middle, size.height);
+		Rectangle right = new Rectangle(middle, 0, size.width - middle, size.height);
 
 		if (getSideBar().isHomeSide()) {
-			fButtonLocations.put(BoxType.RESERVES, new Rectangle(1, 0, button.width, button.height));
-			fButtonLocations.put(BoxType.OUT,
-					new Rectangle((size.width / 2) + 1, 0, button.width, button.height));
+			fButtonLocations.put(BoxType.RESERVES, left);
+			fButtonLocations.put(BoxType.OUT, right);
 		} else {
-			fButtonLocations.put(BoxType.OUT, new Rectangle(1, 0, button.width, button.height));
-			fButtonLocations.put(BoxType.RESERVES,
-					new Rectangle((size.width / 2) + 1, 0, button.width, button.height));
+			fButtonLocations.put(BoxType.OUT, left);
+			fButtonLocations.put(BoxType.RESERVES, right);
 		}
 	}
 
